@@ -1,0 +1,7 @@
+# pnpm blocks dependency install scripts unless they are listed here. Both of
+# these ship prebuilt native binaries as separate packages, so their install
+# scripts are not needed; denying them explicitly keeps installs quiet and
+# means no third-party script runs during `pnpm install`.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
