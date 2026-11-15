@@ -1,6 +1,6 @@
 # Deploying Sonophile
 
-A push to `main` puts that commit live on https://sonophile.co.uk, with no manual step. This page describes what exists in AWS, Cloudflare and GitHub, how a deploy works, how to roll back, and how to tear it all down.
+A push to `main` puts that commit live on <https://sonophile.co.uk>, with no manual step. This page describes what exists in AWS, Cloudflare and GitHub, how a deploy works, how to roll back, and how to tear it all down.
 
 Everything here was created by hand in Phase 0 so that none of it is a black box. Terraform replaces the manual setup in Phase 6.
 
@@ -120,20 +120,20 @@ cd /opt/sonophile && sudo docker compose up --detach
 
 `docker compose up` only recreates containers whose configuration changed. After replacing the certificate, run `sudo docker compose restart caddy`.
 
-If Cloudflare changes its IP ranges (https://www.cloudflare.com/ips/), add or remove the matching rules on `sonophile-web`.
+If Cloudflare changes its IP ranges (<https://www.cloudflare.com/ips/>), add or remove the matching rules on `sonophile-web`.
 
 ## Cost
 
 Expected monthly cost, from AWS's public prices for eu-north-1 (November 2026, USD):
 
-| Item                                          | Per month                    |
-| --------------------------------------------- | ---------------------------- |
-| `t4g.micro`, on demand, 730 hours             | $6.28                        |
-| Public IPv4 address (Elastic IP), $0.005/hour | $3.65                        |
-| 8 GiB gp3 volume                              | under $1                     |
-| ECR storage, $0.10 per GB-month, under 1 GB   | under $0.10                  |
-| Systems Manager, IAM, OIDC, data transfer     | $0 at this traffic           |
-| **Total**                                     | **about $11 (roughly £8–9)** |
+| Item                                          | Per month                       |
+| --------------------------------------------- | ------------------------------- |
+| `t4g.micro`, on demand, 730 hours             | $6.28                           |
+| Public IPv4 address (Elastic IP), $0.005/hour | $3.65                           |
+| 8 GiB gp3 volume, $0.0836 per GB-month        | $0.67                           |
+| ECR storage, $0.10 per GB-month, under 1 GB   | under $0.10                     |
+| Systems Manager, IAM, OIDC, data transfer     | $0 at this traffic              |
+| **Total**                                     | **about $10.70 (roughly £8–9)** |
 
 GitHub Actions: each deploy uses about 5 minutes of runner time, well inside the free plan's included $12 a month.
 
