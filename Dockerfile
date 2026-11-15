@@ -1,0 +1,55 @@
+# Pinned by version and by digest, so a rebuild always starts from the same
+# base. The digest names a multi-architecture index, so this one line works for
+# both amd64 and arm64 builds.
+ARG NODE_IMAGE=node:26.13.1-alpine3.24@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5
+
+# ---- base: Node plus the pnpm version named in package.json ----
+FROM ${NODE_IMAGE} AS base
+# Node 25 and later no longer bundle corepack, so install pnpm directly.
+# npm blocks the package's install script and warns about it. That is expected:
+# the script only swaps pnpm's launcher for a hard link to the native binary
+# npm has already installed, so pnpm works the same, just started through Node.
+RUN npm install --global pnpm@12.21.0
+ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+
+# ---- deps: install from the manifests only ----
+# Copying just these files first means this layer, the slowest one, is reused
+# until the dependencies themselves change.
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+# ---- build: compile the app ----
+FROM base AS build
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN pnpm build
+
+# ---- runtime: only what `node server.js` needs ----
+# Starts again from plain Node: no pnpm, no source, no dev dependencies.
+FROM ${NODE_IMAGE} AS runtime
+WORKDIR /app
+ENV NODE_ENV=production \
+  NEXT_TELEMETRY_DISABLED=1 \
+  HOSTNAME=0.0.0.0 \
+  PORT=3000
+
+# Copied without --chown, so root owns the app files and the server, running as
+# the unprivileged node user, cannot modify its own code.
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+
+# Declared this late on purpose: the commit changes on every build, and only
+# the layers after this point are rebuilt when it does.
+ARG COMMIT_SHA
+RUN if [ -z "$COMMIT_SHA" ]; then \
+  echo "COMMIT_SHA build argument is required: docker build --build-arg COMMIT_SHA=$(git rev-parse HEAD) ." >&2; \
+  exit 1; \
+  fi
+ENV COMMIT_SHA=${COMMIT_SHA}
+
+# The official Node image ships this unprivileged user (uid 1000).
+USER node
+EXPOSE 3000
+CMD ["node", "server.js"]

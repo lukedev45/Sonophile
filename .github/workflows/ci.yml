@@ -41,3 +41,49 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # Builds the image on pull requests and never pushes it, then starts it and
+  # checks what Brief 0.2's acceptance criteria check by hand.
+  docker:
+    name: docker
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # On a pull request this is the temporary merge commit, which is also what
+      # actions/checkout checks out, so the image reports the code it contains.
+      COMMIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build image (not pushed)
+        run: docker build --build-arg COMMIT_SHA="$COMMIT_SHA" --tag sonophile:ci .
+
+      - name: Start container
+        run: docker run --detach --name sonophile --publish 3000:3000 sonophile:ci
+
+      - name: Health endpoint reports this commit
+        run: |
+          for attempt in $(seq 1 30); do
+            curl --silent --fail http://localhost:3000/api/health > health.json && break
+            sleep 1
+          done
+          cat health.json
+          jq --exit-status --arg sha "$COMMIT_SHA" '.status == "ok" and .commit == $sha' health.json
+
+      - name: Home page is served
+        run: |
+          curl --silent --fail http://localhost:3000/ > home.html
+          grep --quiet '>Sonophile</h1>' home.html
+
+      - name: Container does not run as root
+        run: |
+          user="$(docker exec sonophile whoami)"
+          echo "Running as: $user"
+          test "$user" != root
+
+      - name: Container logs
+        if: always()
+        run: docker logs sonophile
