@@ -46,14 +46,18 @@ jobs:
   deploy:
     name: deploy
     needs: checks
-    # The instance is a Graviton (ARM) t4g.micro, so build on an ARM runner:
-    # the image comes out in the right architecture with no emulation.
-    runs-on: ubuntu-24.04-arm
+    # Runs on an AWS CodeBuild-hosted runner, not a GitHub-hosted one. The AWS
+    # project's guardrail policies deny creating IAM identity providers, so
+    # GitHub's OIDC login is not possible. Inside CodeBuild the job gets
+    # short-lived credentials from the project's role
+    # (sonophile-codebuild-deploy), and no AWS secret is stored in GitHub.
+    # The project is an ARM machine, matching the Graviton t4g.micro instance.
+    # The label must name the CodeBuild project, and the project's webhook only
+    # accepts jobs from the workflow named "Deploy" (deploy/codebuild-*.json).
+    runs-on: codebuild-sonophile-deploy-${{ github.run_id }}-${{ github.run_attempt }}
     timeout-minutes: 20
     permissions:
       contents: read
-      # Lets this job request the GitHub OIDC token that the AWS deploy role trusts.
-      id-token: write
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
@@ -66,13 +70,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # Swaps the OIDC token for short-lived credentials for the deploy role.
-      # No AWS keys are stored anywhere.
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
-          role-session-name: sonophile-deploy-${{ github.run_id }}
+      - name: Show the AWS role this job runs as
+        run: aws sts get-caller-identity --query Arn --output text
 
       - name: Log in to ECR
         run: |
