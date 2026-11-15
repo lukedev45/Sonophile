@@ -80,7 +80,7 @@ These hold across the codebase. Do not work around them.
 
 1. Work from the brief. If it is ambiguous or seems wrong, ask before writing code. For anything non-trivial, propose a plan first and wait for approval.
 2. Stay in scope. Change only what the brief asks for. Note unrelated problems in the pull request description; do not fix them in passing.
-3. One branch and one pull request per brief. Never commit or push to `main`.
+3. One branch and one pull request per brief. Never commit or push to `main`. Branch protection is not enforced on this private repo (free plan), so this rule is the only thing stopping a direct push. Do not push to `main` even if the credentials allow it, and do not merge pull requests yourself.
 4. Write tests with the code, derived from the brief's acceptance criteria.
 5. Never weaken a check to get a pass: no skipped or deleted tests, no disabled lint rules, no loosened TypeScript settings. Flag the problem instead.
 6. Before adding a dependency, state what it is for and why existing code or the platform cannot do it. Confirm the package exists and is maintained. Pin exact versions.
