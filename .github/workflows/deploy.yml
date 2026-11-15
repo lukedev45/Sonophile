@@ -1,0 +1,153 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+# One deploy at a time, and never cancel one halfway through. A newer push
+# waits for the running deploy, and replaces any older push still waiting.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Branch protection is not enforced on this private repo, so nothing proves
+  # this commit was reviewed or passed CI. Run every check again here; the
+  # deploy job only runs if this passes. Keep these steps in sync with the ci
+  # job in ci.yml.
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  deploy:
+    name: deploy
+    needs: checks
+    # The instance is a Graviton (ARM) t4g.micro, so build on an ARM runner:
+    # the image comes out in the right architecture with no emulation.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # Lets this job request the GitHub OIDC token that the AWS deploy role trusts.
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+      ECR_REPOSITORY: sonophile
+      SSM_DOCUMENT: Sonophile-Deploy
+      COMMIT_SHA: ${{ github.sha }}
+      SITE_URL: https://sonophile.co.uk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Swaps the OIDC token for short-lived credentials for the deploy role.
+      # No AWS keys are stored anywhere.
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: sonophile-deploy-${{ github.run_id }}
+
+      - name: Log in to ECR
+        run: |
+          account_id="$(aws sts get-caller-identity --query Account --output text)"
+          registry="$account_id.dkr.ecr.$AWS_REGION.amazonaws.com"
+          echo "IMAGE=$registry/$ECR_REPOSITORY:$COMMIT_SHA" >> "$GITHUB_ENV"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+
+      # Image tags are immutable, so a re-run for the same commit cannot push
+      # again. If the image already exists it has already passed the checks
+      # below, so skip straight to deploying it.
+      - name: Check whether this commit's image already exists
+        id: existing
+        run: |
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$COMMIT_SHA" > /dev/null 2>&1; then
+            echo "Image for $COMMIT_SHA is already in ECR; skipping build and push."
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build image
+        if: steps.existing.outputs.found == 'false'
+        run: docker build --build-arg COMMIT_SHA="$COMMIT_SHA" --tag "$IMAGE" .
+
+      # The same checks as the docker job in ci.yml; keep them in sync.
+      - name: Smoke-test the image before pushing it
+        if: steps.existing.outputs.found == 'false'
+        run: |
+          docker run --detach --name sonophile --publish 3000:3000 "$IMAGE"
+          for attempt in $(seq 1 30); do
+            curl --silent --fail http://localhost:3000/api/health > health.json && break
+            sleep 1
+          done
+          cat health.json
+          jq --exit-status --arg sha "$COMMIT_SHA" '.status == "ok" and .commit == $sha' health.json
+          curl --silent --fail http://localhost:3000/ > home.html
+          grep --quiet '>Sonophile</h1>' home.html
+          user="$(docker exec sonophile whoami)"
+          echo "Running as: $user"
+          test "$user" != root
+          docker rm --force sonophile
+
+      - name: Push image
+        if: steps.existing.outputs.found == 'false'
+        run: docker push "$IMAGE"
+
+      - name: Tell the instance to run the new image
+        run: |
+          command_id="$(aws ssm send-command \
+            --document-name "$SSM_DOCUMENT" \
+            --instance-ids "$INSTANCE_ID" \
+            --parameters "ImageTag=$COMMIT_SHA" \
+            --comment "Deploy $COMMIT_SHA" \
+            --query Command.CommandId --output text)"
+          echo "SSM command: $command_id"
+          # Polls every 5 seconds, 20 times, and exits non-zero if the command
+          # fails or is still running after that.
+          status=0
+          aws ssm wait command-executed --command-id "$command_id" --instance-id "$INSTANCE_ID" || status=$?
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" --output json \
+            | jq --raw-output '"Status: \(.Status)\n--- output ---\n\(.StandardOutputContent)\n--- errors ---\n\(.StandardErrorContent)"'
+          exit "$status"
+
+      - name: Wait for the live site to report this commit
+        run: |
+          deadline=$((SECONDS + 300))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            commit="$(curl --silent --fail --max-time 10 "$SITE_URL/api/health" | jq --raw-output .commit || true)"
+            if [ "$commit" = "$COMMIT_SHA" ]; then
+              echo "$SITE_URL is serving $COMMIT_SHA"
+              exit 0
+            fi
+            echo "$SITE_URL reports ${commit:-no commit yet}; waiting..."
+            sleep 10
+          done
+          echo "$SITE_URL did not report $COMMIT_SHA within 5 minutes" >&2
+          exit 1
