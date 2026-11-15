@@ -9,7 +9,9 @@ export const metadata: Metadata = {
 
 // Next.js requires a default export for layouts and pages, an exception to the
 // named-exports convention.
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
       <body>{children}</body>
