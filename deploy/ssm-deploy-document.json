@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "2.2",
+  "description": "Deploy Sonophile: run the app image tagged with the given commit SHA. Pulls it from ECR, restarts the app container with it and waits until it is healthy.",
+  "parameters": {
+    "ImageTag": {
+      "type": "String",
+      "description": "Full 40-character git commit SHA of the image to run.",
+      "allowedPattern": "^[0-9a-f]{40}$"
+    }
+  },
+  "mainSteps": [
+    {
+      "action": "aws:runShellScript",
+      "name": "deploy",
+      "inputs": {
+        "timeoutSeconds": "300",
+        "runCommand": [
+          "set -eu",
+          "cd /opt/sonophile",
+          "export DOCKER_CONFIG=/root/.docker",
+          "sed -i '/^IMAGE_TAG=/d' .env",
+          "echo 'IMAGE_TAG={{ ImageTag }}' >> .env",
+          "docker compose pull --quiet app",
+          "docker compose up --detach --wait --wait-timeout 120",
+          "docker image prune --all --force",
+          "docker compose ps"
+        ]
+      }
+    }
+  ]
+}
