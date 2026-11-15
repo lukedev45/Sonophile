@@ -1,0 +1,7 @@
+# Prettier also skips everything in .gitignore.
+pnpm-lock.yaml
+
+# Owned by Luke and not to be edited by agents (AGENTS.md rule 9), so they are
+# kept out of the format check instead of being reformatted.
+AGENTS.md
+CLAUDE.md
