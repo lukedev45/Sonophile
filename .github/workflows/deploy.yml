@@ -97,23 +97,31 @@ jobs:
         if: steps.existing.outputs.found == 'false'
         run: docker build --build-arg COMMIT_SHA="$COMMIT_SHA" --tag "$IMAGE" .
 
-      # The same checks as the docker job in ci.yml; keep them in sync.
+      # The same checks as the docker job in ci.yml; keep them in sync. On
+      # CodeBuild, Docker runs outside the job's own network, so a port
+      # published with --publish is not reachable on localhost. The requests
+      # are therefore made from inside the container (busybox wget, as the
+      # instance's health check does), which works wherever Docker runs.
       - name: Smoke-test the image before pushing it
         if: steps.existing.outputs.found == 'false'
         run: |
-          docker run --detach --name sonophile --publish 3000:3000 "$IMAGE"
+          docker run --detach --name sonophile "$IMAGE"
           for attempt in $(seq 1 30); do
-            curl --silent --fail http://localhost:3000/api/health > health.json && break
+            docker exec sonophile wget --quiet --output-document=- http://127.0.0.1:3000/api/health > health.json 2> /dev/null && break
             sleep 1
           done
           cat health.json
           jq --exit-status --arg sha "$COMMIT_SHA" '.status == "ok" and .commit == $sha' health.json
-          curl --silent --fail http://localhost:3000/ > home.html
+          docker exec sonophile wget --quiet --output-document=- http://127.0.0.1:3000/ > home.html
           grep --quiet '>Sonophile</h1>' home.html
           user="$(docker exec sonophile whoami)"
           echo "Running as: $user"
           test "$user" != root
           docker rm --force sonophile
+
+      - name: Show the container's logs if the smoke test failed
+        if: failure() && steps.existing.outputs.found == 'false'
+        run: docker logs sonophile || true
 
       - name: Push image
         if: steps.existing.outputs.found == 'false'
