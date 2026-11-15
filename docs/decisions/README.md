@@ -1,0 +1,26 @@
+# Decision log
+
+Decisions about Sonophile's architecture, tooling and infrastructure, one file per decision. Each record says what was decided, why, who decided it, what else was considered, and what follows from it, so that any part of the project can be explained and defended later.
+
+Records are never deleted or rewritten. When a decision changes, add a new record and mark the old one `Superseded by NNNN`.
+
+## Adding a record
+
+1. Copy `template.md` to `NNNN-short-title.md`, using the next number.
+2. Fill it in. Status is `Proposed` until Luke accepts it, then `Accepted`.
+3. Add a row to the index below.
+
+## Index
+
+| #                                                     | Decision                                                                        | Phase | Status   |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- | ----- | -------- |
+| [0001](0001-toolchain-versions.md)                    | Pin the Phase 0 toolchain, with TypeScript 6 and ESLint 9 instead of the latest | 0     | Accepted |
+| [0002](0002-next-dev-must-not-edit-agents-md.md)      | Stop `next dev` from writing into AGENTS.md                                     | 0     | Accepted |
+| [0003](0003-theory-import-ban-scope.md)               | Limit the `src/theory/` lint ban to React, Next.js and Tone.js                  | 0     | Accepted |
+| [0004](0004-container-image.md)                       | Build a multi-stage, non-root Alpine image pinned by digest                     | 0     | Accepted |
+| [0005](0005-commit-sha-and-health-endpoint.md)        | Report the build's commit from `/api/health`, validated with Zod                | 0     | Accepted |
+| [0006](0006-ci-smoke-tests-the-image.md)              | Build and smoke-test the image in CI on every pull request                      | 0     | Accepted |
+| [0007](0007-single-arm-instance-behind-cloudflare.md) | Host on one ARM EC2 instance in eu-north-1 behind Cloudflare                    | 0     | Accepted |
+| [0008](0008-deploy-via-ecr-and-ssm-document.md)       | Deploy through ECR and a locked-down Systems Manager document                   | 0     | Accepted |
+| [0009](0009-codebuild-runner-instead-of-oidc.md)      | Run the deploy job on a CodeBuild runner because OIDC is blocked                | 0     | Accepted |
+| [0010](0010-deploy-workflow-reruns-checks.md)         | Make the deploy workflow re-run every check itself                              | 0     | Accepted |

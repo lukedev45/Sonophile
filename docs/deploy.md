@@ -34,7 +34,7 @@ browser ──HTTPS──▶ Cloudflare ──HTTPS (Origin Certificate)──�
 | Systems Manager document   | `Sonophile-Deploy`                | `deploy/ssm-deploy-document.json`. Its only parameter, `ImageTag`, must be a 40-character lowercase SHA, so the deploy role cannot run any other command on the instance.                                                                                                                                                              |
 | Budget                     | `My Monthly Cost Budget`          | $20 a month, with email alerts at 85% and 100% of actual spend and at 100% of forecast spend.                                                                                                                                                                                                                                          |
 
-GitHub's usual way to reach AWS without stored keys, an OIDC identity provider, is not available: the project's guardrail policies deny creating IAM identity providers (`iam:*Provider*`) on both the free and paid plans. The deploy job therefore runs inside AWS CodeBuild instead, which gives it short-lived credentials from its own role.
+GitHub's usual way to reach AWS without stored keys, an OIDC identity provider, is not available: the project's guardrail policies deny creating IAM identity providers (`iam:*Provider*`) on both the free and paid plans. The deploy job therefore runs inside AWS CodeBuild instead, which gives it short-lived credentials from its own role. The reasoning and the alternatives are in [decision 0009](decisions/0009-codebuild-runner-instead-of-oidc.md); all decisions are indexed in [`docs/decisions/`](decisions/README.md).
 
 On the instance:
 
