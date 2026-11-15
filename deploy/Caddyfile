@@ -1,0 +1,8 @@
+# Terminates TLS for requests that Cloudflare forwards, then passes them to the
+# app. The certificate is a Cloudflare Origin Certificate: Cloudflare trusts it
+# (SSL mode Full (strict)), browsers never see it. Because it is supplied here,
+# Caddy does not try to obtain a certificate of its own.
+sonophile.co.uk {
+	tls /etc/caddy/certs/origin.pem /etc/caddy/certs/origin.key
+	reverse_proxy app:3000
+}

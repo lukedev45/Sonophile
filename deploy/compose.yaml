@@ -1,0 +1,41 @@
+# What runs on the EC2 instance, from /opt/sonophile (see docs/deploy.md).
+# Both variables come from /opt/sonophile/.env: instance-setup.sh writes
+# REGISTRY once, and the Sonophile-Deploy command rewrites IMAGE_TAG on every
+# deploy.
+name: sonophile
+
+services:
+  app:
+    image: ${REGISTRY:?REGISTRY is not set}/sonophile:${IMAGE_TAG:?IMAGE_TAG is not set}
+    restart: unless-stopped
+    # No published ports: only Caddy, on the same Docker network, can reach it.
+    healthcheck:
+      # Fails on a 500, so a misconfigured image never counts as deployed.
+      test:
+        - CMD
+        - wget
+        - --quiet
+        - --spider
+        - http://127.0.0.1:3000/api/health
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /etc/sonophile/certs:/etc/caddy/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  caddy-data:
+  caddy-config:
