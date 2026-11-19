@@ -96,3 +96,13 @@ These hold across the codebase. Do not work around them.
 - **How to verify:** exact commands and the results you got
 - **Not done / open questions:** anything left out, uncertain, or noticed in passing
 - **New dependencies:** each one with its justification, or "none"
+
+## Music conventions
+
+- Scientific pitch notation: C4 is middle C (MIDI 60). The octave number changes at C, so B#3 sounds the same as C4, and Cb4 the same as B3. Equal temperament, A4 = 440 Hz.
+- Text notation in code and tests: an uppercase letter, then `#` sharp, `b` flat, `##` (or `x`) double sharp, `bb` double flat, then the octave for a pitch: `F#4`, `Bbb3`. A pitch class has no octave: `Eb`.
+- Intervals are quality then number: `P5`, `M3`, `m6`, `A4`, `d5`, `M9`. A leading `-` means descending: `-M2`.
+- Keys are tonic then mode, in lower case: `F# major`, `D dorian`, `G# harmonic minor`. `minor` means natural minor.
+- Scale degrees and chord numerals are named relative to the major scale on the same tonic: in A minor, C is `b3` and the triad on it is `bIII`. Numeral case shows quality; `°` (or `o`) marks diminished and `+` augmented.
+- Spelling is never guessed from a sound. Pitches carry their letter, and transposition keeps it: C# up a major third is E#, not F.
+- Pitch arithmetic is integer only (letters, accidentals, semitones). Frequencies exist only in `src/audio/`.
