@@ -24,6 +24,3 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0008](0008-deploy-via-ecr-and-ssm-document.md)       | Deploy through ECR and a locked-down Systems Manager document                   | 0     | Accepted |
 | [0009](0009-codebuild-runner-instead-of-oidc.md)      | Run the deploy job on a CodeBuild runner because OIDC is blocked                | 0     | Accepted |
 | [0010](0010-deploy-workflow-reruns-checks.md)         | Make the deploy workflow re-run every check itself                              | 0     | Accepted |
-| [0012](0012-theory-imports-only-its-own-files.md)     | Let `src/theory/` import only its own files                                     | 1     | Proposed |
-| [0013](0013-coverage-enforced-by-pnpm-test.md)        | Enforce 100% coverage of `src/theory/` through `pnpm test`                      | 1     | Accepted |
-| [0014](0014-phase-1-test-dependencies.md)             | Pin settled releases of the Phase 1 test dependencies                           | 1     | Accepted |
