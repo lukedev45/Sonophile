@@ -1,5 +1,3 @@
-import { assertNever } from "@/lib/assert-never";
-export const probe = assertNever;
 import { letterIndex, naturalSemitones } from "./letter";
 import { parseError } from "./parse-error";
 import { formatPitchClass, type PitchClass, readSpelling } from "./pitch-class";
