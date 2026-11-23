@@ -39,6 +39,8 @@ ENV NODE_ENV=production \
 # the unprivileged node user, cannot modify its own code.
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+# Standalone output leaves out public/ (the piano samples), so copy it too.
+COPY --from=build /app/public ./public
 
 # Declared this late on purpose: the commit changes on every build, and only
 # the layers after this point are rebuilt when it does.
