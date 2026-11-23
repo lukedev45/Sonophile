@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { parseKey } from "./key";
+import { formatPitch } from "./pitch";
+import { parseRomanNumeral } from "./roman-numeral";
+import { joinTimelines, type Timeline, timelineLength } from "./timeline";
+import {
+  cadenceTimeline,
+  chordTimeline,
+  scaleTimeline,
+} from "./timeline-builders";
+
+function describeTimeline(timeline: Timeline) {
+  return timeline.map((event) => ({
+    start: event.start,
+    length: event.length,
+    pitches: event.pitches.map(formatPitch).join(" "),
+  }));
+}
+
+describe("cadenceTimeline", () => {
+  it("plays one beat per chord and two for the last, bass first", () => {
+    expect(describeTimeline(cadenceTimeline(parseKey("C major")))).toEqual([
+      { start: 0, length: 1, pitches: "C3 C4 E4 G4" },
+      { start: 1, length: 1, pitches: "F2 C4 F4 A4" },
+      { start: 2, length: 1, pitches: "G2 B3 D4 G4" },
+      { start: 3, length: 2, pitches: "C3 C4 E4 G4" },
+    ]);
+    expect(timelineLength(cadenceTimeline(parseKey("C major")))).toBe(5);
+  });
+
+  it("throws for a mode without a default cadence", () => {
+    expect(() => cadenceTimeline(parseKey("D dorian"))).toThrow(
+      "No default cadence for dorian",
+    );
+  });
+});
+
+describe("chordTimeline", () => {
+  it("holds one chord for two beats, voiced like a first chord", () => {
+    expect(
+      describeTimeline(
+        chordTimeline(parseKey("C major"), parseRomanNumeral("V")),
+      ),
+    ).toEqual([{ start: 0, length: 2, pitches: "G2 G3 B3 D4" }]);
+  });
+
+  it("plays borrowed chords too", () => {
+    expect(
+      describeTimeline(
+        chordTimeline(parseKey("C major"), parseRomanNumeral("bVII")),
+      ),
+    ).toEqual([{ start: 0, length: 2, pitches: "Bb2 Bb3 D4 F4" }]);
+  });
+});
+
+describe("scaleTimeline", () => {
+  it.each([
+    ["C major", "C4 D4 E4 F4 G4 A4 B4 C5"],
+    ["G major", "G3 A3 B3 C4 D4 E4 F#4 G4"],
+    // The octave number changes at C, not at the tonic.
+    ["B major", "B3 C#4 D#4 E4 F#4 G#4 A#4 B4"],
+    ["Cb major", "Cb4 Db4 Eb4 Fb4 Gb4 Ab4 Bb4 Cb5"],
+    ["Gb major", "Gb4 Ab4 Bb4 Cb5 Db5 Eb5 F5 Gb5"],
+    ["A minor", "A3 B3 C4 D4 E4 F4 G4 A4"],
+    ["G# harmonic minor", "G#3 A#3 B3 C#4 D#4 E4 F##4 G#4"],
+    ["D dorian", "D4 E4 F4 G4 A4 B4 C5 D5"],
+  ])("%s is %s, one beat per note", (key, expected) => {
+    const timeline = scaleTimeline(parseKey(key));
+    expect(
+      timeline
+        .map((event) => event.pitches.map(formatPitch).join(" "))
+        .join(" "),
+    ).toBe(expected);
+    expect(timeline.map((event) => event.start)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7,
+    ]);
+    expect(timeline.every((event) => event.length === 1)).toBe(true);
+  });
+});
+
+describe("a cadence then a scale", () => {
+  it("joins with the scale starting after the gap", () => {
+    const key = parseKey("A minor");
+    const joined = joinTimelines(cadenceTimeline(key), scaleTimeline(key), 1);
+    expect(joined[4]?.start).toBe(6);
+    expect(timelineLength(joined)).toBe(14);
+  });
+});

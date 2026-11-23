@@ -95,3 +95,41 @@ export function unlessUnspellable<T>(calculate: () => T): T | undefined {
     throw error;
   }
 }
+
+/** The 15 major and 15 minor key signatures, Cb major to C# major and Ab minor to A# minor. */
+export const KEY_SIGNATURE_KEYS: readonly string[] = [
+  ...[
+    "Cb",
+    "Gb",
+    "Db",
+    "Ab",
+    "Eb",
+    "Bb",
+    "F",
+    "C",
+    "G",
+    "D",
+    "A",
+    "E",
+    "B",
+    "F#",
+    "C#",
+  ].map((tonic) => `${tonic} major`),
+  ...[
+    "Ab",
+    "Eb",
+    "Bb",
+    "F",
+    "C",
+    "G",
+    "D",
+    "A",
+    "E",
+    "B",
+    "F#",
+    "C#",
+    "G#",
+    "D#",
+    "A#",
+  ].map((tonic) => `${tonic} minor`),
+];

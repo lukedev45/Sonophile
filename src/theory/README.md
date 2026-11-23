@@ -13,6 +13,9 @@ Music theory as pure TypeScript, with no dependencies, so it runs unchanged on c
 - A pitch class is a letter and an accidental (double flat to double sharp); a pitch adds an octave. Spelling is always kept: B#3 and C4 are enharmonic but not equal.
 - An interval is two signed integers, letter steps and semitones. Its quality and number are derived from them, never stored. Transposition moves the letter by the steps, then picks the accidental that moves the sound by the semitones, which is why C# up a major third is E#.
 - A scale degree is a number 1 to 7 and an alteration, relative to the major scale on the tonic, whatever the key's mode. A degree's pitch class is the tonic transposed by the degree's interval.
+- A chord is a root degree and a quality (major, minor, diminished, augmented), so borrowed chords such as bVII need no special case. Its tones are the root transposed by the quality's intervals, which keeps spelling right in every key. A mode's diatonic triads, and their roman numerals, depend only on the mode.
+- Voicing follows Brief 1.2's rules exactly: bass root in E2–D#3, upper voices in close position in E3–G5, the first chord in root position with its root in G3–F#4, and each later chord the arrangement with the least total movement (ties go to the lower top note).
+- A timeline is a list of events in beats (start, length, pitches), so the audio layer chooses the tempo. Builders make the default cadence, a block chord and a scale.
 - Anything that would need more than a double sharp or flat throws a `RangeError` (`#3` in B# major would be D###). Parsers throw a `SyntaxError` that quotes the input and says what is wrong with it.
 
 ## Tests
