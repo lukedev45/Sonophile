@@ -1,0 +1,16 @@
+Piano samples: Salamander Grand Piano V3 by Alexander Holm.
+
+Licence: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+Source: https://archive.org/details/SalamanderGrandPianoV3
+File: SalamanderGrandPianoV3_44.1khz16bit.tar.bz2 (SHA-1 ec5a179a1218a590d2f88728f56b583e79876896)
+
+Changes made for Sonophile, by scripts/build-piano-samples.sh:
+- Only the 17 notes from C2 to C6 (every three semitones) are used,
+  at velocity layer 8 of 16.
+- Leading silence was removed, each note was cut to its first 4 seconds,
+  and the last 0.5 seconds fade out to silence.
+- Converted from 44.1 kHz 16-bit WAV to 128kbps stereo MP3, without
+  metadata.
+- Renamed to <note>.mp3, with sharps written as "s" (D#2 is Ds2.mp3).

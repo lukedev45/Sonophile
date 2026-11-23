@@ -14,7 +14,19 @@ export default function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <footer className="mx-auto max-w-2xl px-6 py-8 text-xs text-gray-500">
+          {/* CC BY 3.0 requires credit wherever the samples are used. */}
+          Piano samples: Salamander Grand Piano by Alexander Holm,{" "}
+          <a
+            className="underline"
+            href="https://creativecommons.org/licenses/by/3.0/"
+          >
+            CC BY 3.0
+          </a>
+        </footer>
+      </body>
     </html>
   );
 }

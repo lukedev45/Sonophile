@@ -9,6 +9,23 @@ const nextConfig: NextConfig = {
   // an AI coding agent. AGENTS.md is owned by Luke and agents must not edit it,
   // so the dev server must not edit it on their behalf either.
   agentRules: false,
+
+  // Sample files never change at a given path: new samples go in a new
+  // versioned folder (v2) rather than over the old files. So browsers and
+  // Cloudflare may cache them for a year without checking back.
+  async headers() {
+    return [
+      {
+        source: "/samples/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

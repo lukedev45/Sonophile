@@ -12,6 +12,12 @@ const theoryTestImportMessage =
 const tonalImportMessage =
   "tonal is a dev-only cross-check (test/crosscheck/). The music theory in src/ is written in-house.";
 
+const toneStaticImportMessage =
+  "Load Tone.js only with import(\"tone\") inside the player's load step (src/audio/tone-adapter.ts), so it is never in a page's initial JavaScript and never runs on the server. Type-only imports are fine.";
+
+const toneOutsideAudioMessage =
+  "Only src/audio/ uses Tone.js. Play sound through a Player from @/audio.";
+
 // A specifier is allowed in src/theory/ only if it names a file in the same
 // folder: "./" then one path segment that is not "." or "..". Everything else
 // is banned: packages, node: built-ins, the @/ alias, and any path that
@@ -30,6 +36,44 @@ const eslintConfig = defineConfig([
         {
           paths: [{ name: "tonal", message: tonalImportMessage }],
           patterns: [{ group: ["@tonaljs/*"], message: tonalImportMessage }],
+        },
+      ],
+      // A static import of Tone.js would put it in the bundle of every page
+      // that reaches that module. The TypeScript version of the rule is used
+      // because it can allow type-only imports.
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "tone",
+              message: toneStaticImportMessage,
+              allowTypeImports: true,
+            },
+          ],
+          patterns: [
+            {
+              group: ["tone/*"],
+              message: toneStaticImportMessage,
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Even a dynamic import("tone") belongs in src/audio/ only. src/theory/ has
+  // its own, stricter rule below, which bans every import() anyway.
+  {
+    files: ["src/**"],
+    ignores: ["src/audio/**", "src/theory/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportExpression[source.value=/^tone(\\/|$)/]",
+          message: toneOutsideAudioMessage,
         },
       ],
     },

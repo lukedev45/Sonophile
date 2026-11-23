@@ -27,3 +27,5 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0012](0012-theory-imports-only-its-own-files.md)     | Let `src/theory/` import only its own files                                     | 1     | Proposed |
 | [0013](0013-coverage-enforced-by-pnpm-test.md)        | Enforce 100% coverage of `src/theory/` through `pnpm test`                      | 1     | Accepted |
 | [0014](0014-phase-1-test-dependencies.md)             | Pin settled releases of the Phase 1 test dependencies                           | 1     | Accepted |
+| [0015](0015-tone-js-version-and-loading.md)           | Use Tone.js 15.1.22, loaded only on the first tap                               | 1     | Accepted |
+| [0016](0016-piano-samples.md)                         | Self-host 17 Salamander piano samples as immutable, versioned MP3s              | 1     | Accepted |
