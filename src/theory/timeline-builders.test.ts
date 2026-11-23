@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { parseKey } from "./key";
+import { generateMelody } from "./melody";
+import { MELODY_PRESETS, melodySettings } from "./melody-presets";
 import { formatPitch } from "./pitch";
 import { parseRomanNumeral } from "./roman-numeral";
 import { joinTimelines, type Timeline, timelineLength } from "./timeline";
 import {
   cadenceTimeline,
   chordTimeline,
+  melodyTimeline,
   scaleTimeline,
 } from "./timeline-builders";
 
@@ -84,5 +87,21 @@ describe("a cadence then a scale", () => {
     const joined = joinTimelines(cadenceTimeline(key), scaleTimeline(key), 1);
     expect(joined[4]?.start).toBe(6);
     expect(timelineLength(joined)).toBe(14);
+  });
+});
+
+describe("melodyTimeline", () => {
+  it("plays a generated phrase one beat per note", () => {
+    const melody = generateMelody(
+      melodySettings(parseKey("B major"), MELODY_PRESETS.C),
+      5,
+    );
+    expect(describeTimeline(melodyTimeline(melody))).toEqual(
+      ["F#4", "G#4", "A#4", "F#4", "E4", "B3"].map((pitches, start) => ({
+        start,
+        length: 1,
+        pitches,
+      })),
+    );
   });
 });
