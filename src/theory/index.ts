@@ -8,6 +8,16 @@ export {
   isAccidental,
   parseAccidental,
 } from "./accidental";
+export { defaultCadence, hasDefaultCadence } from "./cadence";
+export {
+  type Chord,
+  CHORD_QUALITIES,
+  type ChordQuality,
+  type ChordTones,
+  chordTones,
+  diatonicTriad,
+  diatonicTriads,
+} from "./chord";
 export { degreeOfPitchClass, pitchClassOfDegree } from "./degree-in-key";
 export {
   describeInterval,
@@ -49,6 +59,7 @@ export {
   pitchClassesEnharmonic,
   pitchClassesEqual,
 } from "./pitch-class";
+export { formatRomanNumeral, parseRomanNumeral } from "./roman-numeral";
 export { scaleOfKey } from "./scale";
 export {
   type DegreeNumber,
@@ -57,3 +68,15 @@ export {
   parseScaleDegree,
   type ScaleDegree,
 } from "./scale-degree";
+export {
+  joinTimelines,
+  type Timeline,
+  type TimelineEvent,
+  timelineLength,
+} from "./timeline";
+export {
+  cadenceTimeline,
+  chordTimeline,
+  scaleTimeline,
+} from "./timeline-builders";
+export { type UpperVoices, type Voicing, voiceChords } from "./voicing";
