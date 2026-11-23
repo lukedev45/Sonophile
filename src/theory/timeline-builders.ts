@@ -3,6 +3,7 @@ import type { Chord } from "./chord";
 import { elementAt } from "./element-at";
 import { parseInterval, transposePitch } from "./interval";
 import type { Key } from "./key";
+import type { Melody } from "./melody";
 import { modeDegrees } from "./mode";
 import { pitchInOctaveFrom, TONIC_LOWEST } from "./register";
 import { degreeInterval } from "./scale-degree";
@@ -53,5 +54,14 @@ export function scaleTimeline(key: Key): Timeline {
     start: index,
     length: 1,
     pitches: [pitch],
+  }));
+}
+
+/** A generated phrase, one beat per note. */
+export function melodyTimeline(melody: Melody): Timeline {
+  return melody.notes.map((note, index) => ({
+    start: index,
+    length: 1,
+    pitches: [note.pitch],
   }));
 }

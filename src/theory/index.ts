@@ -34,6 +34,30 @@ export {
   transposePitchClass,
 } from "./interval";
 export { formatKey, type Key, parseKey } from "./key";
+export {
+  checkMelodySettings,
+  generateMelody,
+  type Melody,
+  MELODY_GENERATOR_VERSION,
+  MELODY_LIMITS,
+  type MelodyNote,
+  type MelodySettings,
+  MelodySettingsError,
+  type MelodySettingsProblem,
+} from "./melody";
+export {
+  checkMelodyGoldens,
+  describeMelody,
+  MELODY_GOLDENS,
+  type MelodyGolden,
+  type MelodyGoldenResult,
+} from "./melody-goldens";
+export {
+  MELODY_PRESETS,
+  type MelodyPresetName,
+  type MelodyRecipe,
+  melodySettings,
+} from "./melody-presets";
 export { formatLetter, type Letter, LETTERS, parseLetter } from "./letter";
 export {
   formatMode,
@@ -59,6 +83,7 @@ export {
   pitchClassesEnharmonic,
   pitchClassesEqual,
 } from "./pitch-class";
+export { createRandom, MAX_SEED, type Random } from "./random";
 export { formatRomanNumeral, parseRomanNumeral } from "./roman-numeral";
 export { scaleOfKey } from "./scale";
 export {
@@ -77,6 +102,7 @@ export {
 export {
   cadenceTimeline,
   chordTimeline,
+  melodyTimeline,
   scaleTimeline,
 } from "./timeline-builders";
 export { type UpperVoices, type Voicing, voiceChords } from "./voicing";

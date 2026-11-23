@@ -18,6 +18,43 @@ const toneStaticImportMessage =
 const toneOutsideAudioMessage =
   "Only src/audio/ uses Tone.js. Play sound through a Player from @/audio.";
 
+const determinismMessage =
+  "src/theory/ must give the same result in every browser and in Node: generated questions are regenerated on the server from their seed. Use integer arithmetic and createRandom(seed) instead.";
+
+// Math functions whose results may differ in the last bit between JavaScript
+// engines (the standard does not require them to be correctly rounded), plus
+// the unseeded random generator. Math.abs, floor, max, min, sign and imul are
+// exact, so they stay allowed.
+const inexactMath = [
+  "random",
+  "pow",
+  "exp",
+  "expm1",
+  "log",
+  "log1p",
+  "log2",
+  "log10",
+  "sin",
+  "cos",
+  "tan",
+  "asin",
+  "acos",
+  "atan",
+  "atan2",
+  "sinh",
+  "cosh",
+  "tanh",
+  "asinh",
+  "acosh",
+  "atanh",
+  "cbrt",
+  "hypot",
+].map((property) => ({
+  object: "Math",
+  property,
+  message: determinismMessage,
+}));
+
 // A specifier is allowed in src/theory/ only if it names a file in the same
 // folder: "./" then one path segment that is not "." or "..". Everything else
 // is banned: packages, node: built-ins, the @/ alias, and any path that
@@ -96,6 +133,24 @@ const eslintConfig = defineConfig([
         "error",
         { selector: "ImportExpression", message: theoryImportMessage },
         { selector: "TSImportType", message: theoryImportMessage },
+        // ** is Math.pow under another name.
+        {
+          selector: "BinaryExpression[operator='**']",
+          message: determinismMessage,
+        },
+        {
+          selector: "AssignmentExpression[operator='**=']",
+          message: determinismMessage,
+        },
+      ],
+      "no-restricted-properties": ["error", ...inexactMath],
+      // The clock and other sources of randomness: the caller supplies the seed.
+      "no-restricted-globals": [
+        "error",
+        ...["Date", "performance", "crypto"].map((name) => ({
+          name,
+          message: determinismMessage,
+        })),
       ],
     },
   },

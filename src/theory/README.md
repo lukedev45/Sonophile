@@ -16,11 +16,15 @@ Music theory as pure TypeScript, with no dependencies, so it runs unchanged on c
 - A chord is a root degree and a quality (major, minor, diminished, augmented), so borrowed chords such as bVII need no special case. Its tones are the root transposed by the quality's intervals, which keeps spelling right in every key. A mode's diatonic triads, and their roman numerals, depend only on the mode.
 - Voicing follows Brief 1.2's rules exactly: bass root in E2–D#3, upper voices in close position in E3–G5, the first chord in root position with its root in G3–F#4, and each later chord the arrangement with the least total movement (ties go to the lower top note).
 - A timeline is a list of events in beats (start, length, pitches), so the audio layer chooses the tempo. Builders make the default cadence, a block chord and a scale.
+- `random.ts` is the only source of randomness: sfc32 seeded by splitmix32, integer arithmetic only, seeds from 0 to 2,147,483,647. The caller supplies the seed; nothing here reads the clock or `Math.random`.
+- `melody.ts` generates a phrase from settings and a seed. Before drawing anything it works backwards from the last note to find which positions can still lead to a valid ending, so it never retries and throws a `MelodySettingsError` up front for impossible settings. It takes exactly one draw per note. Any change to its output must bump `MELODY_GENERATOR_VERSION` and regenerate `melody-goldens.ts` in the same pull request.
 - Anything that would need more than a double sharp or flat throws a `RangeError` (`#3` in B# major would be D###). Parsers throw a `SyntaxError` that quotes the input and says what is wrong with it.
 
 ## Tests
 
 - `spec-cases.ts` is Luke's specification and must not be edited by agents. `spec-cases.test.ts` runs every case against the public API.
+- ESLint also enforces determinism here: no `Math.random`, `Math.pow`, `**`, exponentials, logarithms or trigonometry (their last bit can differ between JavaScript engines), and no `Date`, `performance` or `crypto`.
+- `melody-goldens.ts` locks the generator's exact output for fixed seeds. The tests check it in Node and the lab's self-check in each browser.
 - Each `*.test.ts` beside a file has unit tests and, where the inputs are too many to list, fast-check property tests. A failing property prints a `seed` and `path`; pass them back as `{ seed, path }` in the `fc.assert` options to replay it.
 - Finite inputs (all 35 pitch classes, 35 degrees, 315 keys) are checked exhaustively instead of sampled.
 - `test/crosscheck/tonal.test.ts`, outside `src/`, compares transposition and interval names with the tonal library over a bounded range.
