@@ -1,0 +1,75 @@
+"use client";
+
+import { useState } from "react";
+import { checkMelodyGoldens, type MelodyGoldenResult } from "@/theory";
+
+/**
+ * Runs the generator's golden cases in this browser and shows whether each
+ * gives exactly the locked phrase. Questions are regenerated on the server
+ * from their seed, so every browser must agree with Node.
+ */
+export function DeterminismCheck() {
+  const [results, setResults] = useState<readonly MelodyGoldenResult[]>();
+  const [problem, setProblem] = useState<string>();
+  const [browser, setBrowser] = useState<string>();
+
+  const run = () => {
+    setProblem(undefined);
+    setBrowser(navigator.userAgent);
+    try {
+      setResults(checkMelodyGoldens());
+    } catch (error) {
+      setResults(undefined);
+      setProblem(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  const passed = results?.every((result) => result.pass);
+
+  return (
+    <section className="mt-10 border-t pt-6">
+      <h2 className="text-xl font-semibold">Determinism self-check</h2>
+      <p className="mt-1 text-sm text-gray-600">
+        Generates every golden case in this browser and compares it with the
+        phrase locked in the tests.
+      </p>
+      <button
+        type="button"
+        className="mt-3 rounded border px-4 py-2"
+        onClick={run}
+      >
+        Run self-check
+      </button>
+
+      {problem !== undefined && (
+        <p className="mt-3 font-semibold text-red-700" role="alert">
+          FAIL: {problem}
+        </p>
+      )}
+      {results !== undefined && (
+        <div className="mt-3">
+          <p
+            className={`font-semibold ${passed ? "text-green-700" : "text-red-700"}`}
+            role="status"
+          >
+            {passed ? "PASS" : "FAIL"}:{" "}
+            {results.filter((result) => result.pass).length} of {results.length}{" "}
+            golden phrases match
+          </p>
+          <p className="mt-1 break-all text-xs text-gray-500">{browser}</p>
+          <ul className="mt-2 font-mono text-xs">
+            {results.map((result) => (
+              <li
+                key={result.name}
+                className={result.pass ? "" : "text-red-700"}
+              >
+                {result.pass ? "✓" : "✗"} {result.name}: {result.actual}
+                {result.pass ? "" : ` (expected ${result.expected})`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}

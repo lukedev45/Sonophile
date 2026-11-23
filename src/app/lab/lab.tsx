@@ -19,6 +19,8 @@ import {
   type Timeline,
 } from "@/theory";
 import { describeTimeline } from "./describe-timeline";
+import { DeterminismCheck } from "./determinism-check";
+import { MelodyPanel } from "./melody-panel";
 
 const ACCIDENTAL_OPTIONS: ReadonlyArray<{ value: Accidental; label: string }> =
   [
@@ -228,6 +230,9 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
           </ol>
         </section>
       )}
+
+      <MelodyPanel musicalKey={key} play={play} />
+      <DeterminismCheck />
     </main>
   );
 }
