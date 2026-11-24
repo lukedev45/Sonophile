@@ -1,6 +1,24 @@
 // The public API of the exercises module. Code outside src/exercises/ imports
 // from here, never from the files behind it.
 
+export {
+  CADENCE_GAP_BEATS,
+  DICTATION_BPM,
+  degreeAnswers,
+  dictationTimeline,
+} from "./dictation";
+export {
+  type CurrentQuestion,
+  reduceSession,
+  type ReplaySound,
+  type Session,
+  type SessionEffect,
+  type SessionEvent,
+  type SessionPhase,
+  type SessionStep,
+  type Sound,
+  startSession,
+} from "./engine";
 export { MAJOR_KEY_POOL } from "./key-pool";
 export {
   type Level,
@@ -9,6 +27,7 @@ export {
   SESSION_LENGTH,
   UnknownLevelError,
 } from "./levels";
+export { type Mark, markAnswers, type QuestionResult } from "./marking";
 export {
   makeQuestion,
   type MelodyQuestion,
@@ -16,3 +35,8 @@ export {
   QUESTION_GENERATOR_VERSION,
 } from "./question";
 export { questionSeeds } from "./session-seeds";
+export {
+  type Confusion,
+  type SessionSummary,
+  summarizeSession,
+} from "./summary";
