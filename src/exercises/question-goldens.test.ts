@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import {
+  formatKey,
+  formatPitch,
+  formatScaleDegree,
+  MAX_SEED,
+  MELODY_GENERATOR_VERSION,
+} from "@/theory";
+import {
+  LEVELS,
+  makeQuestion,
+  type MelodyQuestion,
+  QUESTION_GENERATOR_VERSION,
+} from "./index";
+
+/** A question as text: its key, then each note's degree and spelled pitch. */
+function describeQuestion(question: MelodyQuestion): string {
+  const notes = question.items.map(
+    (note) => `${formatScaleDegree(note.degree)}:${formatPitch(note.pitch)}`,
+  );
+  return `${formatKey(question.key)}: ${notes.join(" ")}`;
+}
+
+// The exact output of question generator version 1, through the public API.
+// A stored attempt is only its level id, seed and version, so these phrases
+// are what the server will regenerate in Phase 4.
+//
+// Never edit an expected question to make a test pass. If the output changes
+// on purpose (a level's settings, the key pool, the order of draws, or the
+// melody generator), bump QUESTION_GENERATOR_VERSION, regenerate these and
+// say so in the pull request.
+const QUESTION_GOLDENS = [
+  { levelId: "melody-major-1", seed: 0, expected: "G major: 3:B3" },
+  { levelId: "melody-major-1", seed: 1, expected: "A major: 5:E4" },
+  { levelId: "melody-major-1", seed: MAX_SEED, expected: "Ab major: 5:Eb4" },
+  { levelId: "melody-major-2", seed: 1, expected: "A major: 4:D4" },
+  { levelId: "melody-major-3", seed: 1, expected: "A major: 5:E4" },
+  { levelId: "melody-major-4", seed: 1, expected: "A major: 5:E4 4:D4" },
+  { levelId: "melody-major-5", seed: 1, expected: "A major: 5:E4 4:D4 5:E4" },
+  {
+    levelId: "melody-major-5",
+    seed: 123456789,
+    expected: "Bb major: 1:Bb3 2:C4 3:D4",
+  },
+  {
+    levelId: "melody-major-6",
+    seed: 1,
+    expected: "A major: 5:E4 6:F#4 7:G#4 1:A4",
+  },
+  {
+    levelId: "melody-major-7",
+    seed: 1,
+    expected: "A major: 5:E4 3:C#4 4:D4 5:E4 4:D4",
+  },
+  {
+    levelId: "melody-major-8",
+    seed: 0,
+    expected: "G major: 6:E3 5:D3 1:G3 7:F#3 6:E3",
+  },
+  {
+    levelId: "melody-major-8",
+    seed: 1,
+    expected: "A major: 4:D4 2:B3 3:C#4 4:D4 2:B3",
+  },
+] as const;
+
+describe("the golden questions of question generator version 1", () => {
+  it("are for version 1, built on melody generator version 1", () => {
+    // A new melody generator version changes questions, so it must come with
+    // a new question generator version and new goldens.
+    expect(QUESTION_GENERATOR_VERSION).toBe(1);
+    expect(MELODY_GENERATOR_VERSION).toBe(1);
+  });
+
+  for (const golden of QUESTION_GOLDENS) {
+    it(`${golden.levelId}, seed ${golden.seed} is ${golden.expected}`, () => {
+      const question = makeQuestion(golden.levelId, golden.seed);
+      expect(describeQuestion(question)).toBe(golden.expected);
+      expect(question.answers).toEqual(
+        question.items.map((note) => formatScaleDegree(note.degree)),
+      );
+    });
+  }
+
+  it("cover every level, seed 0 and the largest seed", () => {
+    const covered = new Set(QUESTION_GOLDENS.map((golden) => golden.levelId));
+    expect(covered).toEqual(new Set(LEVELS.map((level) => level.id)));
+    const seeds = QUESTION_GOLDENS.map((golden): number => golden.seed);
+    expect(seeds).toContain(0);
+    expect(seeds).toContain(MAX_SEED);
+  });
+});
