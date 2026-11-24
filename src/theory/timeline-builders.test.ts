@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { parseKey } from "./key";
 import { generateMelody } from "./melody";
 import { MELODY_PRESETS, melodySettings } from "./melody-presets";
-import { formatPitch } from "./pitch";
+import { formatPitch, parsePitch } from "./pitch";
 import { parseRomanNumeral } from "./roman-numeral";
 import { joinTimelines, type Timeline, timelineLength } from "./timeline";
 import {
   cadenceTimeline,
   chordTimeline,
   melodyTimeline,
+  notesTimeline,
   scaleTimeline,
 } from "./timeline-builders";
 
@@ -103,5 +104,20 @@ describe("melodyTimeline", () => {
         pitches,
       })),
     );
+  });
+});
+
+describe("notesTimeline", () => {
+  it("plays single notes one beat each, in order", () => {
+    const pitches = ["D3", "E3", "F#3"].map(parsePitch);
+    expect(describeTimeline(notesTimeline(pitches))).toEqual([
+      { start: 0, length: 1, pitches: "D3" },
+      { start: 1, length: 1, pitches: "E3" },
+      { start: 2, length: 1, pitches: "F#3" },
+    ]);
+  });
+
+  it("is empty for no notes", () => {
+    expect(notesTimeline([])).toEqual([]);
   });
 });
