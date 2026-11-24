@@ -9,6 +9,12 @@ const theoryImportMessage =
 const theoryTestImportMessage =
   "Tests in src/theory/ may import files beside them (./name), vitest and fast-check, and nothing else.";
 
+const exercisesImportMessage =
+  "src/exercises/ is pure TypeScript that the server will reuse, so it may import only files beside this one (./name) and the theory module's public API (@/theory).";
+
+const exercisesTestImportMessage =
+  "Tests in src/exercises/ may import files beside them (./name), @/theory, vitest and fast-check, and nothing else.";
+
 const tonalImportMessage =
   "tonal is a dev-only cross-check (test/crosscheck/). The music theory in src/ is written in-house.";
 
@@ -19,7 +25,7 @@ const toneOutsideAudioMessage =
   "Only src/audio/ uses Tone.js. Play sound through a Player from @/audio.";
 
 const determinismMessage =
-  "src/theory/ must give the same result in every browser and in Node: generated questions are regenerated on the server from their seed. Use integer arithmetic and createRandom(seed) instead.";
+  "src/theory/ and src/exercises/ must give the same result in every browser and in Node: generated questions are regenerated on the server from their seed. Use integer arithmetic and createRandom(seed) instead, and take times as arguments.";
 
 // Math functions whose results may differ in the last bit between JavaScript
 // engines (the standard does not require them to be correctly rounded), plus
@@ -60,6 +66,42 @@ const inexactMath = [
 // is banned: packages, node: built-ins, the @/ alias, and any path that
 // climbs out with "../".
 const notASiblingFile = String.raw`^(?!\./(?!\.\.?$)[^/]+$)`;
+
+// The same for src/exercises/, which may also import the theory module's
+// public API, and nothing deeper inside it.
+const notASiblingFileOrTheory = String.raw`^(?!(\./(?!\.\.?$)[^/]+|@/theory)$)`;
+
+// Rules for the pure modules (src/theory/ and src/exercises/): no import()
+// and no import("x").Type, which the import rules do not see, plus everything
+// that could make the same inputs give different results in different
+// JavaScript engines or at different times.
+function pureModuleRules(importMessage) {
+  return {
+    "no-restricted-syntax": [
+      "error",
+      { selector: "ImportExpression", message: importMessage },
+      { selector: "TSImportType", message: importMessage },
+      // ** is Math.pow under another name.
+      {
+        selector: "BinaryExpression[operator='**']",
+        message: determinismMessage,
+      },
+      {
+        selector: "AssignmentExpression[operator='**=']",
+        message: determinismMessage,
+      },
+    ],
+    "no-restricted-properties": ["error", ...inexactMath],
+    // The clock and other sources of randomness: the caller supplies the seed.
+    "no-restricted-globals": [
+      "error",
+      ...["Date", "performance", "crypto"].map((name) => ({
+        name,
+        message: determinismMessage,
+      })),
+    ],
+  };
+}
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -127,31 +169,7 @@ const eslintConfig = defineConfig([
           patterns: [{ regex: notASiblingFile, message: theoryImportMessage }],
         },
       ],
-      // import() and import("x").Type are not import declarations, so the rule
-      // above does not see them.
-      "no-restricted-syntax": [
-        "error",
-        { selector: "ImportExpression", message: theoryImportMessage },
-        { selector: "TSImportType", message: theoryImportMessage },
-        // ** is Math.pow under another name.
-        {
-          selector: "BinaryExpression[operator='**']",
-          message: determinismMessage,
-        },
-        {
-          selector: "AssignmentExpression[operator='**=']",
-          message: determinismMessage,
-        },
-      ],
-      "no-restricted-properties": ["error", ...inexactMath],
-      // The clock and other sources of randomness: the caller supplies the seed.
-      "no-restricted-globals": [
-        "error",
-        ...["Date", "performance", "crypto"].map((name) => ({
-          name,
-          message: determinismMessage,
-        })),
-      ],
+      ...pureModuleRules(theoryImportMessage),
     },
   },
 
@@ -165,6 +183,40 @@ const eslintConfig = defineConfig([
             {
               regex: String.raw`^(?!(\./(?!\.\.?$)[^/]+|vitest|fast-check)$)`,
               message: theoryTestImportMessage,
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Overrides the src/** rules above for these files, as for src/theory/; the
+  // pattern here bans tonal and Tone.js too.
+  {
+    files: ["src/exercises/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { regex: notASiblingFileOrTheory, message: exercisesImportMessage },
+          ],
+        },
+      ],
+      ...pureModuleRules(exercisesImportMessage),
+    },
+  },
+
+  {
+    files: ["src/exercises/**/*.test.ts", "src/exercises/**/*.testutil.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: String.raw`^(?!(\./(?!\.\.?$)[^/]+|@/theory|vitest|fast-check)$)`,
+              message: exercisesTestImportMessage,
             },
           ],
         },

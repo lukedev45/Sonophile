@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LEVELS } from "@/exercises";
 import {
   cadenceTimeline,
   type DegreeNumber,
@@ -186,6 +187,26 @@ export function MelodyPanel({ musicalKey, play }: Props) {
           </button>
         ))}
       </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        Levels:
+        {LEVELS.map((level, index) => (
+          <button
+            key={level.id}
+            type="button"
+            className="rounded border px-3 py-1"
+            title={level.name}
+            onClick={() => setForm(formFromRecipe(level.melody))}
+          >
+            {index + 1}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-gray-500">
+        A level button sets the generator only. In a real question the seed also
+        picks the key, and a one-note level picks its degree evenly before its
+        octave.
+      </p>
 
       <div className="mt-4 flex flex-wrap gap-4">
         <label className="flex flex-col gap-1 text-sm">

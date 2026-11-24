@@ -1,3 +1,21 @@
 # src/exercises
 
-The exercise engine and exercise types. Questions are sequences produced by seeded, deterministic generators.
+The exercise engine and exercise types. Questions are sequences produced by seeded, deterministic generators. Pure TypeScript, so the server can reuse it in Phase 4. Code outside this folder imports from `index.ts` only.
+
+## Rules enforced by tooling
+
+- **Imports:** files here may import only files beside them (`./name`) and the theory module's public API (`@/theory`). Tests may also import `vitest` and `fast-check`. See [decision 0019](../../docs/decisions/0019-exercises-are-pure-like-theory.md).
+- **Determinism:** the same ESLint rules as `src/theory/`: no `Math.random`, `Date`, `performance`, `crypto`, `**` or inexact Math functions. Times, when the engine needs them, arrive as arguments.
+- **No browser or Node globals:** `tsconfig.pure.json` type-checks this folder with no DOM or Node types, as part of `pnpm typecheck`.
+- **Coverage:** `pnpm test` fails below 100%, as for `src/theory/`.
+
+## How it is built
+
+- `levels.ts`: the dictation ladder as data, shaped like the future `lessons` table. A level's id is stored with every attempt and never changes; its name is display only.
+- `key-pool.ts`: the 12 major keys questions are set in. The order matters: keys are drawn by index.
+- `question.ts`: `makeQuestion(levelId, seed)` gives a key, the notes and the expected answers (degrees as text, `"1"` to `"7"`). From the seed's stream it draws the key, then a separate seed for the melody generator (sharing the first draw would tie the first note to the key), then, for one-note levels only, the degree, so that the tonic is not twice as likely as the others. See [decision 0018](../../docs/decisions/0018-questions-from-a-level-and-one-seed.md).
+- `session-seeds.ts`: a session's question seeds, worked out from one session seed, so a test can fix one number.
+
+## Versioning
+
+Each attempt stores `QUESTION_GENERATOR_VERSION`. It covers everything that decides a question: the key pool and its order, every level's melody settings, the order of draws, and the melody generator. `question-goldens.test.ts` locks version 1's exact output, so any of those changes fails it until the version is bumped and the goldens regenerated in the same pull request. Renaming a level changes nothing.

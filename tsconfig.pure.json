@@ -1,0 +1,15 @@
+{
+  // Type-checks the pure modules with only the JavaScript language library: no
+  // DOM and no Node types. Any browser or Node global (window, localStorage,
+  // setTimeout, process) is then a compile error, so these modules run
+  // unchanged on client and server. Tests are left out because Vitest brings
+  // Node's types. Run by `pnpm typecheck`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "incremental": false
+  },
+  "include": ["src/theory/**/*.ts", "src/exercises/**/*.ts"],
+  "exclude": ["**/*.test.ts", "**/*.testutil.ts"]
+}
