@@ -30,3 +30,5 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0015](0015-tone-js-version-and-loading.md)           | Use Tone.js 15.1.22, loaded only on the first tap                                 | 1     | Accepted |
 | [0016](0016-piano-samples.md)                         | Self-host 17 Salamander piano samples as immutable, versioned MP3s                | 1     | Accepted |
 | [0017](0017-seeded-melody-generator.md)               | Generate melodies with sfc32 and a feasibility table, locked by versioned goldens | 1     | Accepted |
+| [0018](0018-questions-from-a-level-and-one-seed.md)   | Make each question from a level id and one seed, versioned as a whole             | 2     | Proposed |
+| [0019](0019-exercises-are-pure-like-theory.md)        | Hold `src/exercises/` to `src/theory/`'s rules, with no DOM or Node types         | 2     | Proposed |

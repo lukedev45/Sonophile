@@ -6,6 +6,7 @@ Music theory as pure TypeScript, with no dependencies, so it runs unchanged on c
 
 - **Imports:** files here may import only files beside them (`./name`). ESLint rejects packages, Node built-ins, the `@/` alias, `../` paths and `import()`. Tests (`*.test.ts`) and test helpers (`*.testutil.ts`) may also import `vitest` and `fast-check`. See [decision 0012](../../docs/decisions/0012-theory-imports-only-its-own-files.md).
 - **Coverage:** `pnpm test` fails if line, branch, function or statement coverage of this folder drops below 100%. See [decision 0013](../../docs/decisions/0013-coverage-enforced-by-pnpm-test.md).
+- **No browser or Node globals:** `pnpm typecheck` also checks this folder with `tsconfig.pure.json`, which has no DOM or Node types, so `window`, `localStorage`, `setTimeout` or `process` fail to compile. See [decision 0019](../../docs/decisions/0019-exercises-are-pure-like-theory.md).
 
 ## How it is built
 
