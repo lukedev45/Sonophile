@@ -8,12 +8,13 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "deploy/**/*.test.ts", "test/**/*.test.ts"],
     // `pnpm test` runs with coverage on, so CI and the deploy workflow both
-    // enforce these thresholds without a separate step. Only src/theory/ is
-    // measured: Brief 1.1 requires it to stay at 100%.
+    // enforce these thresholds without a separate step. Only the pure modules
+    // are measured: Brief 1.1 requires src/theory/ to stay at 100%, and
+    // src/exercises/ is held to the same standard (Phase 2 plan).
     coverage: {
       provider: "v8",
-      include: ["src/theory/**/*.ts"],
-      exclude: ["src/theory/**/*.test.ts", "src/theory/**/*.testutil.ts"],
+      include: ["src/theory/**/*.ts", "src/exercises/**/*.ts"],
+      exclude: ["src/**/*.test.ts", "src/**/*.testutil.ts"],
       reporter: ["text", "html"],
       thresholds: {
         lines: 100,
