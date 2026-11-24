@@ -5,6 +5,7 @@ import { parseInterval, transposePitch } from "./interval";
 import type { Key } from "./key";
 import type { Melody } from "./melody";
 import { modeDegrees } from "./mode";
+import type { Pitch } from "./pitch";
 import { pitchInOctaveFrom, TONIC_LOWEST } from "./register";
 import { degreeInterval } from "./scale-degree";
 import type { Timeline } from "./timeline";
@@ -57,11 +58,16 @@ export function scaleTimeline(key: Key): Timeline {
   }));
 }
 
-/** A generated phrase, one beat per note. */
-export function melodyTimeline(melody: Melody): Timeline {
-  return melody.notes.map((note, index) => ({
+/** Single notes, one beat each, in order: a phrase without rhythm. */
+export function notesTimeline(pitches: readonly Pitch[]): Timeline {
+  return pitches.map((pitch, index) => ({
     start: index,
     length: 1,
-    pitches: [note.pitch],
+    pitches: [pitch],
   }));
+}
+
+/** A generated phrase, one beat per note. */
+export function melodyTimeline(melody: Melody): Timeline {
+  return notesTimeline(melody.notes.map((note) => note.pitch));
 }

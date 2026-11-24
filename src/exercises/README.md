@@ -15,6 +15,26 @@ The exercise engine and exercise types. Questions are sequences produced by seed
 - `key-pool.ts`: the 12 major keys questions are set in. The order matters: keys are drawn by index.
 - `question.ts`: `makeQuestion(levelId, seed)` gives a key, the notes and the expected answers (degrees as text, `"1"` to `"7"`). From the seed's stream it draws the key, then a separate seed for the melody generator (sharing the first draw would tie the first note to the key), then, for one-note levels only, the degree, so that the tonic is not twice as likely as the others. See [decision 0018](../../docs/decisions/0018-questions-from-a-level-and-one-seed.md).
 - `session-seeds.ts`: a session's question seeds, worked out from one session seed, so a test can fix one number.
+- `engine.ts`: a session as a state machine. `reduceSession(session, event)` returns the next session and the effects the UI must carry out (`load`, `play`, `stop`, `record`); the engine never touches audio, storage or the clock. See [decision 0020](../../docs/decisions/0020-exercise-engine-state-machine.md).
+- `marking.ts`: marks each answer against the one expected, as plain text, so the engine works for any answer vocabulary. A dictation answer is a degree with no octave, which is why octave is ignored.
+- `summary.ts`: questions fully right, items right as a rounded percentage, and the confused pairs with their counts.
+- `dictation.ts`: what the engine leaves to the dictation exercise: its answer vocabulary (the mode's degrees), its tempo and cadence gap, and the notes behind each sound, including "Play my answer" in the octave nearest each asked note.
+
+## How a session runs
+
+| Phase                               | Event                            | Next phase                                        | Effects                     |
+| ----------------------------------- | -------------------------------- | ------------------------------------------------- | --------------------------- |
+| ready                               | start                            | loading                                           | load                        |
+| loading                             | loaded                           | listening (question 1, first hearing)             | play cadence, then question |
+| loading                             | loadFailed                       | ready, showing that loading failed                | –                           |
+| listening                           | playbackEnded (current playback) | answering; the first time, notes when             | –                           |
+| answering, or listening to a replay | replay                           | listening; cadence or question count goes up by 1 | play                        |
+| answering, or listening to a replay | enter                            | answer added; after the last item, feedback       | stop, record                |
+| answering, or listening to a replay | erase                            | last answer removed                               | –                           |
+| feedback                            | hear                             | feedback                                          | play                        |
+| feedback                            | next                             | the next question, or the summary after the last  | play, or stop               |
+
+Any other event is ignored: the same session comes back with no effects.
 
 ## Versioning
 

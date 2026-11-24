@@ -19,6 +19,8 @@ export {
   diatonicTriads,
 } from "./chord";
 export { degreeOfPitchClass, pitchClassOfDegree } from "./degree-in-key";
+// Not music theory, but src/exercises/ may import only @/theory and needs it.
+export { elementAt } from "./element-at";
 export {
   describeInterval,
   formatInterval,
@@ -83,6 +85,7 @@ export {
   pitchClassesEnharmonic,
   pitchClassesEqual,
 } from "./pitch-class";
+export { degreeAtPosition, nearestPosition, pitchAtPosition } from "./position";
 export { createRandom, MAX_SEED, type Random } from "./random";
 export { formatRomanNumeral, parseRomanNumeral } from "./roman-numeral";
 export { scaleOfKey } from "./scale";
@@ -103,6 +106,7 @@ export {
   cadenceTimeline,
   chordTimeline,
   melodyTimeline,
+  notesTimeline,
   scaleTimeline,
 } from "./timeline-builders";
 export { type UpperVoices, type Voicing, voiceChords } from "./voicing";
