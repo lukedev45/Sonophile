@@ -4,7 +4,6 @@ import {
   formFromRecipe,
   nextSeed,
   parseSeed,
-  randomSeed,
   recipeFromForm,
   toggleDegree,
 } from "./melody-form";
@@ -39,19 +38,6 @@ describe("toggleDegree", () => {
 });
 
 describe("seeds", () => {
-  it("picks a random seed from 31 random bits", () => {
-    expect(randomSeed((array) => array.fill(0xffffffff))).toBe(MAX_SEED);
-    expect(randomSeed((array) => array.fill(0))).toBe(0);
-    expect(randomSeed((array) => array.fill(7))).toBe(3);
-  });
-
-  it("uses the browser's generator by default", () => {
-    const seed = randomSeed();
-    expect(Number.isInteger(seed)).toBe(true);
-    expect(seed).toBeGreaterThanOrEqual(0);
-    expect(seed).toBeLessThanOrEqual(MAX_SEED);
-  });
-
   it("steps to the next seed, wrapping at the largest", () => {
     expect(nextSeed(1)).toBe(2);
     expect(nextSeed(MAX_SEED)).toBe(0);

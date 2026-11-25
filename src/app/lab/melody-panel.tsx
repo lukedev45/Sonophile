@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LEVELS } from "@/exercises";
+import { randomSeed } from "@/lib/random-seed";
 import {
   cadenceTimeline,
   type DegreeNumber,
@@ -27,7 +28,6 @@ import {
   type MelodyForm,
   nextSeed,
   parseSeed,
-  randomSeed,
   recipeFromForm,
   toggleDegree,
 } from "./melody-form";

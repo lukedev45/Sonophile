@@ -1,0 +1,26 @@
+import { notFound } from "next/navigation";
+import { LEVELS } from "@/exercises";
+import { Exercise } from "../exercise";
+import { levelEntry } from "../level-list";
+
+type Params = { levelId: string };
+
+// Every level's page is built ahead of time; any other id is a 404.
+export const dynamicParams = false;
+
+export function generateStaticParams(): Params[] {
+  return LEVELS.map((level) => ({ levelId: level.id }));
+}
+
+// Next.js requires a default export for pages, an exception to the
+// named-exports convention.
+export default async function LevelPage({
+  params,
+}: Readonly<{ params: Promise<Params> }>) {
+  const { levelId } = await params;
+  const entry = levelEntry(levelId);
+  if (entry === undefined) notFound();
+  // The key gives each level a fresh exercise, so moving to the next level
+  // never carries over the last one's session.
+  return <Exercise key={levelId} entry={entry} />;
+}

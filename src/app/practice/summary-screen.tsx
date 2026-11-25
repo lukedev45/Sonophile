@@ -1,0 +1,72 @@
+import Link from "next/link";
+import type { SessionSummary } from "@/exercises";
+import { primaryButton, secondaryButton } from "./styles";
+
+type Props = Readonly<{
+  summary: SessionSummary<string>;
+  /** The level after this one; none after the last level. */
+  nextLevelId: string | undefined;
+  onAgain: () => void;
+}>;
+
+/** The end of a session: how it went, and where to go next. */
+export function SummaryScreen({ summary, nextLevelId, onAgain }: Props) {
+  return (
+    <section>
+      <h2 className="text-lg font-semibold">Session complete</h2>
+
+      <dl className="mt-4 grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-gray-300 p-4">
+          <dt className="text-sm text-gray-600">Questions fully right</dt>
+          <dd className="mt-1 text-2xl font-semibold">
+            {summary.fullyCorrect} of {summary.questions}
+          </dd>
+        </div>
+        <div className="rounded-lg border border-gray-300 p-4">
+          <dt className="text-sm text-gray-600">Notes right</dt>
+          <dd className="mt-1 text-2xl font-semibold">
+            {summary.percentCorrect}%
+          </dd>
+          <dd className="text-sm text-gray-600">
+            {summary.itemsCorrect} of {summary.itemsTotal}
+          </dd>
+        </div>
+      </dl>
+
+      <h3 className="mt-6 font-semibold">Mix-ups</h3>
+      {summary.confusions.length === 0 ? (
+        <p className="mt-1 text-gray-700">None: every note was right.</p>
+      ) : (
+        <ul className="mt-2 grid gap-1">
+          {summary.confusions.map((confusion) => (
+            <li
+              key={`${confusion.asked}→${confusion.given}`}
+              className="flex justify-between rounded-lg bg-gray-50 px-3 py-2"
+            >
+              <span>
+                Asked {confusion.asked}, answered {confusion.given}
+              </span>
+              <span className="text-gray-600">
+                {confusion.count === 1 ? "once" : `${confusion.count} times`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-8 grid gap-2">
+        <button type="button" className={primaryButton} onClick={onAgain}>
+          Again
+        </button>
+        {nextLevelId !== undefined && (
+          <Link href={`/practice/${nextLevelId}`} className={secondaryButton}>
+            Next level
+          </Link>
+        )}
+        <Link href="/practice" className={secondaryButton}>
+          Pick level
+        </Link>
+      </div>
+    </section>
+  );
+}
