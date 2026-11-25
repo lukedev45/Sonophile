@@ -1,0 +1,34 @@
+import Link from "next/link";
+import { LEVELS, SESSION_LENGTH } from "@/exercises";
+import { noteCount } from "./level-list";
+
+// Next.js requires a default export for pages, an exception to the
+// named-exports convention.
+export default function PracticePage() {
+  return (
+    <main className="mx-auto max-w-md px-4 py-10">
+      <h1 className="text-3xl font-bold">Practice</h1>
+      <p className="mt-2 text-gray-600">
+        Pick a level. A session is {SESSION_LENGTH} questions.
+      </p>
+      <ol className="mt-6 grid gap-2">
+        {LEVELS.map((level, index) => (
+          <li key={level.id}>
+            <Link
+              href={`/practice/${level.id}`}
+              className="flex min-h-11 items-baseline justify-between gap-3 rounded-lg border border-gray-300 px-4 py-3 hover:bg-gray-50"
+            >
+              <span>
+                <span className="font-semibold">Level {index + 1}</span>
+                <span className="text-gray-700"> · {level.name}</span>
+              </span>
+              <span className="shrink-0 text-sm text-gray-500">
+                {noteCount(level)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </main>
+  );
+}
