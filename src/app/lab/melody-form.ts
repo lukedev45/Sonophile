@@ -52,19 +52,6 @@ export function toggleDegree(
     : [...list, number].sort((a, b) => a - b);
 }
 
-/**
- * A random seed from 0 to MAX_SEED. The app picks seeds with the browser's
- * cryptographic generator, outside src/theory/, which only ever receives them.
- */
-export function randomSeed(
-  fill: (array: Uint32Array) => Uint32Array = (array) =>
-    crypto.getRandomValues(array),
-): number {
-  const [value = 0] = fill(new Uint32Array(1));
-  // Dropping the lowest bit leaves 31 random bits: 0 to 2^31 - 1.
-  return value >>> 1;
-}
-
 /** The next seed, wrapping from the largest back to 0. */
 export function nextSeed(seed: number): number {
   return seed >= MAX_SEED ? 0 : seed + 1;
