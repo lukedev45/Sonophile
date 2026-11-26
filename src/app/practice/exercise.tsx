@@ -13,7 +13,7 @@ import { elementAt } from "@/theory";
 import { createExerciseController } from "./exercise-controller";
 import { FeedbackScreen } from "./feedback-screen";
 import { keyAction } from "./keyboard";
-import type { LevelEntry } from "./level-list";
+import { type LevelEntry, levelTitle } from "./level-list";
 import { usePlayer } from "./player-provider";
 import { QuestionScreen } from "./question-screen";
 import { SilentSwitchHint } from "./silent-switch-hint";
@@ -121,9 +121,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
           All levels
         </Link>
       </p>
-      <h1 className="mt-2 text-xl font-bold">
-        Level {entry.number}: {entry.level.name}
-      </h1>
+      <h1 className="mt-2 text-xl font-bold">{levelTitle(entry)}</h1>
       <div className="mt-6">{screen}</div>
       {/* Only until the first answer: by then any missing sound is noticed. */}
       {session.results.length === 0 && phase.name !== "feedback" && (

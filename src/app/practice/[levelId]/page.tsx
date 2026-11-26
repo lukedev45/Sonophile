@@ -1,9 +1,11 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LEVELS } from "@/exercises";
 import { Exercise } from "../exercise";
-import { levelEntry } from "../level-list";
+import { levelEntry, levelTitle } from "../level-list";
 
 type Params = { levelId: string };
+type Props = Readonly<{ params: Promise<Params> }>;
 
 // Every level's page is built ahead of time; any other id is a 404.
 export const dynamicParams = false;
@@ -12,11 +14,15 @@ export function generateStaticParams(): Params[] {
   return LEVELS.map((level) => ({ levelId: level.id }));
 }
 
+/** "Level 3: All seven · Sonophile". */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const entry = levelEntry((await params).levelId);
+  return entry === undefined ? {} : { title: levelTitle(entry) };
+}
+
 // Next.js requires a default export for pages, an exception to the
 // named-exports convention.
-export default async function LevelPage({
-  params,
-}: Readonly<{ params: Promise<Params> }>) {
+export default async function LevelPage({ params }: Props) {
   const { levelId } = await params;
   const entry = levelEntry(levelId);
   if (entry === undefined) notFound();

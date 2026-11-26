@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Lab } from "./lab";
 
 export const metadata: Metadata = {
-  title: "Lab · Sonophile",
+  // The root layout's template makes this "Lab · Sonophile".
+  title: "Lab",
   // A development page: kept out of search results and linked from nowhere.
   robots: { index: false, follow: false },
 };

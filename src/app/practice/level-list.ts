@@ -17,6 +17,11 @@ export function levelEntry(levelId: string): LevelEntry | undefined {
   return { level, number: index + 1, nextId: LEVELS[index + 1]?.id };
 }
 
+/** "Level 3: All seven": the level's heading and page title. */
+export function levelTitle({ number, level }: LevelEntry): string {
+  return `Level ${number}: ${level.name}`;
+}
+
 /** "1 note" or "3 notes": how long each question in the level is. */
 export function noteCount(level: Level): string {
   const { length } = level.melody;
