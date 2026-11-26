@@ -1,7 +1,13 @@
 "use client";
 
 import { createContext, type ReactNode, use, useState } from "react";
-import { createTonePlayer, type InstrumentId, type Player } from "@/audio";
+import {
+  createFakePlayer,
+  createTonePlayer,
+  type InstrumentId,
+  type Player,
+} from "@/audio";
+import { TEST_MODE } from "../test-mode";
 
 const PlayerContext = createContext<Player | null>(null);
 
@@ -15,7 +21,12 @@ export function PlayerProvider({
   instrument,
   children,
 }: Readonly<{ instrument: InstrumentId; children: ReactNode }>) {
-  const [player] = useState(() => createTonePlayer(instrument));
+  // A test build plays nothing: each sound "finishes" at once.
+  const [player] = useState(() =>
+    TEST_MODE
+      ? createFakePlayer(instrument, { finishesItself: true })
+      : createTonePlayer(instrument),
+  );
   return <PlayerContext value={player}>{children}</PlayerContext>;
 }
 

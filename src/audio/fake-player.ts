@@ -12,13 +12,23 @@ export type FakePlayer = Player & {
   finish(): void;
 };
 
+export type FakePlayerOptions = Readonly<{
+  /**
+   * End each playback by itself, just after it starts, as if it had played
+   * to the end. For test builds of the app, where nothing calls finish().
+   */
+  finishesItself?: boolean;
+}>;
+
 /**
  * A Player that makes no sound and records what it was asked to play, for
- * tests of code that plays things (the lab page now, exercises in Phase 2).
- * Playback lasts until finish(), stop() or the next play().
+ * tests of code that plays things, and for test builds of the app. Playback
+ * lasts until finish(), stop() or the next play(), or, with finishesItself,
+ * until just after it starts.
  */
 export function createFakePlayer(
   instrument: InstrumentId = "piano",
+  { finishesItself = false }: FakePlayerOptions = {},
 ): FakePlayer {
   const state = createStateStore<PlayerState>("idle");
   const played: Array<{ timeline: Timeline; bpm: number }> = [];
@@ -48,6 +58,11 @@ export function createFakePlayer(
       state.set("playing");
       return new Promise<void>((resolve) => {
         resolveCurrent = resolve;
+        if (!finishesItself) return;
+        // Ends this playback only: a later play() has its own timer.
+        setTimeout(() => {
+          if (resolveCurrent === resolve) end("ready");
+        }, 0);
       });
     },
     stop: () => {
