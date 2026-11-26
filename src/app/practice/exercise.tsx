@@ -7,9 +7,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { randomSeed } from "@/lib/random-seed";
 import { newAttemptId, openGuestStore } from "@/progress";
 import { elementAt } from "@/theory";
+import { sessionSeed } from "../test-mode";
 import { createExerciseController } from "./exercise-controller";
 import { FeedbackScreen } from "./feedback-screen";
 import { keyAction } from "./keyboard";
@@ -28,7 +28,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
   // server rendering. The seed made there is thrown away; the browser makes
   // its own, and nothing the start screen shows depends on it.
   const [controller] = useState(() =>
-    createExerciseController(entry.level, randomSeed(), {
+    createExerciseController(entry.level, sessionSeed(), {
       player,
       store: openGuestStore(() => window.localStorage),
       now: () => performance.now(),
@@ -108,7 +108,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
         <SummaryScreen
           summary={phase.summary}
           nextLevelId={entry.nextId}
-          onAgain={() => controller.restart(randomSeed())}
+          onAgain={() => controller.restart(sessionSeed())}
         />
       );
       break;

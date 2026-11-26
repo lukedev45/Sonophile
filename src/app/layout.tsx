@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { siteMetadata } from "./site";
+import { TEST_MODE } from "./test-mode";
 
 export const metadata: Metadata = siteMetadata;
 
@@ -13,6 +14,13 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        {/* Says plainly when a build is a test build, so one is never
+            mistaken for the real site. */}
+        {TEST_MODE && (
+          <p className="bg-yellow-200 px-4 py-1 text-center text-sm">
+            Test build: the same questions every time, and no sound.
+          </p>
+        )}
         {children}
         <footer className="mx-auto max-w-2xl px-6 py-8 text-xs text-gray-500">
           {/* CC BY 3.0 requires credit wherever the samples are used. */}
