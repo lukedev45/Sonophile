@@ -15,7 +15,12 @@ type PlayedNote = { note: string; at: number; duration: number };
 // A stand-in for Tone.js that records what the player asks of it. Nothing here
 // touches real audio.
 function fakeTone(
-  options: { acceptsContext?: boolean; failLoad?: boolean } = {},
+  options: {
+    acceptsContext?: boolean;
+    failLoad?: boolean;
+    /** Settles when the samples finish loading; at once if not given. */
+    samples?: Promise<void>;
+  } = {},
 ) {
   const log: string[] = [];
   const voices: Array<{ notes: PlayedNote[]; fades: number[] }> = [];
@@ -25,6 +30,7 @@ function fakeTone(
     cancelled: boolean;
   }> = [];
   let loadToneCalls = 0;
+  let failStart = false;
 
   const adapter: ToneAdapter = {
     useContext: () => {
@@ -33,10 +39,15 @@ function fakeTone(
     },
     start: async () => {
       log.push("start");
+      if (failStart) {
+        failStart = false;
+        throw new Error("The AudioContext was not allowed to start");
+      }
     },
     loadSamples: async () => {
       log.push("loadSamples");
       if (options.failLoad) throw new Error("network down");
+      await options.samples;
     },
     createVoice: () => {
       const record = { notes: [] as PlayedNote[], fades: [] as number[] };
@@ -94,6 +105,10 @@ function fakeTone(
     context,
     states,
     loadToneCalls: () => loadToneCalls,
+    /** The next start() rejects, as a browser refusing to resume would. */
+    failNextStart: () => {
+      failStart = true;
+    },
     // Fires the most recent timer, as Tone.js's clock would at that time.
     finishLatest: () => {
       const timer = timers.at(-1);
@@ -130,6 +145,28 @@ describe("createTonePlayer: loading", () => {
       "loadSamples",
     ]);
     expect(tone.states).toEqual(["loading", "ready"]);
+  });
+
+  // The first question must not start before the piano can play it.
+  it("resolves load() only once every sample has loaded", async () => {
+    let samplesLoaded = () => {};
+    const tone = fakeTone({
+      samples: new Promise((resolve) => {
+        samplesLoaded = resolve;
+      }),
+    });
+    let loaded = false;
+    const loading = tone.player.load().then(() => {
+      loaded = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(tone.log).toContain("loadSamples");
+    expect(loaded).toBe(false);
+    expect(tone.player.getState()).toBe("loading");
+
+    samplesLoaded();
+    await loading;
+    expect(tone.player.getState()).toBe("ready");
   });
 
   it("is safe to call twice: Tone.js and the samples load once", async () => {
@@ -244,6 +281,69 @@ describe("createTonePlayer: playing", () => {
       RangeError,
     );
     expect(tone.loadToneCalls()).toBe(0);
+  });
+
+  // Tapping Replay again and again: each play cuts off the one before, so
+  // only the newest is ever left sounding.
+  it("leaves only the newest of many quick plays sounding", async () => {
+    const tone = fakeTone();
+    await tone.player.load();
+    const plays = Array.from({ length: 5 }, () =>
+      tone.player.play(scaleTimeline(key), 90),
+    );
+    await Promise.all(plays.slice(0, -1));
+
+    expect(tone.voices).toHaveLength(5);
+    expect(tone.voices.slice(0, -1).map((voice) => voice.fades)).toEqual(
+      Array.from({ length: 4 }, () => [STOP_FADE_SECONDS]),
+    );
+    expect(tone.voices.at(-1)?.fades).toEqual([]);
+    expect(tone.timers.map((timer) => timer.cancelled)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("starts only the last of several plays made while still loading", async () => {
+    const tone = fakeTone();
+    const plays = [
+      tone.player.play(cadenceTimeline(key), 90),
+      tone.player.play(scaleTimeline(key), 90),
+      tone.player.play(cadenceTimeline(key), 90),
+    ];
+    await tone.player.load();
+    await Promise.all(plays.slice(0, -1));
+    await Promise.resolve();
+    expect(tone.voices).toHaveLength(1);
+    expect(tone.voices[0]?.notes).toHaveLength(16); // the cadence's notes
+  });
+
+  // iPhone suspends audio when the phone locks or another app takes the
+  // sound, and only a tap can resume it. play() is called from the tap.
+  it("resumes the audio clock at every play, before anything is scheduled", async () => {
+    const tone = fakeTone();
+    await tone.player.load();
+    const starts = () => tone.log.filter((entry) => entry === "start").length;
+    expect(starts()).toBe(1);
+
+    void tone.player.play(scaleTimeline(key), 90);
+    // Synchronous: still inside the tap that called play().
+    expect(starts()).toBe(2);
+    void tone.player.play(scaleTimeline(key), 90);
+    expect(starts()).toBe(3);
+  });
+
+  it("still plays if resuming the audio clock fails", async () => {
+    const tone = fakeTone();
+    await tone.player.load();
+    tone.failNextStart();
+    void tone.player.play(scaleTimeline(key), 90);
+    await Promise.resolve();
+    expect(tone.voices).toHaveLength(1);
+    expect(tone.player.getState()).toBe("playing");
   });
 
   it("does nothing on stop() when nothing is playing", () => {

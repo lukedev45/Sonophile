@@ -114,6 +114,13 @@ export function createTonePlayer(
     const adapter = tone ?? (await load());
     if (ticket !== generation) return;
 
+    // iPhone suspends audio when the phone locks or another app takes the
+    // sound, and only a tap may resume it. play() is normally called from a
+    // tap, and once loaded nothing above awaits, so this still runs inside
+    // it. Resuming a running clock does nothing. If the browser refuses, the
+    // notes are still scheduled and sound once audio resumes.
+    adapter.start().catch(() => undefined);
+
     stopCurrent();
     const voice = adapter.createVoice(instrument);
     const startAt = adapter.now() + START_DELAY_SECONDS;
