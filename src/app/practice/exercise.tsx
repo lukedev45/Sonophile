@@ -16,7 +16,9 @@ import { keyAction } from "./keyboard";
 import type { LevelEntry } from "./level-list";
 import { usePlayer } from "./player-provider";
 import { QuestionScreen } from "./question-screen";
+import { SilentSwitchHint } from "./silent-switch-hint";
 import { StartScreen } from "./start-screen";
+import { stopWhenPageIsLeft } from "./stop-on-leave";
 import { SummaryScreen } from "./summary-screen";
 
 /** A dictation session at one level, from the Start tap to the summary. */
@@ -53,6 +55,17 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [controller]);
+
+  // Sound never plays on where the question cannot be seen: it stops when
+  // this exercise closes (for the level list or another level, since the
+  // player outlives it), and whenever the page is left or hidden.
+  useEffect(() => {
+    const stopListening = stopWhenPageIsLeft(player, { window, document });
+    return () => {
+      stopListening();
+      player.stop();
+    };
+  }, [player]);
 
   const { phase } = session;
   const total = session.questions.length;
@@ -112,6 +125,10 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
         Level {entry.number}: {entry.level.name}
       </h1>
       <div className="mt-6">{screen}</div>
+      {/* Only until the first answer: by then any missing sound is noticed. */}
+      {session.results.length === 0 && phase.name !== "feedback" && (
+        <SilentSwitchHint />
+      )}
     </main>
   );
 }
