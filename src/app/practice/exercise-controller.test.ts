@@ -196,6 +196,27 @@ describe("sounds", () => {
     expect(phase(h.controller)).toBe("answering");
   });
 
+  // Each tap is one play(), which cuts off the one before (the player's
+  // contract, tested in src/audio). Every tap counts, and only the newest
+  // sound's end switches answers back on.
+  it("handles Replay tapped again and again", async () => {
+    const h = harness();
+    await started(h);
+    await h.finish();
+    for (let tap = 0; tap < 5; tap += 1) {
+      h.controller.send({ type: "replay", sound: "question" });
+    }
+    await settle();
+    expect(h.player.played).toHaveLength(6);
+    expect(h.player.getState()).toBe("playing");
+    expect(h.controller.getSession().phase).toMatchObject({
+      name: "listening",
+      current: { questionReplays: 5 },
+    });
+    await h.finish();
+    expect(phase(h.controller)).toBe("answering");
+  });
+
   it("stops any replay when the last note is answered", async () => {
     const h = harness();
     await started(h);
@@ -334,6 +355,27 @@ describe("loading", () => {
     controller.send({ type: "start" });
     await settle();
     expect(phase(controller)).toBe("listening");
+  });
+
+  it("plays nothing until the samples have loaded, showing the loading phase", async () => {
+    const fake = createFakePlayer();
+    let samplesLoaded = () => {};
+    const controller = controllerWith({
+      ...fake,
+      load: () =>
+        new Promise<void>((resolve) => {
+          samplesLoaded = resolve;
+        }),
+    });
+    controller.send({ type: "start" });
+    await settle();
+    expect(phase(controller)).toBe("loading");
+    expect(fake.played).toHaveLength(0);
+
+    samplesLoaded();
+    await settle();
+    expect(phase(controller)).toBe("listening");
+    expect(fake.played).toHaveLength(1);
   });
 
   // iPhone Safari only lets audio start inside the tap, so loading must

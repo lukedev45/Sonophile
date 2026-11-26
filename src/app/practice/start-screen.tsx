@@ -34,12 +34,26 @@ export function StartScreen({ level, loading, loadFailed, onStart }: Props) {
       <button
         type="button"
         autoFocus
-        className={`${primaryButton} mt-6 w-full text-lg`}
+        className={`${primaryButton} mt-6 w-full gap-3 text-lg`}
         disabled={loading}
+        aria-busy={loading}
         onClick={onStart}
       >
+        {loading && (
+          <span
+            aria-hidden="true"
+            className="size-5 animate-spin rounded-full border-2 border-white border-t-transparent"
+          />
+        )}
         {label}
       </button>
+      {/* The first question waits here until every sample has loaded. */}
+      <p
+        className="mt-3 min-h-5 text-center text-sm text-gray-600"
+        role="status"
+      >
+        {loading ? "The first time takes a few seconds." : ""}
+      </p>
     </section>
   );
 }
