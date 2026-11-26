@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { siteMetadata } from "./site";
 
-export const metadata: Metadata = {
-  title: "Sonophile",
-  description: "We are the Ear training professionals!",
-};
+export const metadata: Metadata = siteMetadata;
 
 // Next.js requires a default export for layouts and pages, an exception to the
 // named-exports convention.
