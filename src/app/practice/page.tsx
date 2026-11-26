@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { LEVELS, SESSION_LENGTH } from "@/exercises";
 import { noteCount } from "./level-list";
+
+export const metadata: Metadata = { title: "Practice" };
 
 // Next.js requires a default export for pages, an exception to the
 // named-exports convention.

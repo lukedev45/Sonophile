@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LEVELS } from "@/exercises";
-import { levelEntry, noteCount } from "./level-list";
+import { levelEntry, levelTitle, noteCount } from "./level-list";
 
 describe("levelEntry", () => {
   it("numbers levels from 1 and links each to the next", () => {
@@ -40,5 +40,12 @@ describe("noteCount", () => {
       "5 notes",
       "5 notes",
     ]);
+  });
+});
+
+describe("levelTitle", () => {
+  it("names a level by its number and name", () => {
+    const entry = levelEntry("melody-major-3");
+    expect(entry && levelTitle(entry)).toBe("Level 3: All seven");
   });
 });
