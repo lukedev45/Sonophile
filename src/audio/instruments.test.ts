@@ -2,15 +2,22 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { midiNumber, parsePitch } from "@/theory";
-import { INSTRUMENT_IDS, INSTRUMENTS } from "./instruments";
+import {
+  DEFAULT_INSTRUMENT,
+  INSTRUMENT_IDS,
+  INSTRUMENTS,
+  instrumentLabel,
+} from "./instruments";
 
 const PUBLIC = join(process.cwd(), "public");
 
 describe("the instrument registry", () => {
   it("has an entry for every instrument ID", () => {
     expect(Object.keys(INSTRUMENTS).sort()).toEqual([...INSTRUMENT_IDS].sort());
+    expect(INSTRUMENT_IDS).toContain(DEFAULT_INSTRUMENT);
     for (const id of INSTRUMENT_IDS) {
       expect(INSTRUMENTS[id].id).toBe(id);
+      expect(instrumentLabel(id).length).toBeGreaterThan(0);
     }
   });
 

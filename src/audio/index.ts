@@ -7,6 +7,11 @@ export {
   type FakePlayer,
   type FakePlayerOptions,
 } from "./fake-player";
-export { INSTRUMENT_IDS, type InstrumentId } from "./instruments";
+export {
+  DEFAULT_INSTRUMENT,
+  INSTRUMENT_IDS,
+  type InstrumentId,
+  instrumentLabel,
+} from "./instruments";
 export type { Player, PlayerState } from "./player";
 export { createTonePlayer } from "./tone-player";

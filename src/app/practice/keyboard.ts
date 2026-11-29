@@ -12,12 +12,13 @@ export type KeyPress = Readonly<{
 /**
  * The desktop shortcut for a key press in this phase, or undefined to leave
  * the key to the browser. The page cancels a key's normal job only when this
- * returns an action, so Enter in feedback goes to the next question rather
- * than pressing whichever button has focus.
+ * returns an action. Enter and Space are never intercepted: Start, Next
+ * question, buttons and links keep their normal keyboard behaviour.
  *
  * - Answering, or listening to a replay: an answer from the vocabulary (1-7),
  *   Backspace deletes the last one, C replays the cadence, R the phrase.
- * - Feedback: Enter goes on, C plays the cadence, R the correct phrase.
+ * - Feedback: C plays the cadence, R the correct phrase, M the answer given.
+ *   Next question has focus on arrival, so Enter or Space advances naturally.
  * - Anywhere else, nothing: before the start and in the summary, Enter and
  *   Space belong to the focused button.
  */
@@ -44,9 +45,9 @@ export function keyAction(
       if (letter === "r") return { type: "replay", sound: "question" };
       return undefined;
     case "feedback":
-      if (press.key === "Enter") return { type: "next" };
       if (letter === "c") return { type: "hear", sound: "cadence" };
       if (letter === "r") return { type: "hear", sound: "question" };
+      if (letter === "m") return { type: "hear", sound: "given" };
       return undefined;
     default:
       return undefined;

@@ -1,7 +1,12 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { createTonePlayer, type InstrumentId, type PlayerState } from "@/audio";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  createTonePlayer,
+  type InstrumentId,
+  instrumentLabel,
+  type PlayerState,
+} from "@/audio";
 import {
   type Accidental,
   cadenceTimeline,
@@ -18,6 +23,7 @@ import {
   scaleTimeline,
   type Timeline,
 } from "@/theory";
+import { stopWhenPageIsLeft } from "../stop-on-leave";
 import { describeTimeline } from "./describe-timeline";
 import { DeterminismCheck } from "./determinism-check";
 import { MelodyPanel } from "./melody-panel";
@@ -29,13 +35,20 @@ const ACCIDENTAL_OPTIONS: ReadonlyArray<{ value: Accidental; label: string }> =
     { value: 1, label: "sharp (#)" },
   ];
 
-const STATUS: Readonly<Record<PlayerState, string>> = {
-  idle: "Tap any button to load the piano.",
-  loading: "Loading the piano…",
-  ready: "Ready.",
-  playing: "Playing.",
-  error: "The piano could not load. Tap a button to try again.",
-};
+function statusMessage(state: PlayerState, instrumentName: string): string {
+  switch (state) {
+    case "idle":
+      return `Tap any button to load the ${instrumentName}.`;
+    case "loading":
+      return `Loading the ${instrumentName}…`;
+    case "ready":
+      return "Ready.";
+    case "playing":
+      return "Playing.";
+    case "error":
+      return `The ${instrumentName} could not load. Tap a button to try again.`;
+  }
+}
 
 const MIN_BPM = 60;
 const MAX_BPM = 140;
@@ -48,11 +61,23 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
   // Creating the player loads nothing: Tone.js and the samples are fetched on
   // the first tap, as browsers require for audio.
   const [player] = useState(() => createTonePlayer(instrument));
+  const instrumentName = instrumentLabel(instrument);
   const state = useSyncExternalStore(
     player.subscribe,
     player.getState,
     () => "idle" as const,
   );
+
+  useEffect(() => {
+    const stopListening = stopWhenPageIsLeft(() => player.stop(), {
+      window,
+      document,
+    });
+    return () => {
+      stopListening();
+      player.stop();
+    };
+  }, [player]);
 
   const [letter, setLetter] = useState<Letter>("C");
   const [accidental, setAccidental] = useState<Accidental>(0);
@@ -213,7 +238,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
       </div>
 
       <p className="mt-6 text-sm" aria-live="polite">
-        {STATUS[state]}
+        {statusMessage(state, instrumentName)}
       </p>
       {problem !== undefined && (
         <p className="mt-2 text-sm text-red-700" role="alert">

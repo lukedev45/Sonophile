@@ -306,6 +306,18 @@ describe("loading", () => {
     expect(phaseOf(retry.session)).toBe("loading");
     expect(retry.effects).toEqual([{ type: "load" }]);
   });
+
+  it("returns cleanly to ready without an error when loading is cancelled", () => {
+    const cancelled = run(startSession([question(["1"])], VOCABULARY), [
+      { type: "start" },
+      { type: "cancelLoad" },
+    ]);
+    expect(cancelled.session.phase).toEqual({
+      name: "ready",
+      loadFailed: false,
+    });
+    expect(cancelled.effects).toEqual([{ type: "load" }]);
+  });
 });
 
 describe("listening and answering", () => {
@@ -586,6 +598,7 @@ describe("events that do not fit the current phase", () => {
       { type: "start" },
       { type: "loaded" },
       { type: "loadFailed" },
+      { type: "cancelLoad" },
       { type: "playbackEnded", playbackId: session.playbackId, at: 99_999 },
       { type: "replay", sound: "cadence" },
       { type: "replay", sound: "question" },
@@ -601,7 +614,7 @@ describe("events that do not fit the current phase", () => {
   const questions = [question(["1", "2"])];
   const PHASES: ReadonlyArray<[string, TestStep[], readonly string[]]> = [
     ["ready", [], ["start"]],
-    ["loading", [{ type: "start" }], ["loaded", "loadFailed"]],
+    ["loading", [{ type: "start" }], ["loaded", "loadFailed", "cancelLoad"]],
     ["listening, first hearing", [...START], ["playbackEnded"]],
     [
       "listening to a replay",

@@ -1,4 +1,5 @@
 import { type Level, LEVELS } from "@/exercises";
+import type { DegreeNumber } from "@/theory";
 
 /** A level with its place on the ladder, as the practice pages show it. */
 export type LevelEntry = Readonly<{
@@ -26,4 +27,24 @@ export function levelTitle({ number, level }: LevelEntry): string {
 export function noteCount(level: Level): string {
   const { length } = level.melody;
   return length === 1 ? "1 note" : `${length} notes`;
+}
+
+/**
+ * Plain-English summary of the degrees a level asks for:
+ * `[1, 3, 5]` → `"1, 3 or 5"`, `[1, 2, 3, 4, 5]` → `"1 to 5"`,
+ * `[1..7]` → `"1 to 7"`.
+ */
+export function describeDegrees(degrees: readonly DegreeNumber[]): string {
+  const sorted = [...new Set(degrees)].sort((a, b) => a - b);
+  const first = sorted[0];
+  const last = sorted.at(-1);
+  if (first === undefined || last === undefined) return "";
+  if (sorted.length === 1) return String(first);
+  const contiguous =
+    sorted.length >= 3 &&
+    sorted.every(
+      (degree, index) => index === 0 || degree === (sorted[index - 1] ?? 0) + 1,
+    );
+  if (contiguous) return `${first} to ${last}`;
+  return `${sorted.slice(0, -1).join(", ")} or ${last}`;
 }

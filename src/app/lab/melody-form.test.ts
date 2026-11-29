@@ -3,6 +3,7 @@ import { MAX_SEED, MELODY_PRESETS } from "@/theory";
 import {
   formFromRecipe,
   nextSeed,
+  parsePosition,
   parseSeed,
   recipeFromForm,
   toggleDegree,
@@ -55,5 +56,23 @@ describe("seeds", () => {
     ["abc", undefined],
   ])("reads %j as %s", (text, expected) => {
     expect(parseSeed(text)).toBe(expected);
+  });
+});
+
+describe("parsePosition", () => {
+  it.each([
+    ["0", 0],
+    ["-0", 0],
+    ["7", 7],
+    ["-3", -3],
+    [" -7 ", -7],
+    ["", undefined],
+    ["-", undefined],
+    ["1.5", undefined],
+    ["abc", undefined],
+  ])("reads %j as %s", (text, expected) => {
+    const parsed = parsePosition(text);
+    expect(parsed).toBe(expected);
+    if (expected === 0) expect(Object.is(parsed, 0)).toBe(true);
   });
 });

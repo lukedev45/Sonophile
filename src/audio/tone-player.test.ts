@@ -4,6 +4,7 @@ import type { PlayerState } from "./player";
 import type { AudioContextLike, ToneAdapter, Voice } from "./tone-adapter";
 import {
   createTonePlayer,
+  PLAYBACK_WATCHDOG_GRACE_SECONDS,
   START_DELAY_SECONDS,
   STOP_FADE_SECONDS,
 } from "./tone-player";
@@ -17,6 +18,7 @@ type PlayedNote = { note: string; at: number; duration: number };
 function fakeTone(
   options: {
     acceptsContext?: boolean;
+    failLoadTone?: boolean;
     failLoad?: boolean;
     /** Settles when the samples finish loading; at once if not given. */
     samples?: Promise<void>;
@@ -29,6 +31,13 @@ function fakeTone(
     callback: () => void;
     cancelled: boolean;
   }> = [];
+  const watchdogs: Array<{
+    seconds: number;
+    callback: () => void;
+    cancelled: boolean;
+  }> = [];
+  const stateListeners = new Set<() => void>();
+  let running = true;
   let loadToneCalls = 0;
   let failStart = false;
 
@@ -59,6 +68,13 @@ function fakeTone(
       return voice;
     },
     now: () => 10,
+    isRunning: () => running,
+    onStateChange: (listener) => {
+      stateListeners.add(listener);
+      return () => {
+        stateListeners.delete(listener);
+      };
+    },
     after: (seconds, callback) => {
       const timer = { seconds, callback, cancelled: false };
       timers.push(timer);
@@ -84,6 +100,7 @@ function fakeTone(
     loadTone: async () => {
       loadToneCalls += 1;
       log.push("loadTone");
+      if (options.failLoadTone) throw new Error("chunk failed");
       return adapter;
     },
     createAudioContext: (): AudioContextLike => {
@@ -92,6 +109,13 @@ function fakeTone(
       return context;
     },
     navigator,
+    afterWallClock: (seconds, callback) => {
+      const timer = { seconds, callback, cancelled: false };
+      watchdogs.push(timer);
+      return () => {
+        timer.cancelled = true;
+      };
+    },
   });
 
   const states: PlayerState[] = [];
@@ -102,9 +126,15 @@ function fakeTone(
     log,
     voices,
     timers,
+    watchdogs,
     context,
     states,
     loadToneCalls: () => loadToneCalls,
+    stateListenerCount: () => stateListeners.size,
+    setRunning: (next: boolean) => {
+      running = next;
+      for (const listener of [...stateListeners]) listener();
+    },
     /** The next start() rejects, as a browser refusing to resume would. */
     failNextStart: () => {
       failStart = true;
@@ -112,6 +142,10 @@ function fakeTone(
     // Fires the most recent timer, as Tone.js's clock would at that time.
     finishLatest: () => {
       const timer = timers.at(-1);
+      if (timer !== undefined && !timer.cancelled) timer.callback();
+    },
+    fireLatestWatchdog: () => {
+      const timer = watchdogs.at(-1);
       if (timer !== undefined && !timer.cancelled) timer.callback();
     },
   };
@@ -185,12 +219,29 @@ describe("createTonePlayer: loading", () => {
     expect(tone.player.getState()).toBe("ready");
   });
 
-  it("reports an error, and retries on the next load", async () => {
+  it("reports an error, closes the created context, and retries on the next load", async () => {
     const tone = fakeTone({ failLoad: true });
     await expect(tone.player.load()).rejects.toThrow("network down");
     expect(tone.player.getState()).toBe("error");
+    expect(tone.context.closed).toBe(1);
     await expect(tone.player.load()).rejects.toThrow("network down");
     expect(tone.loadToneCalls()).toBe(2);
+    expect(tone.context.closed).toBe(2);
+  });
+
+  it("closes the context if importing Tone.js fails, and does not double-close when Tone.js rejected it", async () => {
+    const failedImport = fakeTone({ failLoadTone: true });
+    await expect(failedImport.player.load()).rejects.toThrow("chunk failed");
+    expect(failedImport.context.closed).toBe(1);
+
+    const rejectedThenFailed = fakeTone({
+      acceptsContext: false,
+      failLoad: true,
+    });
+    await expect(rejectedThenFailed.player.load()).rejects.toThrow(
+      "network down",
+    );
+    expect(rejectedThenFailed.context.closed).toBe(1);
   });
 
   it("reports an error if the browser cannot create an audio context", async () => {
@@ -227,9 +278,14 @@ describe("createTonePlayer: playing", () => {
 
     // Resolves when the timeline's last slot ends (5 beats at 120 bpm).
     expect(tone.timers.at(-1)?.seconds).toBeCloseTo(START_DELAY_SECONDS + 2.5);
+    expect(tone.watchdogs.at(-1)?.seconds).toBeCloseTo(
+      START_DELAY_SECONDS + 2.5 + PLAYBACK_WATCHDOG_GRACE_SECONDS,
+    );
     tone.finishLatest();
     await playing;
     expect(tone.player.getState()).toBe("ready");
+    expect(tone.watchdogs.at(-1)?.cancelled).toBe(true);
+    expect(tone.stateListenerCount()).toBe(0);
   });
 
   it("stops what is playing before playing again, and resolves the earlier play()", async () => {
@@ -336,7 +392,7 @@ describe("createTonePlayer: playing", () => {
     expect(starts()).toBe(3);
   });
 
-  it("still plays if resuming the audio clock fails", async () => {
+  it("still plays if resuming rejects while the audio clock is running", async () => {
     const tone = fakeTone();
     await tone.player.load();
     tone.failNextStart();
@@ -344,6 +400,50 @@ describe("createTonePlayer: playing", () => {
     await Promise.resolve();
     expect(tone.voices).toHaveLength(1);
     expect(tone.player.getState()).toBe("playing");
+  });
+
+  it("ends playback instead of hanging if resuming a suspended audio clock fails", async () => {
+    const tone = fakeTone();
+    await tone.player.load();
+    tone.setRunning(false);
+    tone.failNextStart();
+    const playing = tone.player.play(scaleTimeline(key), 90);
+    await playing;
+    expect(tone.player.getState()).toBe("ready");
+    expect(tone.voices[0]?.fades).toEqual([STOP_FADE_SECONDS]);
+    expect(tone.timers[0]?.cancelled).toBe(true);
+    expect(tone.watchdogs[0]?.cancelled).toBe(true);
+    expect(tone.stateListenerCount()).toBe(0);
+  });
+
+  it("stops and resolves playback if the OS interrupts audio mid-phrase", async () => {
+    const tone = fakeTone();
+    await tone.player.load();
+    const playing = tone.player.play(scaleTimeline(key), 90);
+    await Promise.resolve();
+    expect(tone.player.getState()).toBe("playing");
+
+    tone.setRunning(false);
+    await playing;
+    expect(tone.player.getState()).toBe("ready");
+    expect(tone.voices[0]?.fades).toEqual([STOP_FADE_SECONDS]);
+    expect(tone.timers[0]?.cancelled).toBe(true);
+    expect(tone.watchdogs[0]?.cancelled).toBe(true);
+    expect(tone.stateListenerCount()).toBe(0);
+  });
+
+  it("resolves playback via the wall-clock watchdog if the audio clock stalls", async () => {
+    const tone = fakeTone();
+    await tone.player.load();
+    const playing = tone.player.play(scaleTimeline(key), 90);
+    await Promise.resolve();
+
+    tone.fireLatestWatchdog();
+    await playing;
+    expect(tone.player.getState()).toBe("ready");
+    expect(tone.voices[0]?.fades).toEqual([STOP_FADE_SECONDS]);
+    expect(tone.timers[0]?.cancelled).toBe(true);
+    expect(tone.stateListenerCount()).toBe(0);
   });
 
   it("does nothing on stop() when nothing is playing", () => {
