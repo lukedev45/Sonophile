@@ -1,6 +1,6 @@
 # 0003. Limit the `src/theory/` lint ban to React, Next.js and Tone.js
 
-- **Status:** Accepted
+- **Status:** Superseded by [0012](0012-theory-imports-only-its-own-files.md)
 - **Date:** 2026-11-15
 - **Decided by:** Luke
 - **Phase / brief:** Phase 0, Brief 0.1

@@ -1,6 +1,6 @@
 # 0019. Hold `src/exercises/` to `src/theory/`'s rules, with no DOM or Node types
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-24
 - **Decided by:** Luke, approving the agent's Phase 2 plan
 - **Phase / brief:** Phase 2, PR 1 (levels and seeded questions)

@@ -74,10 +74,12 @@ The AWS Connector for GitHub app is installed on the repository (Settings → Gi
 2. **deploy** runs on the `sonophile-deploy` CodeBuild project, an ARM machine like the instance. GitHub queues the job; CodeBuild receives it through the connection's webhook, starts a runner and runs the job's steps with the credentials of `sonophile-codebuild-deploy`. The job:
    1. Prints the role it runs as.
    2. Builds the image with `COMMIT_SHA` set to the commit, smoke-tests it (health reports the commit, home page loads, not running as root) and pushes it to ECR tagged with the commit SHA. If that tag already exists (a re-run), it skips straight to step 3.
-   3. Runs `Sonophile-Deploy` on the instance with that SHA. The instance records the tag in `.env`, pulls the image, recreates the app container and waits for its health check, then removes images no container uses.
+   3. Runs `Sonophile-Deploy` on the instance with that SHA. The instance pulls the new image first (leaving `.env` untouched if the pull fails), then records the tag in `.env`, recreates the app container and waits for its health check, and removes images no container uses.
    4. Polls `https://sonophile.co.uk/api/health` until it reports the new commit, and fails if that takes more than 5 minutes.
 
-Only one deploy runs at a time. A deploy causes under a second of downtime while the app container is replaced.
+Only one deploy runs at a time. A deploy causes under a second of downtime while the app container is replaced. Container logs are capped by `json-file` rotation (`max-size: 10m`, `max-file: 3`) in `deploy/compose.yaml` and `/etc/docker/daemon.json` so logs cannot fill the 8 GiB volume.
+
+> **Note for Phase 4:** Caddy does not yet declare Cloudflare's IP ranges in `trusted_proxies`, so `X-Forwarded-For` reflects Cloudflare's edge IP. When accounts and rate limiting arrive, read `CF-Connecting-IP` (only trusted because the security group allows port 443 from Cloudflare alone) or add `trusted_proxies` to `deploy/Caddyfile`.
 
 If the new image fails its health check on the instance, the deploy fails but the broken container stays running: there is no automatic rollback. Roll back by hand (below). The smoke test in step 2 makes this unlikely, because it runs the same health check before the image is pushed.
 

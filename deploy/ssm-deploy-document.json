@@ -18,9 +18,9 @@
           "set -eu",
           "cd /opt/sonophile",
           "export DOCKER_CONFIG=/root/.docker",
+          "IMAGE_TAG='{{ ImageTag }}' docker compose pull --quiet app",
           "sed -i '/^IMAGE_TAG=/d' .env",
           "echo 'IMAGE_TAG={{ ImageTag }}' >> .env",
-          "docker compose pull --quiet app",
           "docker compose up --detach --wait --wait-timeout 120",
           "docker image prune --all --force",
           "docker compose ps"

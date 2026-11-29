@@ -1,6 +1,6 @@
 # 0012. Let `src/theory/` import only its own files
 
-- **Status:** Proposed (supersedes [0003](0003-theory-import-ban-scope.md) once accepted)
+- **Status:** Accepted (supersedes [0003](0003-theory-import-ban-scope.md))
 - **Date:** 2026-11-19
 - **Decided by:** Luke (the rule, in Brief 1.1); the agent (how ESLint enforces it)
 - **Phase / brief:** Phase 1, Brief 1.1

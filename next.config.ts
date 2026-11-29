@@ -10,11 +10,23 @@ const nextConfig: NextConfig = {
   // so the dev server must not edit it on their behalf either.
   agentRules: false,
 
-  // Sample files never change at a given path: new samples go in a new
-  // versioned folder (v2) rather than over the old files. So browsers and
-  // Cloudflare may cache them for a year without checking back.
   async headers() {
     return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+      // Sample files never change at a given path: new samples go in a new
+      // versioned folder (v2) rather than over the old files. So browsers and
+      // Cloudflare may cache them for a year without checking back.
       {
         source: "/samples/:path*",
         headers: [

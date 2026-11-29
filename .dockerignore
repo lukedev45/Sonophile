@@ -7,13 +7,18 @@
 # dependencies
 node_modules
 
-# build output
+# build and test output
 .next
 out
 build
 coverage
+playwright-report
+test-results
 *.tsbuildinfo
 next-env.d.ts
+
+# local agent workspace config
+.claude
 
 # env files: real values never go into an image
 .env*
