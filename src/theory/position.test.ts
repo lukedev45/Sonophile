@@ -7,9 +7,18 @@ import { MELODY_PRESETS, melodySettings } from "./melody-presets";
 import { MODE_NAMES, modeDegrees } from "./mode";
 import { formatPitch, midiNumber, pitchClassOf } from "./pitch";
 import { pitchClassesEqual } from "./pitch-class";
-import { degreeAtPosition, nearestPosition, pitchAtPosition } from "./position";
+import {
+  degreeAtPosition,
+  nearestPosition,
+  pitchAtPosition,
+  pitchOfDegreeNear,
+} from "./position";
 import { scaleOfKey } from "./scale";
-import { type DegreeNumber, formatScaleDegree } from "./scale-degree";
+import {
+  type DegreeNumber,
+  formatScaleDegree,
+  parseScaleDegree,
+} from "./scale-degree";
 
 const DEGREE_NUMBERS: readonly DegreeNumber[] = [1, 2, 3, 4, 5, 6, 7];
 
@@ -201,4 +210,39 @@ describe("nearestPosition", () => {
       new RangeError("A degree number must be 1 to 7, not 8"),
     );
   });
+});
+
+describe("pitchOfDegreeNear", () => {
+  it("matches pitchAtPosition for every diatonic degree of a key", () => {
+    for (const keyName of ["C major", "G major", "A minor", "F# major"]) {
+      const key = parseKey(keyName);
+      for (const degree of modeDegrees(key.mode)) {
+        for (const reference of [-3, 0, 4, 7]) {
+          expect(pitchOfDegreeNear(key, degree, reference)).toEqual(
+            pitchAtPosition(key, nearestPosition(reference, degree.number)),
+          );
+        }
+      }
+    }
+  });
+
+  it.each([
+    ["C major", "b3", 2, "Eb4"],
+    ["C major", "#4", 3, "F#4"],
+    ["C major", "b1", 0, "Cb4"],
+    ["C major", "b1", 7, "Cb5"],
+    ["A minor", "7", 0, "G#3"], // raised leading tone below the A3 tonic
+    ["A minor", "b7", 0, "G3"],
+    ["G major", "b7", -2, "F3"],
+    ["F# major", "b3", 2, "A4"],
+  ] as const)(
+    "in %s, %s near position %i is %s",
+    (key, degree, reference, expected) => {
+      expect(
+        formatPitch(
+          pitchOfDegreeNear(parseKey(key), parseScaleDegree(degree), reference),
+        ),
+      ).toBe(expected);
+    },
+  );
 });

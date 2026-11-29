@@ -44,10 +44,13 @@ describe("joinTimelines", () => {
     expect(second[0]?.start).toBe(0);
   });
 
-  it.each([-1, Number.NaN])("rejects a gap of %d", (gap) => {
-    expect(() => joinTimelines(first, second, gap)).toThrow(RangeError);
-    expect(() => joinTimelines(first, second, gap)).toThrow(
-      `The gap between timelines must be 0 or more beats, not ${gap}`,
-    );
-  });
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "rejects a gap of %d",
+    (gap) => {
+      expect(() => joinTimelines(first, second, gap)).toThrow(RangeError);
+      expect(() => joinTimelines(first, second, gap)).toThrow(
+        `The gap between timelines must be 0 or more beats, not ${gap}`,
+      );
+    },
+  );
 });
