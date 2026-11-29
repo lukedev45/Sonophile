@@ -15,6 +15,19 @@ COMPOSE_VERSION=v5.7.1
 COMPOSE_SHA256=f2f49f903240895fa764c0dca3a14548b754ad9426f6b609ccaf55ec5a3aa2a5
 
 dnf install -y docker amazon-ecr-credential-helper jq
+
+# Bound Docker container logs by default so an 8 GiB root volume cannot fill up.
+mkdir -p /etc/docker
+cat >/etc/docker/daemon.json <<'EOF'
+{
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
+}
+EOF
+
 systemctl enable --now docker
 
 mkdir -p /usr/local/lib/docker/cli-plugins

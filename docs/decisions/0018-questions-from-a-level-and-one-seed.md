@@ -1,6 +1,6 @@
 # 0018. Make each question from a level id and one seed, versioned as a whole
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-24
 - **Decided by:** Luke, approving the agent's Phase 2 plan
 - **Phase / brief:** Phase 2, PR 1 (levels and seeded questions)

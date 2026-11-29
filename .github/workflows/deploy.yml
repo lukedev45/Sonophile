@@ -136,13 +136,31 @@ jobs:
             --comment "Deploy $COMMIT_SHA" \
             --query Command.CommandId --output text)"
           echo "SSM command: $command_id"
-          # Polls every 5 seconds, 20 times, and exits non-zero if the command
-          # fails or is still running after that.
-          status=0
-          aws ssm wait command-executed --command-id "$command_id" --instance-id "$INSTANCE_ID" || status=$?
-          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" --output json \
-            | jq --raw-output '"Status: \(.Status)\n--- output ---\n\(.StandardOutputContent)\n--- errors ---\n\(.StandardErrorContent)"'
-          exit "$status"
+          # Poll up to Sonophile-Deploy's 300 s timeout: `aws ssm wait
+          # command-executed` caps out at 100 s, which is shorter than pulling
+          # the image plus `docker compose up --wait-timeout 120`.
+          deadline=$((SECONDS + 300))
+          invocation=""
+          status=""
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            if invocation="$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$INSTANCE_ID" --output json 2>/dev/null)"; then
+              status="$(printf '%s' "$invocation" | jq --raw-output .Status)"
+              case "$status" in
+                Success|Failed|Cancelled|TimedOut|DeliveryTimedOut)
+                  break
+                  ;;
+              esac
+            fi
+            sleep 5
+          done
+          if [ -n "$invocation" ]; then
+            printf '%s' "$invocation" \
+              | jq --raw-output '"Status: \(.Status)\n--- output ---\n\(.StandardOutputContent)\n--- errors ---\n\(.StandardErrorContent)"'
+          fi
+          if [ "$status" != "Success" ]; then
+            echo "SSM command $command_id did not succeed (status: ${status:-timed out waiting})" >&2
+            exit 1
+          fi
 
       - name: Wait for the live site to report this commit
         run: |

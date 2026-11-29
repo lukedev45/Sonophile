@@ -12,26 +12,26 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 
 ## Index
 
-| #                                                       | Decision                                                                          | Phase | Status   |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------- | ----- | -------- |
-| [0001](0001-toolchain-versions.md)                      | Pin the Phase 0 toolchain, with TypeScript 6 and ESLint 9 instead of the latest   | 0     | Accepted |
-| [0002](0002-next-dev-must-not-edit-agents-md.md)        | Stop `next dev` from writing into AGENTS.md                                       | 0     | Accepted |
-| [0003](0003-theory-import-ban-scope.md)                 | Limit the `src/theory/` lint ban to React, Next.js and Tone.js                    | 0     | Accepted |
-| [0004](0004-container-image.md)                         | Build a multi-stage, non-root Alpine image pinned by digest                       | 0     | Accepted |
-| [0005](0005-commit-sha-and-health-endpoint.md)          | Report the build's commit from `/api/health`, validated with Zod                  | 0     | Accepted |
-| [0006](0006-ci-smoke-tests-the-image.md)                | Build and smoke-test the image in CI on every pull request                        | 0     | Accepted |
-| [0007](0007-single-arm-instance-behind-cloudflare.md)   | Host on one ARM EC2 instance in eu-north-1 behind Cloudflare                      | 0     | Accepted |
-| [0008](0008-deploy-via-ecr-and-ssm-document.md)         | Deploy through ECR and a locked-down Systems Manager document                     | 0     | Accepted |
-| [0009](0009-codebuild-runner-instead-of-oidc.md)        | Run the deploy job on a CodeBuild runner because OIDC is blocked                  | 0     | Accepted |
-| [0010](0010-deploy-workflow-reruns-checks.md)           | Make the deploy workflow re-run every check itself                                | 0     | Accepted |
-| [0012](0012-theory-imports-only-its-own-files.md)       | Let `src/theory/` import only its own files                                       | 1     | Proposed |
-| [0013](0013-coverage-enforced-by-pnpm-test.md)          | Enforce 100% coverage of `src/theory/` through `pnpm test`                        | 1     | Accepted |
-| [0014](0014-phase-1-test-dependencies.md)               | Pin settled releases of the Phase 1 test dependencies                             | 1     | Accepted |
-| [0015](0015-tone-js-version-and-loading.md)             | Use Tone.js 15.1.22, loaded only on the first tap                                 | 1     | Accepted |
-| [0016](0016-piano-samples.md)                           | Self-host 17 Salamander piano samples as immutable, versioned MP3s                | 1     | Accepted |
-| [0017](0017-seeded-melody-generator.md)                 | Generate melodies with sfc32 and a feasibility table, locked by versioned goldens | 1     | Accepted |
-| [0018](0018-questions-from-a-level-and-one-seed.md)     | Make each question from a level id and one seed, versioned as a whole             | 2     | Proposed |
-| [0019](0019-exercises-are-pure-like-theory.md)          | Hold `src/exercises/` to `src/theory/`'s rules, with no DOM or Node types         | 2     | Proposed |
-| [0020](0020-exercise-engine-state-machine.md)           | Run a session as a pure state machine that returns effects for the UI             | 2     | Proposed |
-| [0021](0021-guest-progress-in-one-versioned-key.md)     | Store guest progress under one versioned key, read only through Zod               | 2     | Proposed |
-| [0022](0022-playwright-smoke-test-with-a-test-build.md) | Smoke-test a guest session with Playwright against a test build                   | 2     | Proposed |
+| #                                                       | Decision                                                                          | Phase | Status             |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------- | ----- | ------------------ |
+| [0001](0001-toolchain-versions.md)                      | Pin the Phase 0 toolchain, with TypeScript 6 and ESLint 9 instead of the latest   | 0     | Accepted           |
+| [0002](0002-next-dev-must-not-edit-agents-md.md)        | Stop `next dev` from writing into AGENTS.md                                       | 0     | Accepted           |
+| [0003](0003-theory-import-ban-scope.md)                 | Limit the `src/theory/` lint ban to React, Next.js and Tone.js                    | 0     | Superseded by 0012 |
+| [0004](0004-container-image.md)                         | Build a multi-stage, non-root Alpine image pinned by digest                       | 0     | Accepted           |
+| [0005](0005-commit-sha-and-health-endpoint.md)          | Report the build's commit from `/api/health`, validated with Zod                  | 0     | Accepted           |
+| [0006](0006-ci-smoke-tests-the-image.md)                | Build and smoke-test the image in CI on every pull request                        | 0     | Accepted           |
+| [0007](0007-single-arm-instance-behind-cloudflare.md)   | Host on one ARM EC2 instance in eu-north-1 behind Cloudflare                      | 0     | Accepted           |
+| [0008](0008-deploy-via-ecr-and-ssm-document.md)         | Deploy through ECR and a locked-down Systems Manager document                     | 0     | Accepted           |
+| [0009](0009-codebuild-runner-instead-of-oidc.md)        | Run the deploy job on a CodeBuild runner because OIDC is blocked                  | 0     | Accepted           |
+| [0010](0010-deploy-workflow-reruns-checks.md)           | Make the deploy workflow re-run every check itself                                | 0     | Accepted           |
+| [0012](0012-theory-imports-only-its-own-files.md)       | Let `src/theory/` import only its own files                                       | 1     | Accepted           |
+| [0013](0013-coverage-enforced-by-pnpm-test.md)          | Enforce 100% coverage of `src/theory/` through `pnpm test`                        | 1     | Accepted           |
+| [0014](0014-phase-1-test-dependencies.md)               | Pin settled releases of the Phase 1 test dependencies                             | 1     | Accepted           |
+| [0015](0015-tone-js-version-and-loading.md)             | Use Tone.js 15.1.22, loaded only on the first tap                                 | 1     | Accepted           |
+| [0016](0016-piano-samples.md)                           | Self-host 17 Salamander piano samples as immutable, versioned MP3s                | 1     | Accepted           |
+| [0017](0017-seeded-melody-generator.md)                 | Generate melodies with sfc32 and a feasibility table, locked by versioned goldens | 1     | Accepted           |
+| [0018](0018-questions-from-a-level-and-one-seed.md)     | Make each question from a level id and one seed, versioned as a whole             | 2     | Accepted           |
+| [0019](0019-exercises-are-pure-like-theory.md)          | Hold `src/exercises/` to `src/theory/`'s rules, with no DOM or Node types         | 2     | Accepted           |
+| [0020](0020-exercise-engine-state-machine.md)           | Run a session as a pure state machine that returns effects for the UI             | 2     | Accepted           |
+| [0021](0021-guest-progress-in-one-versioned-key.md)     | Store guest progress under one versioned key, read only through Zod               | 2     | Accepted           |
+| [0022](0022-playwright-smoke-test-with-a-test-build.md) | Smoke-test a guest session with Playwright against a test build                   | 2     | Proposed           |

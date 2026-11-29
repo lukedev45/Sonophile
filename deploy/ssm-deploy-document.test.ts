@@ -10,11 +10,22 @@ const documentSchema = z.object({
   parameters: z.object({
     ImageTag: z.object({ allowedPattern: z.string() }),
   }),
+  mainSteps: z
+    .array(
+      z.object({
+        inputs: z.object({
+          runCommand: z.array(z.string()),
+        }),
+      }),
+    )
+    .min(1),
 });
 
+const parsedDocument = documentSchema.parse(documentJson);
 const imageTagPattern = new RegExp(
-  documentSchema.parse(documentJson).parameters.ImageTag.allowedPattern,
+  parsedDocument.parameters.ImageTag.allowedPattern,
 );
+const runCommand = parsedDocument.mainSteps[0]?.inputs.runCommand ?? [];
 
 const sha = "0123456789abcdef0123456789abcdef01234567";
 
@@ -53,5 +64,22 @@ describe("Sonophile-Deploy document ImageTag pattern", () => {
     for (const value of samples) {
       expect(acceptedByDocument(value)).toBe(acceptedByApp(value));
     }
+  });
+});
+
+describe("Sonophile-Deploy command ordering", () => {
+  it("pulls the new image before rewriting .env", () => {
+    const pullIndex = runCommand.findIndex((line) =>
+      line.includes("docker compose pull"),
+    );
+    const envDeleteIndex = runCommand.findIndex((line) =>
+      line.includes(".env"),
+    );
+    const upIndex = runCommand.findIndex((line) =>
+      line.includes("docker compose up"),
+    );
+    expect(pullIndex).toBeGreaterThanOrEqual(0);
+    expect(envDeleteIndex).toBeGreaterThan(pullIndex);
+    expect(upIndex).toBeGreaterThan(envDeleteIndex);
   });
 });
