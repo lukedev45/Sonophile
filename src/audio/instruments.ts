@@ -3,8 +3,13 @@ export const INSTRUMENT_IDS = ["piano"] as const;
 /** The instruments the app can play. Adding one means a new entry and samples. */
 export type InstrumentId = (typeof INSTRUMENT_IDS)[number];
 
+/** The instrument used when the user has not chosen another. */
+export const DEFAULT_INSTRUMENT: InstrumentId = "piano";
+
 export type Instrument = Readonly<{
   id: InstrumentId;
+  /** Lower-case name shown in UI messages ("Loading the piano…"). */
+  label: string;
   /**
    * Where the sample files live. Versioned: files there are served as
    * immutable, so changed samples go in a new folder (v2), never over these.
@@ -28,6 +33,7 @@ export type Instrument = Readonly<{
 export const INSTRUMENTS: Readonly<Record<InstrumentId, Instrument>> = {
   piano: {
     id: "piano",
+    label: "piano",
     baseUrl: "/samples/piano/v1/",
     // Salamander Grand Piano V3 was recorded every three semitones; these are
     // its notes from C2 to C6. File names spell sharps as "s" because "#"
@@ -55,3 +61,8 @@ export const INSTRUMENTS: Readonly<Record<InstrumentId, Instrument>> = {
     volumeDb: -6,
   },
 };
+
+/** The lower-case display name of an instrument, for UI messages. */
+export function instrumentLabel(id: InstrumentId): string {
+  return INSTRUMENTS[id].label;
+}

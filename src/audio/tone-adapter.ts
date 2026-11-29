@@ -38,6 +38,13 @@ export interface ToneAdapter {
   createVoice(instrument: Instrument): Voice;
   /** The audio clock's current time, in seconds. */
   now(): number;
+  /** Whether the underlying AudioContext clock is currently running. */
+  isRunning(): boolean;
+  /**
+   * Calls `listener` whenever the AudioContext changes state (such as being
+   * suspended or interrupted by the OS). Returns an unsubscribe function.
+   */
+  onStateChange(listener: () => void): () => void;
   /**
    * Calls `callback` after `seconds` on Tone.js's clock, which follows the
    * audio clock. Returns a function that cancels it.
@@ -76,11 +83,17 @@ export async function loadToneAdapter(): Promise<ToneAdapter> {
     async loadSamples(instrument) {
       if (buffers !== undefined) return;
       await new Promise<void>((resolve, reject) => {
-        buffers = new Tone.ToneAudioBuffers({
+        const loading = new Tone.ToneAudioBuffers({
           urls: { ...instrument.samples },
           baseUrl: instrument.baseUrl,
-          onload: () => resolve(),
-          onerror: (error) => reject(error),
+          onload: () => {
+            buffers = loading;
+            resolve();
+          },
+          onerror: (error) => {
+            loading.dispose();
+            reject(error);
+          },
         });
       });
     },
@@ -102,22 +115,48 @@ export async function loadToneAdapter(): Promise<ToneAdapter> {
         release: instrument.releaseSeconds,
         volume: instrument.volumeDb,
       }).connect(gain);
+      let disposed = false;
+      const dispose = () => {
+        if (disposed) return;
+        disposed = true;
+        sampler.dispose();
+        gain.dispose();
+      };
 
       return {
         play(note, atSeconds, durationSeconds) {
           sampler.triggerAttackRelease(note, durationSeconds, atSeconds);
         },
         fadeOutAndDispose(fadeSeconds) {
+          // If the context is not running, nothing is sounding and Tone's
+          // clock is paused, so release and free the nodes immediately.
+          if (Tone.getContext().state !== "running") {
+            sampler.releaseAll();
+            dispose();
+            return;
+          }
           gain.gain.rampTo(0, fadeSeconds);
-          Tone.getContext().setTimeout(() => {
-            sampler.dispose();
-            gain.dispose();
-          }, fadeSeconds + 0.05);
+          // Wall-clock timer so nodes are still freed if the context suspends
+          // before the fade finishes.
+          globalThis.setTimeout(
+            dispose,
+            Math.ceil((fadeSeconds + 0.05) * 1000),
+          );
         },
       };
     },
 
     now: () => Tone.now(),
+
+    isRunning: () => Tone.getContext().state === "running",
+
+    onStateChange(listener) {
+      const context = Tone.getContext();
+      context.on("statechange", listener);
+      return () => {
+        context.off("statechange", listener);
+      };
+    },
 
     after(seconds, callback) {
       const context = Tone.getContext();

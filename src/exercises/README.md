@@ -27,6 +27,7 @@ The exercise engine and exercise types. Questions are sequences produced by seed
 | ready                               | start                            | loading                                           | load                        |
 | loading                             | loaded                           | listening (question 1, first hearing)             | play cadence, then question |
 | loading                             | loadFailed                       | ready, showing that loading failed                | –                           |
+| loading                             | cancelLoad                       | ready, without an error                           | –                           |
 | listening                           | playbackEnded (current playback) | answering; the first time, notes when             | –                           |
 | answering, or listening to a replay | replay                           | listening; cadence or question count goes up by 1 | play                        |
 | answering, or listening to a replay | enter                            | answer added; after the last item, feedback       | stop, record                |

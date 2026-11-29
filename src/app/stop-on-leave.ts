@@ -1,5 +1,3 @@
-import type { Player } from "@/audio";
-
 /** The page's window and document, or stand-ins for them in tests. */
 export type Page = Readonly<{
   window: EventTarget;
@@ -7,8 +5,8 @@ export type Page = Readonly<{
 }>;
 
 /**
- * Stops the player whenever the page is left or hidden, so a phrase never
- * plays on where no one can see the question. Returns a function that stops
+ * Calls `onLeave` whenever the page is left or hidden, so a phrase never
+ * plays on where no one can see the page. Returns a function that stops
  * listening.
  *
  * - pagehide: closing the tab, or going to another site (including into the
@@ -19,17 +17,17 @@ export type Page = Readonly<{
  *   resumes the sound.
  */
 export function stopWhenPageIsLeft(
-  player: Pick<Player, "stop">,
+  onLeave: () => void,
   { window, document }: Page,
 ): () => void {
-  const stop = () => player.stop();
-  const stopIfHidden = () => {
-    if (document.visibilityState === "hidden") player.stop();
+  const leave = () => onLeave();
+  const leaveIfHidden = () => {
+    if (document.visibilityState === "hidden") onLeave();
   };
-  window.addEventListener("pagehide", stop);
-  document.addEventListener("visibilitychange", stopIfHidden);
+  window.addEventListener("pagehide", leave);
+  document.addEventListener("visibilitychange", leaveIfHidden);
   return () => {
-    window.removeEventListener("pagehide", stop);
-    document.removeEventListener("visibilitychange", stopIfHidden);
+    window.removeEventListener("pagehide", leave);
+    document.removeEventListener("visibilitychange", leaveIfHidden);
   };
 }

@@ -52,10 +52,7 @@ describe("keyAction while answering, or listening to a replay", () => {
 });
 
 describe("keyAction in feedback", () => {
-  it("maps Enter to the next question, C and R to hearing again", () => {
-    expect(keyAction(press("Enter"), "feedback", DEGREES)).toEqual({
-      type: "next",
-    });
+  it("maps C, R and M to hearing again", () => {
     expect(keyAction(press("c"), "feedback", DEGREES)).toEqual({
       type: "hear",
       sound: "cadence",
@@ -64,9 +61,22 @@ describe("keyAction in feedback", () => {
       type: "hear",
       sound: "question",
     });
+    expect(keyAction(press("m"), "feedback", DEGREES)).toEqual({
+      type: "hear",
+      sound: "given",
+    });
+    expect(keyAction(press("M"), "feedback", DEGREES)).toEqual({
+      type: "hear",
+      sound: "given",
+    });
   });
 
-  it("leaves answers and Backspace alone", () => {
+  // Enter and Space belong to whichever button or link has focus (Next
+  // question receives focus on arrival, while links such as All levels stay
+  // reachable with Tab + Enter).
+  it("leaves Enter, Space, answers and Backspace alone", () => {
+    expect(keyAction(press("Enter"), "feedback", DEGREES)).toBeUndefined();
+    expect(keyAction(press(" "), "feedback", DEGREES)).toBeUndefined();
     expect(keyAction(press("3"), "feedback", DEGREES)).toBeUndefined();
     expect(keyAction(press("Backspace"), "feedback", DEGREES)).toBeUndefined();
   });
@@ -91,7 +101,7 @@ describe("keys that are never shortcuts", () => {
       keyAction(press("3", { repeat: true }), "answering", DEGREES),
     ).toBeUndefined();
     expect(
-      keyAction(press("Enter", { repeat: true }), "feedback", DEGREES),
+      keyAction(press("m", { repeat: true }), "feedback", DEGREES),
     ).toBeUndefined();
   });
 

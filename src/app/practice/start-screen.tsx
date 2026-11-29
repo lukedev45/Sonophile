@@ -1,30 +1,40 @@
 import type { Level } from "@/exercises";
+import { describeDegrees } from "./level-list";
 import { primaryButton } from "./styles";
 
 type Props = Readonly<{
   level: Level;
+  instrumentName: string;
   loading: boolean;
   loadFailed: boolean;
   onStart: () => void;
 }>;
 
 /** Before the first question: what to expect, and the Start button. */
-export function StartScreen({ level, loading, loadFailed, onStart }: Props) {
-  const { length } = level.melody;
+export function StartScreen({
+  level,
+  instrumentName,
+  loading,
+  loadFailed,
+  onStart,
+}: Props) {
+  const { length, degrees } = level.melody;
   const heard = length === 1 ? "one note" : `a melody of ${length} notes`;
   let label = "Start";
-  if (loading) label = "Loading the piano…";
+  if (loading) label = `Loading the ${instrumentName}…`;
   else if (loadFailed) label = "Try again";
 
   return (
     <section>
       <p className="text-gray-700">
         Each question plays a cadence that sets the key, then {heard}. Name each
-        note by its scale degree, 1 to 7. {level.sessionLength} questions.
+        note by its scale degree: {describeDegrees(degrees)}.{" "}
+        {level.sessionLength} questions.
       </p>
       {loadFailed && (
         <p className="mt-4 text-red-700" role="alert">
-          Couldn’t load the piano. Check your connection and try again.
+          Couldn’t load the {instrumentName}. Check your connection and try
+          again.
         </p>
       )}
       {/*
