@@ -18,18 +18,33 @@ export const START_DELAY_SECONDS = 0.05;
 /** Fade on stop: long enough to avoid a click, short enough to feel instant. */
 export const STOP_FADE_SECONDS = 0.05;
 
+/**
+ * Extra wall-clock grace after a timeline should have ended before assuming
+ * the audio clock stalled (for example after a silent OS interruption).
+ */
+export const PLAYBACK_WATCHDOG_GRACE_SECONDS = 0.5;
+
 /** What the player needs from the browser and Tone.js, replaceable in tests. */
 export type TonePlayerDependencies = Readonly<{
   loadTone: () => Promise<ToneAdapter>;
   createAudioContext: () => AudioContextLike;
   navigator: object;
+  afterWallClock?: (seconds: number, callback: () => void) => () => void;
 }>;
+
+function wallClockTimeout(seconds: number, callback: () => void): () => void {
+  const id = globalThis.setTimeout(callback, Math.ceil(seconds * 1000));
+  return () => {
+    globalThis.clearTimeout(id);
+  };
+}
 
 function browserDependencies(): TonePlayerDependencies {
   return {
     loadTone: loadToneAdapter,
     createAudioContext: () => new AudioContext(),
     navigator: globalThis.navigator,
+    afterWallClock: wallClockTimeout,
   };
 }
 
@@ -37,6 +52,8 @@ type Playback = {
   voice: Voice;
   finish: () => void;
   cancelTimer: () => void;
+  cancelWatchdog: () => void;
+  unsubscribeState: () => void;
 };
 
 /**
@@ -49,6 +66,7 @@ export function createTonePlayer(
   dependencies: TonePlayerDependencies = browserDependencies(),
 ): Player {
   const instrument = INSTRUMENTS[instrumentId];
+  const afterWallClock = dependencies.afterWallClock ?? wallClockTimeout;
   const state = createStateStore<PlayerState>("idle");
   let tone: ToneAdapter | undefined;
   let loading: Promise<ToneAdapter> | undefined;
@@ -76,21 +94,32 @@ export function createTonePlayer(
     context.resume().catch(() => undefined);
 
     loading = (async () => {
-      const adapter = await dependencies.loadTone();
-      if (!adapter.useContext(context)) {
+      let contextClosed = false;
+      const closeContext = () => {
+        if (contextClosed) return;
+        contextClosed = true;
         context.close().catch(() => undefined);
+      };
+      try {
+        const adapter = await dependencies.loadTone();
+        if (!adapter.useContext(context)) {
+          closeContext();
+        }
+        await adapter.start();
+        await adapter.loadSamples(instrument);
+        tone = adapter;
+        state.set("ready");
+        return adapter;
+      } catch (error) {
+        // Close any AudioContext we allocated so repeated retries do not leak
+        // hardware audio contexts.
+        closeContext();
+        // Let a later load() retry from scratch.
+        loading = undefined;
+        state.set("error");
+        throw error;
       }
-      await adapter.start();
-      await adapter.loadSamples(instrument);
-      tone = adapter;
-      state.set("ready");
-      return adapter;
     })();
-    loading.catch(() => {
-      // Let a later load() retry from scratch.
-      loading = undefined;
-      state.set("error");
-    });
     return loading;
   }
 
@@ -100,6 +129,8 @@ export function createTonePlayer(
     ringing = undefined;
     if (current === undefined) return;
     current.cancelTimer();
+    current.cancelWatchdog();
+    current.unsubscribeState();
     current.voice.fadeOutAndDispose(STOP_FADE_SECONDS);
     current.finish();
     current = undefined;
@@ -117,9 +148,8 @@ export function createTonePlayer(
     // iPhone suspends audio when the phone locks or another app takes the
     // sound, and only a tap may resume it. play() is normally called from a
     // tap, and once loaded nothing above awaits, so this still runs inside
-    // it. Resuming a running clock does nothing. If the browser refuses, the
-    // notes are still scheduled and sound once audio resumes.
-    adapter.start().catch(() => undefined);
+    // it. Resuming a running clock does nothing.
+    const resuming = adapter.start();
 
     stopCurrent();
     const voice = adapter.createVoice(instrument);
@@ -134,11 +164,19 @@ export function createTonePlayer(
     state.set("playing");
 
     await new Promise<void>((resolve) => {
+      const duration = START_DELAY_SECONDS + totalSeconds;
+      const abortIfCurrent = () => {
+        if (current !== playback) return;
+        stopCurrent();
+        state.set("ready");
+      };
       const playback: Playback = {
         voice,
         finish: resolve,
-        cancelTimer: adapter.after(START_DELAY_SECONDS + totalSeconds, () => {
+        cancelTimer: adapter.after(duration, () => {
           if (current !== playback) return;
+          playback.cancelWatchdog();
+          playback.unsubscribeState();
           // Finished: the last notes may still be in their release, so keep
           // the voice until the next play() or stop() fades it.
           current = undefined;
@@ -146,8 +184,20 @@ export function createTonePlayer(
           state.set("ready");
           resolve();
         }),
+        cancelWatchdog: afterWallClock(
+          duration + PLAYBACK_WATCHDOG_GRACE_SECONDS,
+          abortIfCurrent,
+        ),
+        unsubscribeState: adapter.onStateChange(() => {
+          if (!adapter.isRunning()) abortIfCurrent();
+        }),
       };
       current = playback;
+      // If resuming fails while the audio clock is not running, Tone's audio
+      // timer will never fire, so end playback instead of hanging forever.
+      resuming.catch(() => {
+        if (!adapter.isRunning()) abortIfCurrent();
+      });
     });
   }
 

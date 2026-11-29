@@ -14,4 +14,18 @@ describe("preferPlaybackAudioSession", () => {
     expect(preferPlaybackAudioSession({ audioSession: "auto" })).toBe(false);
     expect(preferPlaybackAudioSession({ audioSession: {} })).toBe(false);
   });
+
+  it("returns false instead of throwing if setting the session type fails", () => {
+    const navigator = {
+      audioSession: {
+        get type() {
+          return "auto";
+        },
+        set type(_value: string) {
+          throw new Error("not allowed");
+        },
+      },
+    };
+    expect(preferPlaybackAudioSession(navigator)).toBe(false);
+  });
 });

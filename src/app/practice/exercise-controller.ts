@@ -46,6 +46,8 @@ export type ExerciseDependencies = Readonly<{
   /** The date and time an attempt is answered at: new Date(). */
   today: () => Date;
   newAttemptId: () => string;
+  /** Whether the exercise is currently visible to the person. */
+  isVisible?: () => boolean;
 }>;
 
 export type ExerciseController = Readonly<{
@@ -59,6 +61,16 @@ export type ExerciseController = Readonly<{
   send: (action: ExerciseAction) => void;
   /** Again: a new session at the same level from a new seed, started at once. */
   restart: (sessionSeed: number) => void;
+  /**
+   * Called when the page is hidden or left: stops any sound, and cancels an
+   * in-flight load so it does not start playing once the page is out of sight.
+   */
+  cancelOnLeave: () => void;
+  /**
+   * Called when the exercise unmounts: stops sound and drops any in-flight
+   * loading or playback callbacks so a detached session never plays audio.
+   */
+  dispose: () => void;
 }>;
 
 /**
@@ -102,12 +114,19 @@ function timelineFor(session: DictationSession, sound: Sound): Timeline {
 export function createExerciseController(
   level: Level,
   sessionSeed: number,
-  { player, store, now, today, newAttemptId }: ExerciseDependencies,
+  {
+    player,
+    store,
+    now,
+    today,
+    newAttemptId,
+    isVisible = () => true,
+  }: ExerciseDependencies,
 ): ExerciseController {
   let session = dictationSession(level, sessionSeed);
-  // Bumped by restart(), so callbacks from the old session's loading and
-  // playback are dropped instead of reaching the new one, whose playback ids
-  // start again from 1.
+  // Bumped by restart(), cancelOnLeave() (while loading) and dispose(), so
+  // callbacks from an old or cancelled load/playback are dropped instead of
+  // starting audio or reaching a replaced session.
   let run = 0;
   const listeners = new Set<() => void>();
 
@@ -119,7 +138,7 @@ export function createExerciseController(
     for (const listener of listeners) listener();
   }
 
-  // Sends an event later, unless a restart has replaced the session since.
+  // Sends an event later, unless a restart or cancellation replaced it since.
   function later(event: () => SessionEvent<string>): () => void {
     const owner = run;
     return () => {
@@ -131,7 +150,9 @@ export function createExerciseController(
     switch (effect.type) {
       case "load":
         player.load().then(
-          later(() => ({ type: "loaded" })),
+          later(() =>
+            isVisible() ? { type: "loaded" } : { type: "cancelLoad" },
+          ),
           later(() => ({ type: "loadFailed" })),
         );
         return;
@@ -178,6 +199,17 @@ export function createExerciseController(
       run += 1;
       session = dictationSession(level, nextSeed);
       send({ type: "start" });
+    },
+    cancelOnLeave: () => {
+      player.stop();
+      if (session.phase.name === "loading") {
+        run += 1;
+        dispatch({ type: "cancelLoad" });
+      }
+    },
+    dispose: () => {
+      run += 1;
+      player.stop();
     },
   };
 }

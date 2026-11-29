@@ -22,6 +22,10 @@ function audioSessionOf(
 export function preferPlaybackAudioSession(navigator: object): boolean {
   const session = audioSessionOf(navigator);
   if (session === undefined) return false;
-  session.type = "playback";
-  return true;
+  try {
+    session.type = "playback";
+    return true;
+  } catch {
+    return false;
+  }
 }

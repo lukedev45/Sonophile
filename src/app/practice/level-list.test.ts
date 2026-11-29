@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { LEVELS } from "@/exercises";
-import { levelEntry, levelTitle, noteCount } from "./level-list";
+import {
+  describeDegrees,
+  levelEntry,
+  levelTitle,
+  noteCount,
+} from "./level-list";
 
 describe("levelEntry", () => {
   it("numbers levels from 1 and links each to the next", () => {
@@ -47,5 +52,29 @@ describe("levelTitle", () => {
   it("names a level by its number and name", () => {
     const entry = levelEntry("melody-major-3");
     expect(entry && levelTitle(entry)).toBe("Level 3: All seven");
+  });
+});
+
+describe("describeDegrees", () => {
+  it("summarises each level's degrees in plain English", () => {
+    expect(
+      LEVELS.map((level) => describeDegrees(level.melody.degrees)),
+    ).toEqual([
+      "1, 3 or 5",
+      "1 to 5",
+      "1 to 7",
+      "1 to 7",
+      "1 to 7",
+      "1 to 7",
+      "1 to 7",
+      "1 to 7",
+    ]);
+  });
+
+  it("handles single, pair, unsorted and duplicate degree lists", () => {
+    expect(describeDegrees([1])).toBe("1");
+    expect(describeDegrees([5, 1])).toBe("1 or 5");
+    expect(describeDegrees([5, 1, 3, 1])).toBe("1, 3 or 5");
+    expect(describeDegrees([2, 3, 4])).toBe("2 to 4");
   });
 });

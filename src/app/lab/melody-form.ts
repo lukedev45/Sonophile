@@ -63,3 +63,12 @@ export function parseSeed(text: string): number | undefined {
   const seed = Number(text.trim());
   return seed <= MAX_SEED ? seed : undefined;
 }
+
+/** A signed whole scale position typed by a person, or undefined while incomplete. */
+export function parsePosition(text: string): number | undefined {
+  const trimmed = text.trim();
+  if (!/^-?[0-9]+$/.test(trimmed)) return undefined;
+  const position = Number(trimmed);
+  if (!Number.isSafeInteger(position)) return undefined;
+  return position === 0 ? 0 : position;
+}
