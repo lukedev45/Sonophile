@@ -141,7 +141,8 @@ describe("a full session with the keyboard only", () => {
         index === 4 ? answers.map((a) => (a === "1" ? "2" : "1")) : answers;
       for (const answer of given) pressKey(h.controller, answer);
       expect(phase(h.controller)).toBe("feedback");
-      expect(pressKey(h.controller, "Enter")).toBe(true);
+      // Enter or Space on the focused Next question button.
+      h.controller.send({ type: "next" });
     }
 
     const { phase: end } = h.controller.getSession();
@@ -228,16 +229,18 @@ describe("sounds", () => {
     expect(h.player.getState()).toBe("ready");
   });
 
-  it("plays the correct phrase and the cadence again in feedback", async () => {
+  it("plays the correct phrase, the cadence and my answer in feedback", async () => {
     const h = harness();
     await started(h);
     await h.finish();
     for (const answer of h.question(0).answers) pressKey(h.controller, answer);
     pressKey(h.controller, "r");
     pressKey(h.controller, "c");
-    expect(h.player.played.slice(-2).map((p) => p.timeline)).toEqual([
+    pressKey(h.controller, "m");
+    expect(h.player.played.slice(-3).map((p) => p.timeline)).toEqual([
       dictationTimeline("question", h.question(0), []),
       cadenceTimeline(h.question(0).key),
+      dictationTimeline("given", h.question(0), h.question(0).answers),
     ]);
   });
 
@@ -316,7 +319,7 @@ describe("stored attempts", () => {
       for (const answer of h.question(index).answers) {
         pressKey(h.controller, answer);
       }
-      pressKey(h.controller, "Enter");
+      h.controller.send({ type: "next" });
     }
     expect(h.store.attempts().map((attempt) => attempt.seed)).toEqual(
       [0, 1, 2].map((index) => h.question(index).seed),
@@ -325,13 +328,17 @@ describe("stored attempts", () => {
 });
 
 // A controller over a player that is not a FakePlayer.
-function controllerWith(player: Player): ExerciseController {
+function controllerWith(
+  player: Player,
+  extra: Partial<{ isVisible: () => boolean }> = {},
+): ExerciseController {
   return createExerciseController(levelById("melody-major-1"), SESSION_SEED, {
     player,
     store: memoryStore(),
     now: () => 0,
     today: () => new Date(0),
     newAttemptId: () => "00000000-0000-4000-8000-000000000000",
+    ...extra,
   });
 }
 
@@ -392,6 +399,84 @@ describe("loading", () => {
     });
     controller.send({ type: "start" });
     expect(loads).toBe(1);
+  });
+
+  it("does not play when disposed before loading finishes (unmount during load)", async () => {
+    const fake = createFakePlayer();
+    let finishLoad = () => {};
+    const controller = controllerWith({
+      ...fake,
+      load: () =>
+        new Promise<void>((resolve) => {
+          finishLoad = resolve;
+        }),
+    });
+    controller.send({ type: "start" });
+    expect(phase(controller)).toBe("loading");
+
+    controller.dispose();
+    finishLoad();
+    await settle();
+    expect(fake.played).toHaveLength(0);
+    expect(fake.stops).toBe(1);
+  });
+
+  it("returns cleanly to ready and does not play when the page is hidden during load", async () => {
+    const fake = createFakePlayer();
+    let finishLoad = () => {};
+    const controller = controllerWith({
+      ...fake,
+      load: () =>
+        new Promise<void>((resolve) => {
+          finishLoad = resolve;
+        }),
+    });
+    controller.send({ type: "start" });
+    expect(phase(controller)).toBe("loading");
+
+    controller.cancelOnLeave();
+    expect(controller.getSession().phase).toEqual({
+      name: "ready",
+      loadFailed: false,
+    });
+    finishLoad();
+    await settle();
+    expect(fake.played).toHaveLength(0);
+  });
+
+  it("does not start playing if the page is already hidden when load finishes", async () => {
+    const fake = createFakePlayer();
+    let visible = true;
+    let finishLoad = () => {};
+    const controller = controllerWith(
+      {
+        ...fake,
+        load: () =>
+          new Promise<void>((resolve) => {
+            finishLoad = resolve;
+          }),
+      },
+      { isVisible: () => visible },
+    );
+    controller.send({ type: "start" });
+    visible = false;
+    finishLoad();
+    await settle();
+    expect(fake.played).toHaveLength(0);
+    expect(controller.getSession().phase).toEqual({
+      name: "ready",
+      loadFailed: false,
+    });
+  });
+
+  it("stops playback when the page is hidden mid-question", async () => {
+    const h = harness();
+    await started(h);
+    expect(phase(h.controller)).toBe("listening");
+    h.controller.cancelOnLeave();
+    await settle();
+    expect(h.player.stops).toBe(1);
+    expect(phase(h.controller)).toBe("answering");
   });
 });
 

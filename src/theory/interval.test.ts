@@ -85,6 +85,19 @@ describe("makeInterval", () => {
     expect(() => makeInterval(steps, semitones)).toThrow(RangeError);
     expect(() => makeInterval(steps, semitones)).toThrow(message);
   });
+  it("rejects non-integer steps or semitones", () => {
+    expect(() => makeInterval(1.5, 2)).toThrow(RangeError);
+    expect(() => makeInterval(0, 0.5)).toThrow(RangeError);
+  });
+
+  it("rejects out-of-range intervals in describeInterval too", () => {
+    expect(() => describeInterval({ steps: 2, semitones: 7 })).toThrow(
+      "An interval of 2 letter steps and 7 semitones is beyond doubly augmented",
+    );
+    expect(() => describeInterval({ steps: 2, semitones: 0 })).toThrow(
+      "An interval of 2 letter steps and 0 semitones is beyond doubly diminished",
+    );
+  });
 });
 
 describe("intervalBetween", () => {
@@ -111,6 +124,12 @@ describe("transposePitch", () => {
       "G##4 moved by M7 would be F with an accidental of 3 semitones; only up to a double sharp or double flat can be spelled",
     );
   });
+
+  it("rejects an invalid raw interval even when the result could be spelled", () => {
+    expect(() => transposePitch(p("Cbb4"), { steps: 0, semitones: 4 })).toThrow(
+      RangeError,
+    );
+  });
 });
 
 describe("transposePitchClass", () => {
@@ -127,6 +146,12 @@ describe("transposePitchClass", () => {
     expect(() => transposePitchClass(parsePitchClass("Fbb"), i("m2"))).toThrow(
       "Fbb moved by m2 would be G with an accidental of -3 semitones; only up to a double sharp or double flat can be spelled",
     );
+  });
+
+  it("rejects an invalid raw interval even when the result could be spelled", () => {
+    expect(() =>
+      transposePitchClass(parsePitchClass("Cbb"), { steps: 0, semitones: 4 }),
+    ).toThrow(RangeError);
   });
 
   it("agrees with transposePitch", () => {
@@ -232,6 +257,7 @@ describe("parseInterval", () => {
     ["M3x", number],
     ["M3 ", number],
     ["M99999999999999999", "the number is too large"],
+    [`P${Number.MAX_SAFE_INTEGER}`, "the number is too large"],
     ["P3", "a 3 is major, minor, diminished or augmented, never perfect"],
     ["M5", "a 5 is perfect, diminished or augmented, never major or minor"],
     ["m1", "a 1 is perfect, diminished or augmented, never major or minor"],

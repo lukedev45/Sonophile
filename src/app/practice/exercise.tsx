@@ -7,8 +7,10 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { instrumentLabel } from "@/audio";
 import { newAttemptId, openGuestStore } from "@/progress";
 import { elementAt } from "@/theory";
+import { stopWhenPageIsLeft } from "../stop-on-leave";
 import { sessionSeed } from "../test-mode";
 import { createExerciseController } from "./exercise-controller";
 import { FeedbackScreen } from "./feedback-screen";
@@ -18,7 +20,6 @@ import { usePlayer } from "./player-provider";
 import { QuestionScreen } from "./question-screen";
 import { SilentSwitchHint } from "./silent-switch-hint";
 import { StartScreen } from "./start-screen";
-import { stopWhenPageIsLeft } from "./stop-on-leave";
 import { SummaryScreen } from "./summary-screen";
 
 /** A dictation session at one level, from the Start tap to the summary. */
@@ -34,6 +35,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
       now: () => performance.now(),
       today: () => new Date(),
       newAttemptId: () => newAttemptId(),
+      isVisible: () => document.visibilityState === "visible",
     }),
   );
   const session = useSyncExternalStore(
@@ -56,16 +58,19 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [controller]);
 
-  // Sound never plays on where the question cannot be seen: it stops when
-  // this exercise closes (for the level list or another level, since the
-  // player outlives it), and whenever the page is left or hidden.
+  // Sound never plays on where the question cannot be seen: it stops (and any
+  // in-flight load is cancelled) when this exercise closes or whenever the
+  // page is left or hidden.
   useEffect(() => {
-    const stopListening = stopWhenPageIsLeft(player, { window, document });
+    const stopListening = stopWhenPageIsLeft(() => controller.cancelOnLeave(), {
+      window,
+      document,
+    });
     return () => {
       stopListening();
-      player.stop();
+      controller.dispose();
     };
-  }, [player]);
+  }, [controller]);
 
   const { phase } = session;
   const total = session.questions.length;
@@ -76,6 +81,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
       screen = (
         <StartScreen
           level={entry.level}
+          instrumentName={instrumentLabel(player.instrument)}
           loading={phase.name === "loading"}
           loadFailed={phase.name === "ready" && phase.loadFailed}
           onStart={() => controller.send({ type: "start" })}
@@ -124,9 +130,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
       <h1 className="mt-2 text-xl font-bold">{levelTitle(entry)}</h1>
       <div className="mt-6">{screen}</div>
       {/* Only until the first answer: by then any missing sound is noticed. */}
-      {session.results.length === 0 && phase.name !== "feedback" && (
-        <SilentSwitchHint />
-      )}
+      {session.results.length === 0 && <SilentSwitchHint />}
     </main>
   );
 }

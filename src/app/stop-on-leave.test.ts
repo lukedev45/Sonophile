@@ -26,10 +26,10 @@ function fakePage() {
 }
 
 describe("stopWhenPageIsLeft", () => {
-  it("stops the player mid-phrase when the page is left", async () => {
+  it("runs the callback mid-phrase when the page is left", async () => {
     const { page } = fakePage();
     const player = createFakePlayer();
-    stopWhenPageIsLeft(player, page);
+    stopWhenPageIsLeft(() => player.stop(), page);
     const playing = player.play([], 90);
 
     page.window.dispatchEvent(new Event("pagehide"));
@@ -39,26 +39,30 @@ describe("stopWhenPageIsLeft", () => {
   });
 
   // Switching tabs or apps, or locking the phone, hides the page.
-  it("stops the player when the page is hidden, not when it is shown", () => {
+  it("runs the callback when the page is hidden, not when it is shown", () => {
     const { page, setVisibility } = fakePage();
-    const player = createFakePlayer();
-    stopWhenPageIsLeft(player, page);
+    let calls = 0;
+    stopWhenPageIsLeft(() => {
+      calls += 1;
+    }, page);
 
     page.document.dispatchEvent(new Event("visibilitychange"));
-    expect(player.stops).toBe(0);
+    expect(calls).toBe(0);
     setVisibility("hidden");
     page.document.dispatchEvent(new Event("visibilitychange"));
-    expect(player.stops).toBe(1);
+    expect(calls).toBe(1);
   });
 
   it("stops listening once removed", () => {
     const { page, setVisibility } = fakePage();
-    const player = createFakePlayer();
-    const remove = stopWhenPageIsLeft(player, page);
+    let calls = 0;
+    const remove = stopWhenPageIsLeft(() => {
+      calls += 1;
+    }, page);
     remove();
     setVisibility("hidden");
     page.window.dispatchEvent(new Event("pagehide"));
     page.document.dispatchEvent(new Event("visibilitychange"));
-    expect(player.stops).toBe(0);
+    expect(calls).toBe(0);
   });
 });

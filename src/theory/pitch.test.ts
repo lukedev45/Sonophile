@@ -79,6 +79,8 @@ describe("parsePitch", () => {
     ["C+4", '"+4" is not an octave number'],
     ["C4 ", '"4 " is not an octave number'],
     ["C99999999999999999", "the octave number is too large"],
+    [`C${Number.MAX_SAFE_INTEGER}`, "the octave number is too large"],
+    [`C-${Number.MAX_SAFE_INTEGER}`, "the octave number is too large"],
   ])("rejects %j: %s", (text, reason) => {
     expect(() => p(text)).toThrow(SyntaxError);
     expect(() => p(text)).toThrow(

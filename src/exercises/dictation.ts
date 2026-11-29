@@ -5,10 +5,9 @@ import {
   joinTimelines,
   type ModeName,
   modeDegrees,
-  nearestPosition,
   notesTimeline,
   parseScaleDegree,
-  pitchAtPosition,
+  pitchOfDegreeNear,
   type Timeline,
 } from "@/theory";
 import type { Sound } from "./engine";
@@ -63,13 +62,13 @@ export function dictationTimeline(
         );
       }
       return notesTimeline(
-        question.items.map((note, index) => {
-          const { number } = parseScaleDegree(elementAt(given, index));
-          return pitchAtPosition(
+        question.items.map((note, index) =>
+          pitchOfDegreeNear(
             question.key,
-            nearestPosition(note.position, number),
-          );
-        }),
+            parseScaleDegree(elementAt(given, index)),
+            note.position,
+          ),
+        ),
       );
     }
   }

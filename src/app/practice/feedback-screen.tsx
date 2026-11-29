@@ -70,8 +70,13 @@ export function FeedbackScreen({ result, total, send }: Props) {
           Play my answer
         </button>
       </div>
+      {/*
+        Focused on arrival so Enter or Space advances naturally, while Tab +
+        Enter still works normally on links and the replay buttons.
+      */}
       <button
         type="button"
+        autoFocus
         className={`${primaryButton} mt-4 w-full`}
         onClick={() => send({ type: "next" })}
       >
@@ -79,7 +84,8 @@ export function FeedbackScreen({ result, total, send }: Props) {
       </button>
 
       <p className="mt-6 hidden text-center text-xs text-gray-500 sm:block">
-        Keys: Enter goes on · C plays the cadence · R the correct phrase
+        Keys: Enter goes on · C plays the cadence · R the correct phrase · M
+        your answer
       </p>
     </section>
   );

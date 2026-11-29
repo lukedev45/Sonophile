@@ -17,6 +17,10 @@ export type Pitch = PitchClass &
 // rejected rather than quietly read as C0 and C4.
 const OCTAVE_PATTERN = /^(0|-?[1-9][0-9]*)$/;
 
+// Keeps midiNumber ((octave + 1) * 12 + 13) and staffPosition (octave * 7 + 6)
+// within Number.MAX_SAFE_INTEGER.
+const MAX_OCTAVE = Math.floor((Number.MAX_SAFE_INTEGER - 25) / 12);
+
 /** The MIDI note number: C4 (middle C) is 60, A4 is 69. */
 export function midiNumber(pitch: Pitch): number {
   return (
@@ -64,7 +68,7 @@ export function parsePitch(text: string): Pitch {
     );
   }
   const octave = Number(rest);
-  if (!Number.isSafeInteger(octave)) {
+  if (Math.abs(octave) > MAX_OCTAVE) {
     throw parseError("pitch", text, "the octave number is too large");
   }
   return { ...pitchClass, octave };

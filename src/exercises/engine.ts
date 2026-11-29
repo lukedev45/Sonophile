@@ -24,6 +24,8 @@ export type SessionEvent<A extends string> =
   | Readonly<{ type: "start" }>
   | Readonly<{ type: "loaded" }>
   | Readonly<{ type: "loadFailed" }>
+  /** Loading cancelled because the page was hidden or left; back to ready. */
+  | Readonly<{ type: "cancelLoad" }>
   /**
    * A playback finished or was cut short. `at` is in milliseconds on a clock
    * that only moves forward, such as performance.now().
@@ -256,6 +258,9 @@ export function reduceSession<Item, A extends string>(
       if (event.type === "loaded") return listenTo(session, 0);
       if (event.type === "loadFailed") {
         return enterPhase(session, { name: "ready", loadFailed: true });
+      }
+      if (event.type === "cancelLoad") {
+        return enterPhase(session, { name: "ready", loadFailed: false });
       }
       return ignore(session);
 

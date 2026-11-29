@@ -27,6 +27,7 @@ import {
   formFromRecipe,
   type MelodyForm,
   nextSeed,
+  parsePosition,
   parseSeed,
   recipeFromForm,
   toggleDegree,
@@ -54,8 +55,21 @@ export function MelodyPanel({ musicalKey, play }: Props) {
   const [form, setForm] = useState<MelodyForm>(() =>
     formFromRecipe(MELODY_PRESETS.A),
   );
+  const [lowText, setLowText] = useState(() =>
+    String(MELODY_PRESETS.A.range.low),
+  );
+  const [highText, setHighText] = useState(() =>
+    String(MELODY_PRESETS.A.range.high),
+  );
   const [seed, setSeed] = useState(1);
   const [seedText, setSeedText] = useState("1");
+
+  const applyRecipe = (recipe: Parameters<typeof formFromRecipe>[0]) => {
+    const next = formFromRecipe(recipe);
+    setForm(next);
+    setLowText(String(next.low));
+    setHighText(String(next.high));
+  };
 
   const degreeName = (number: DegreeNumber): string => {
     const degree = modeDegrees(musicalKey.mode).find(
@@ -81,24 +95,23 @@ export function MelodyPanel({ musicalKey, play }: Props) {
     setSeed(value);
     setSeedText(String(value));
   };
-  const numberInput = (
+  const positionInput = (
     label: string,
-    value: number,
-    min: number,
-    max: number,
-    onChange: (value: number) => void,
+    text: string,
+    onText: (text: string) => void,
+    onValid: (value: number) => void,
   ) => (
     <label className="flex flex-col gap-1 text-sm">
       {label}
       <input
-        type="number"
-        className="w-24 rounded border px-2 py-1"
-        min={min}
-        max={max}
-        value={value}
+        type="text"
+        inputMode="numeric"
+        className="w-24 rounded border px-2 py-1 font-mono"
+        value={text}
         onChange={(event) => {
-          const next = Number(event.target.value);
-          if (Number.isInteger(next)) onChange(next);
+          onText(event.target.value);
+          const next = parsePosition(event.target.value);
+          if (next !== undefined) onValid(next);
         }}
       />
     </label>
@@ -181,7 +194,7 @@ export function MelodyPanel({ musicalKey, play }: Props) {
             key={name}
             type="button"
             className="rounded border px-3 py-1"
-            onClick={() => setForm(formFromRecipe(MELODY_PRESETS[name]))}
+            onClick={() => applyRecipe(MELODY_PRESETS[name])}
           >
             {name}
           </button>
@@ -196,7 +209,7 @@ export function MelodyPanel({ musicalKey, play }: Props) {
             type="button"
             className="rounded border px-3 py-1"
             title={level.name}
-            onClick={() => setForm(formFromRecipe(level.melody))}
+            onClick={() => applyRecipe(level.melody)}
           >
             {index + 1}
           </button>
@@ -239,19 +252,11 @@ export function MelodyPanel({ musicalKey, play }: Props) {
             ))}
           </select>
         </label>
-        {numberInput(
-          "Lowest position",
-          form.low,
-          MELODY_LIMITS.lowestPosition,
-          MELODY_LIMITS.highestPosition,
-          (low) => update({ low }),
+        {positionInput("Lowest position", lowText, setLowText, (low) =>
+          update({ low }),
         )}
-        {numberInput(
-          "Highest position",
-          form.high,
-          MELODY_LIMITS.lowestPosition,
-          MELODY_LIMITS.highestPosition,
-          (high) => update({ high }),
+        {positionInput("Highest position", highText, setHighText, (high) =>
+          update({ high }),
         )}
         <label className="flex items-center gap-2 self-end text-sm">
           <input

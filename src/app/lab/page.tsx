@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DEFAULT_INSTRUMENT } from "@/audio";
 import { Lab } from "./lab";
 
 export const metadata: Metadata = {
@@ -11,5 +12,5 @@ export const metadata: Metadata = {
 // Next.js requires a default export for pages, an exception to the
 // named-exports convention.
 export default function LabPage() {
-  return <Lab instrument="piano" />;
+  return <Lab instrument={DEFAULT_INSTRUMENT} />;
 }
