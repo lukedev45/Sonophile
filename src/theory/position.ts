@@ -31,18 +31,42 @@ export function degreeAtPosition(key: Key, position: number): ScaleDegree {
   return elementAt(modeDegrees(key.mode), mod(position, 7));
 }
 
+function transposeDegreeAtOctave(
+  key: Key,
+  degree: ScaleDegree,
+  octaves: number,
+): Pitch {
+  const interval = degreeInterval(degree);
+  return transposePitch(pitchInOctaveFrom(key.tonic, TONIC_LOWEST), {
+    steps: interval.steps + octaves * 7,
+    semitones: interval.semitones + octaves * 12,
+  });
+}
+
 /**
  * The spelled pitch at a scale position, with the tonic (position 0) between
  * G3 and F#4 as everywhere else: in B major, position 1 is C#4. The same
  * pitches the melody generator gives its notes.
  */
 export function pitchAtPosition(key: Key, position: number): Pitch {
-  const degree = degreeInterval(degreeAtPosition(key, position));
+  const degree = degreeAtPosition(key, position);
   const octaves = (position - mod(position, 7)) / 7;
-  return transposePitch(pitchInOctaveFrom(key.tonic, TONIC_LOWEST), {
-    steps: degree.steps + octaves * 7,
-    semitones: degree.semitones + octaves * 12,
-  });
+  return transposeDegreeAtOctave(key, degree, octaves);
+}
+
+/**
+ * The spelled pitch of `degree` (including any alteration, such as `b3` or
+ * `#4`) in `key`, placed in the octave whose scale position is nearest to
+ * `referencePosition`.
+ */
+export function pitchOfDegreeNear(
+  key: Key,
+  degree: ScaleDegree,
+  referencePosition: number,
+): Pitch {
+  const position = nearestPosition(referencePosition, degree.number);
+  const octaves = (position - mod(position, 7)) / 7;
+  return transposeDegreeAtOctave(key, degree, octaves);
 }
 
 /**

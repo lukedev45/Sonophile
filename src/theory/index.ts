@@ -85,7 +85,12 @@ export {
   pitchClassesEnharmonic,
   pitchClassesEqual,
 } from "./pitch-class";
-export { degreeAtPosition, nearestPosition, pitchAtPosition } from "./position";
+export {
+  degreeAtPosition,
+  nearestPosition,
+  pitchAtPosition,
+  pitchOfDegreeNear,
+} from "./position";
 export { createRandom, MAX_SEED, type Random } from "./random";
 export { formatRomanNumeral, parseRomanNumeral } from "./roman-numeral";
 export { scaleOfKey } from "./scale";

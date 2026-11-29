@@ -61,6 +61,10 @@ const PERFECT_OFFSETS = invert(PERFECT_QUALITIES);
 const MAJOR_OFFSETS = invert(MAJOR_QUALITIES);
 const QUALITIES: readonly string[] = ["dd", "d", "m", "P", "M", "A", "AA"];
 
+// Keeps majorSemitones(number - 1) + offset within Number.MAX_SAFE_INTEGER so
+// parsed intervals never lose integer precision.
+const MAX_INTERVAL_NUMBER = Math.floor((Number.MAX_SAFE_INTEGER - 13) / 12) * 7;
+
 function invert(
   qualities: ReadonlyMap<number, IntervalQuality>,
 ): ReadonlyMap<string, number> {
@@ -72,16 +76,39 @@ function isPerfect(simpleSteps: number): boolean {
   return simpleSteps === 0 || simpleSteps === 3 || simpleSteps === 4;
 }
 
+// Semitones in the major or perfect simple interval of 0..6 letter steps.
+// These are the natural notes' distances above C, since C major uses only
+// natural notes.
+const MAJOR_STEP_SEMITONES: readonly number[] = [0, 2, 4, 5, 7, 9, 11];
+
 /**
- * Semitones in the major or perfect interval of `steps` letters. Up to an
- * octave these are the natural notes' distances above C, because C major uses
- * only natural notes; every further 7 steps adds an octave of 12.
+ * Semitones in the major or perfect interval of `steps` letters. Every
+ * further 7 steps adds an octave of 12.
  */
 function majorSemitones(steps: number): number {
   const simpleSteps = steps % 7;
-  return (
-    naturalSemitones(letterAt(simpleSteps)) + ((steps - simpleSteps) / 7) * 12
-  );
+  const base = MAJOR_STEP_SEMITONES[simpleSteps];
+  if (base === undefined) {
+    throw new RangeError(
+      `An interval's letter steps must be an integer, not ${steps}`,
+    );
+  }
+  return base + ((steps - simpleSteps) / 7) * 12;
+}
+
+function checkInterval(interval: Interval): void {
+  const descending =
+    interval.steps < 0 || (interval.steps === 0 && interval.semitones < 0);
+  const steps = descending ? 0 - interval.steps : interval.steps;
+  const semitones = descending ? 0 - interval.semitones : interval.semitones;
+  const offset = semitones - majorSemitones(steps);
+  const minOffset = isPerfect(steps % 7) ? -2 : -3;
+  if (!Number.isInteger(offset) || offset < minOffset || offset > 2) {
+    throw new RangeError(
+      `An interval of ${steps} letter steps and ${semitones} semitones is ` +
+        `beyond doubly ${offset > 0 ? "augmented" : "diminished"}`,
+    );
+  }
 }
 
 /**
@@ -116,7 +143,7 @@ export function describeInterval(interval: Interval): IntervalDescription {
  */
 export function makeInterval(steps: number, semitones: number): Interval {
   const interval = { steps, semitones };
-  describeInterval(interval);
+  checkInterval(interval);
   return interval;
 }
 
@@ -135,6 +162,7 @@ function shift(
   pitch: Pitch,
   interval: Interval,
 ): { letter: Pitch["letter"]; accidental: number; octave: number } {
+  checkInterval(interval);
   const position = staffPosition(pitch) + interval.steps;
   const letter = letterAt(position);
   const octave = (position - letterIndex(letter)) / 7;
@@ -238,7 +266,7 @@ export function parseInterval(text: string): Interval {
     );
   }
   const number = Number(digits);
-  if (!Number.isSafeInteger(number)) {
+  if (number > MAX_INTERVAL_NUMBER) {
     throw parseError("interval", text, "the number is too large");
   }
 

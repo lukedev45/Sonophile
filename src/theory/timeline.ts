@@ -30,8 +30,7 @@ export function joinTimelines(
   second: Timeline,
   gap: number,
 ): Timeline {
-  // Written as !(gap >= 0) so that NaN is rejected too.
-  if (!(gap >= 0)) {
+  if (!Number.isFinite(gap) || gap < 0) {
     throw new RangeError(
       `The gap between timelines must be 0 or more beats, not ${gap}`,
     );

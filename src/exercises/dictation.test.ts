@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { cadenceTimeline, formatPitch, type Timeline } from "@/theory";
+import {
+  cadenceTimeline,
+  formatPitch,
+  parseKey,
+  type Timeline,
+} from "@/theory";
 import {
   CADENCE_GAP_BEATS,
   DICTATION_BPM,
@@ -86,6 +91,37 @@ describe("dictationTimeline", () => {
         dictationTimeline("given", BELOW_THE_TONIC, ["5", "6", "7", "1", "2"]),
       ),
     ).toEqual(["0+1: D3", "1+1: E3", "2+1: F#3", "3+1: G3", "4+1: A3"]);
+  });
+
+  it("keeps alterations when playing a given answer", () => {
+    // Asked 6:E3(-2) 5:D3(-3) 1:G3(0) 7:F#3(-1) 6:E3(-2) in G major.
+    // Answering b7 near E3 plays F3 (not F#3), b3 near G3 plays Bb3, #4 near
+    // F#3(-1) plays C#3 (position -4, three steps down), and b6 plays Eb3.
+    expect(
+      describeTimeline(
+        dictationTimeline("given", BELOW_THE_TONIC, [
+          "b7",
+          "5",
+          "b3",
+          "#4",
+          "b6",
+        ]),
+      ),
+    ).toEqual(["0+1: F3", "1+1: D3", "2+1: Bb3", "3+1: C#3", "4+1: Eb3"]);
+
+    // In A minor (tonic A3), answering raised 7 plays G#3 rather than natural G3.
+    const minorQuestion = {
+      ...BELOW_THE_TONIC,
+      key: parseKey("A minor"),
+      items: BELOW_THE_TONIC.items.slice(0, 1).map((note) => ({
+        ...note,
+        position: 0,
+      })),
+      answers: ["1"],
+    };
+    expect(
+      describeTimeline(dictationTimeline("given", minorQuestion, ["7"])),
+    ).toEqual(["0+1: G#3"]);
   });
 
   it("needs one given answer per note to play them", () => {
