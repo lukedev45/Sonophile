@@ -96,23 +96,35 @@ test("a guest finishes a level 1 session, and the attempts are kept", async ({
     GUEST_PROGRESS_KEY,
   );
   const progress = guestProgressSchema.parse(JSON.parse(stored ?? "null"));
+  const sessionIds = new Set(
+    progress.attempts.map((attempt) => attempt.sessionId),
+  );
+  expect(sessionIds.size).toBe(1);
+  expect(progress.attempts[0]?.sessionId).not.toBeNull();
   expect(
     progress.attempts.map((attempt) => ({
+      exercise: attempt.exercise,
       levelId: attempt.levelId,
       seed: attempt.seed,
       generatorVersion: attempt.generatorVersion,
       key: attempt.key,
+      instrument: attempt.instrument,
       fullyCorrect: attempt.fullyCorrect,
-      asked: attempt.items.map((item) => item.asked.degree),
+      asked:
+        attempt.exercise === "melody"
+          ? attempt.items.map((item) => item.asked.degree)
+          : attempt.items.map((item) => item.asked.numeral),
       given: attempt.items.map((item) => item.given),
-      replays: attempt.cadenceReplays + attempt.phraseReplays,
+      replays: attempt.cadenceReplays + attempt.questionReplays,
     })),
   ).toEqual(
     QUESTIONS.map((question, index) => ({
+      exercise: "melody",
       levelId: LEVEL.id,
       seed: question.seed,
       generatorVersion: question.generatorVersion,
       key: formatKey(question.key),
+      instrument: "piano",
       fullyCorrect: !WRONG.has(index),
       asked: question.answers,
       given: GIVEN[index],
