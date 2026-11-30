@@ -18,7 +18,8 @@ The exercise engine and exercise types. Questions are sequences produced by seed
 - `engine.ts`: a session as a state machine. `reduceSession(session, event)` returns the next session and the effects the UI must carry out (`load`, `play`, `stop`, `record`); the engine never touches audio, storage or the clock. See [decision 0020](../../docs/decisions/0020-exercise-engine-state-machine.md).
 - `marking.ts`: marks each answer against the one expected, as plain text, so the engine works for any answer vocabulary. A dictation answer is a degree with no octave, which is why octave is ignored.
 - `summary.ts`: questions fully right, items right as a rounded percentage, and the confused pairs with their counts.
-- `dictation.ts`: what the engine leaves to the dictation exercise: its answer vocabulary (the mode's degrees), its tempo and cadence gap, and the notes behind each sound, including "Play my answer" in the octave nearest each asked note.
+- `dictation.ts`: what the engine leaves to melodic dictation: its answer vocabulary (the mode's degrees), its tempo and cadence gap, and the notes behind each sound, including "Play my answer" in the octave nearest each asked note.
+- `harmony.ts`: what the engine leaves to chords and progressions: its answer vocabulary (the level's numerals in scale order), its tempo (90 bpm, two beats per chord) and cadence gap, and the voiced chords behind each sound, including "Play my answer" voiced the same way as the question.
 
 ## How a session runs
 
@@ -39,4 +40,4 @@ Any other event is ignored: the same session comes back with no effects.
 
 ## Versioning
 
-Each attempt stores `QUESTION_GENERATOR_VERSION`. It covers everything that decides a question: the key pool and its order, every level's melody settings, the order of draws, and the melody generator. `question-goldens.test.ts` locks version 1's exact output, so any of those changes fails it until the version is bumped and the goldens regenerated in the same pull request. Renaming a level changes nothing.
+Each attempt stores `QUESTION_GENERATOR_VERSION`. It covers everything that decides a question: the key pools and their order, every level's generator settings, the order of draws, and the melody and progression generators. `question-goldens.test.ts` locks version 1's exact output, so any of those changes fails it until the version is bumped and the goldens regenerated in the same pull request. Renaming a level changes nothing.
