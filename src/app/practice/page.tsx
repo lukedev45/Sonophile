@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SESSION_LENGTH, SKILLS } from "@/exercises";
-import { noteCount } from "./level-list";
+import { SESSION_LENGTH } from "@/exercises";
+import { noteCount, PLAYABLE_SKILLS } from "./level-list";
 
 export const metadata: Metadata = { title: "Practice" };
 
@@ -15,7 +15,7 @@ export default function PracticePage() {
         Pick a level. A session is {SESSION_LENGTH} questions.
       </p>
       <div className="mt-8 grid gap-8">
-        {SKILLS.map((skill) => (
+        {PLAYABLE_SKILLS.map((skill) => (
           <section key={skill.id} aria-labelledby={skill.id}>
             <h2 id={skill.id} className="text-xl font-semibold">
               {skill.name}
