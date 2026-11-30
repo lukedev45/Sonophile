@@ -1,24 +1,33 @@
 import {
+  type Chord,
   createRandom,
   type DegreeNumber,
+  formatRomanNumeral,
   formatScaleDegree,
   generateMelody,
+  generateProgression,
   type Key,
   type MelodyNote,
   type MelodyRecipe,
   melodySettings,
+  progressionSettings,
   type Random,
 } from "@/theory";
 import { KEY_POOLS } from "./key-pool";
-import { type Level, levelById, type MelodyLevel } from "./levels";
+import {
+  type HarmonyLevel,
+  type Level,
+  levelById,
+  type MelodyLevel,
+} from "./levels";
 
 /**
  * Bump this whenever a level id and seed could give a different question: a
- * change to the key pool or its order, to any level's melody settings, to the
- * order of random draws below, or to the melody generator (its own version is
- * MELODY_GENERATOR_VERSION). Every stored attempt records this number, so a
- * server can regenerate the question it was asked. Golden tests lock version
- * 1's exact output.
+ * change to a key pool or its order, to any level's generator settings, to the
+ * order of random draws below, or to the melody or progression generators
+ * (MELODY_GENERATOR_VERSION and PROGRESSION_GENERATOR_VERSION). Every stored
+ * attempt records this number, so a server can regenerate the question it was
+ * asked. Golden tests lock version 1's exact output.
  */
 export const QUESTION_GENERATOR_VERSION = 1;
 
@@ -36,8 +45,16 @@ export type Question<Item, Answer extends string> = Readonly<{
   answers: readonly Answer[];
 }>;
 
-/** A dictation question: notes, each answered by its degree ("1" to "7"). */
-export type MelodyQuestion = Question<MelodyNote, string>;
+/** A dictation question: notes, each answered by its degree ("1" to "7", "b3"...). */
+export type MelodyQuestion = Question<MelodyNote, string> &
+  Readonly<{ exercise: "melody" }>;
+
+/** A harmony question: chords, each answered by its roman numeral ("I", "IV"...). */
+export type HarmonyQuestion = Question<Chord, string> &
+  Readonly<{ exercise: "harmony" }>;
+
+/** Any question produced by makeQuestion. */
+export type ExerciseQuestion = MelodyQuestion | HarmonyQuestion;
 
 // Whether some scale position from `low` to `high` has this degree number.
 function inRange(degree: DegreeNumber, range: MelodyRecipe["range"]): boolean {
@@ -82,12 +99,37 @@ function melodyQuestionForLevel(
   const melody = generateMelody(melodySettings(key, recipe), melodySeed);
 
   return {
+    exercise: "melody",
     levelId: level.id,
     seed,
     generatorVersion: QUESTION_GENERATOR_VERSION,
     key,
     items: melody.notes,
     answers: melody.notes.map((note) => formatScaleDegree(note.degree)),
+  };
+}
+
+function harmonyQuestionForLevel(
+  level: HarmonyLevel,
+  seed: number,
+): HarmonyQuestion {
+  const random = createRandom(seed);
+  const key = random.pick(KEY_POOLS[level.keyPool]);
+  // 31 random bits: always a valid seed, from 0 to MAX_SEED.
+  const progressionSeed = random.next() >>> 1;
+  const progression = generateProgression(
+    progressionSettings(key, level.progression),
+    progressionSeed,
+  );
+
+  return {
+    exercise: "harmony",
+    levelId: level.id,
+    seed,
+    generatorVersion: QUESTION_GENERATOR_VERSION,
+    key,
+    items: progression.chords,
+    answers: progression.chords.map(formatRomanNumeral),
   };
 }
 
@@ -110,10 +152,21 @@ function melodyQuestionForLevel(
  * Throws a settings error before generating anything if the level's settings
  * cannot be satisfied in the key, and a RangeError for an invalid seed.
  */
-export function questionForLevel(level: Level, seed: number): MelodyQuestion {
+export function questionForLevel(
+  level: MelodyLevel,
+  seed: number,
+): MelodyQuestion;
+export function questionForLevel(
+  level: HarmonyLevel,
+  seed: number,
+): HarmonyQuestion;
+export function questionForLevel(level: Level, seed: number): ExerciseQuestion;
+export function questionForLevel(level: Level, seed: number): ExerciseQuestion {
   switch (level.exercise) {
     case "melody":
       return melodyQuestionForLevel(level, seed);
+    case "harmony":
+      return harmonyQuestionForLevel(level, seed);
   }
 }
 
@@ -122,6 +175,6 @@ export function questionForLevel(level: Level, seed: number): MelodyQuestion {
  * the same question, in every browser and in Node, so a server can regenerate
  * it to check an answer. Throws an UnknownLevelError for an unknown level id.
  */
-export function makeQuestion(levelId: string, seed: number): MelodyQuestion {
+export function makeQuestion(levelId: string, seed: number): ExerciseQuestion {
   return questionForLevel(levelById(levelId), seed);
 }
