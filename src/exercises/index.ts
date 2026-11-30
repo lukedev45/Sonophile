@@ -26,10 +26,14 @@ export {
   harmonyTimeline,
 } from "./harmony";
 export {
+  DORIAN_KEY_POOL,
   KEY_POOLS,
   type KeyPoolId,
+  LYDIAN_KEY_POOL,
   MAJOR_KEY_POOL,
   MINOR_KEY_POOL,
+  MIXOLYDIAN_KEY_POOL,
+  PHRYGIAN_KEY_POOL,
 } from "./key-pool";
 export {
   type ExerciseKind,
