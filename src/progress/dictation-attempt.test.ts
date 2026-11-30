@@ -96,7 +96,9 @@ describe("dictationAttempt", () => {
     for (const level of LEVELS) {
       for (let seed = 0; seed < 50; seed += 1) {
         const question = makeQuestion(level.id, seed * 7919);
-        const given = question.answers.map(() => "1");
+        const given = question.answers.map((answer, index) =>
+          index === 0 ? answer : "1",
+        );
         const attempt = dictationAttempt(result(question, given), {
           id: exampleAttempt().id,
           answeredAt: ANSWERED_AT,
@@ -107,5 +109,28 @@ describe("dictationAttempt", () => {
         );
       }
     }
+  });
+
+  it("stores minor-key attempts with b3, b6 and b7 in the version 1 schema", () => {
+    const minorQuestion: MelodyQuestion = {
+      levelId: "melody-minor-5",
+      seed: 42,
+      generatorVersion: 1,
+      key: parseKey("Eb minor"),
+      items: [note("Gb4", "b3", 2), note("Cb5", "b6", 5), note("Db5", "b7", 6)],
+      answers: ["b3", "b6", "b7"],
+    };
+    const attempt = dictationAttempt(
+      result(minorQuestion, ["b3", "b7", "b6"]),
+      { id: exampleAttempt().id, answeredAt: ANSWERED_AT },
+    );
+    expect(attemptSchema.safeParse(attempt).success).toBe(true);
+    expect(attempt.key).toBe("Eb minor");
+    expect(attempt.items.map((item) => item.asked.degree)).toEqual([
+      "b3",
+      "b6",
+      "b7",
+    ]);
+    expect(attempt.items.map((item) => item.given)).toEqual(["b3", "b7", "b6"]);
   });
 });
