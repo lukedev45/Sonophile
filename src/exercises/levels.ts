@@ -1,14 +1,14 @@
-import type { MelodyRecipe, ModeName } from "@/theory";
+import type { MelodyRecipe, ModeName, ProgressionRecipe } from "@/theory";
 import type { KeyPoolId } from "./key-pool";
 
 /** Questions in one session at one level. */
 export const SESSION_LENGTH = 10;
 
-/** The kinds of exercise a level can run. Widens when harmony arrives. */
-export type ExerciseKind = "melody";
+/** The kinds of exercise a level can run. */
+export type ExerciseKind = "melody" | "harmony";
 
 /** Stable identifiers for each skill, shaped like the future `skills` table. */
-export type SkillId = "melody-major" | "melody-minor";
+export type SkillId = "melody-major" | "melody-minor" | "harmony-major";
 
 type LevelBase = Readonly<{
   id: string;
@@ -32,6 +32,17 @@ export type MelodyLevel = LevelBase &
   }>;
 
 /**
+ * A chords-and-progressions level: a progression recipe by roman numeral,
+ * applied in each question's key. Single chords are progressions of length 1.
+ */
+export type HarmonyLevel = LevelBase &
+  Readonly<{
+    exercise: "harmony";
+    /** Progression settings by roman numeral, applied in each question's key. */
+    progression: ProgressionRecipe;
+  }>;
+
+/**
  * A level of a skill ladder, shaped like a row of the future `lessons` table.
  * The id is stored with every attempt, so it never changes once released; the
  * name is for display only and can be reworded freely.
@@ -39,7 +50,7 @@ export type MelodyLevel = LevelBase &
  * Changing a level's generator settings or key pool changes the questions its
  * seeds give, so it needs a new QUESTION_GENERATOR_VERSION (see question.ts).
  */
-export type Level = MelodyLevel;
+export type Level = MelodyLevel | HarmonyLevel;
 
 /**
  * A skill and its levels in order, shaped like the future `skills` table.
@@ -189,6 +200,115 @@ const MELODY_MINOR_LEVELS: readonly MelodyLevel[] = MELODY_LADDER.map(
   }),
 );
 
+/**
+ * The major-key chords-and-progressions ladder, easiest first. Single chords
+ * widen from I, IV, V up to all six non-diminished triads, then three- and
+ * four-chord progressions start on I with no immediate repeats and no end rule.
+ */
+const HARMONY_MAJOR_LEVELS: readonly HarmonyLevel[] = [
+  {
+    id: "harmony-major-1",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "Primary chords: I, IV, V",
+    sessionLength: SESSION_LENGTH,
+    progression: { length: 1, chords: ["I", "IV", "V"] },
+  },
+  {
+    id: "harmony-major-2",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "Adding vi",
+    sessionLength: SESSION_LENGTH,
+    progression: { length: 1, chords: ["I", "IV", "V", "vi"] },
+  },
+  {
+    id: "harmony-major-3",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "Adding ii",
+    sessionLength: SESSION_LENGTH,
+    progression: { length: 1, chords: ["I", "ii", "IV", "V", "vi"] },
+  },
+  {
+    id: "harmony-major-4",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "All six chords",
+    sessionLength: SESSION_LENGTH,
+    progression: { length: 1, chords: ["I", "ii", "iii", "IV", "V", "vi"] },
+  },
+  {
+    id: "harmony-major-5",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "Three-chord progressions",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 3,
+      chords: ["I", "IV", "V"],
+      startChords: ["I"],
+    },
+  },
+  {
+    id: "harmony-major-6",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "Four chords: I, IV, V",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 4,
+      chords: ["I", "IV", "V"],
+      startChords: ["I"],
+    },
+  },
+  {
+    id: "harmony-major-7",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "Four chords with vi",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 4,
+      chords: ["I", "IV", "V", "vi"],
+      startChords: ["I"],
+    },
+  },
+  {
+    id: "harmony-major-8",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "Four chords with ii",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 4,
+      chords: ["I", "ii", "IV", "V", "vi"],
+      startChords: ["I"],
+    },
+  },
+  {
+    id: "harmony-major-9",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "Four chords, all six",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 4,
+      chords: ["I", "ii", "iii", "IV", "V", "vi"],
+      startChords: ["I"],
+    },
+  },
+];
+
 /** Every skill and its levels, in the order `/practice` shows them. */
 export const SKILLS: readonly Skill[] = [
   {
@@ -202,6 +322,12 @@ export const SKILLS: readonly Skill[] = [
     name: "Melody: minor",
     shortName: "Minor melody",
     levels: MELODY_MINOR_LEVELS,
+  },
+  {
+    id: "harmony-major",
+    name: "Chords and progressions",
+    shortName: "Chords",
+    levels: HARMONY_MAJOR_LEVELS,
   },
 ];
 
