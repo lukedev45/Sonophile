@@ -1,9 +1,9 @@
-import type { Level } from "@/exercises";
+import type { MelodyLevel } from "@/exercises";
 import { describeDegrees } from "./level-list";
 import { primaryButton } from "./styles";
 
 type Props = Readonly<{
-  level: Level;
+  level: MelodyLevel;
   instrumentName: string;
   loading: boolean;
   loadFailed: boolean;
