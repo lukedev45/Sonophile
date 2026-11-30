@@ -37,3 +37,4 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0022](0022-playwright-smoke-test-with-a-test-build.md) | Smoke-test a guest session with Playwright against a test build                   | 2     | Accepted           |
 | [0023](0023-seeded-progression-generator.md)            | Generate progressions with a feasibility table and even draws, locked by goldens  | 3     | Proposed           |
 | [0024](0024-guest-storage-version-2.md)                 | Bump guest storage to version 2 with a discriminated attempt union and migration  | 3     | Proposed           |
+| [0025](0025-modal-vamps-and-key-pools.md)               | Establish four diatonic modes with three-chord vamps and minimal-accidental pools | 3     | Proposed           |

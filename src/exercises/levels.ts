@@ -8,7 +8,14 @@ export const SESSION_LENGTH = 10;
 export type ExerciseKind = "melody" | "harmony";
 
 /** Stable identifiers for each skill, shaped like the future `skills` table. */
-export type SkillId = "melody-major" | "melody-minor" | "harmony-major";
+export type SkillId =
+  | "melody-major"
+  | "melody-minor"
+  | "harmony-major"
+  | "melody-dorian"
+  | "melody-mixolydian"
+  | "melody-lydian"
+  | "melody-phrygian";
 
 type LevelBase = Readonly<{
   id: string;
@@ -309,6 +316,63 @@ const HARMONY_MAJOR_LEVELS: readonly HarmonyLevel[] = [
   },
 ];
 
+type ModalMode = "dorian" | "mixolydian" | "lydian" | "phrygian";
+
+type ModalLadderStep = Readonly<{
+  name: string;
+  melody: MelodyRecipe;
+}>;
+
+/**
+ * The 3-step modal dictation ladder shared by dorian, mixolydian, lydian and
+ * phrygian: single notes across all seven degrees, four-note stepwise phrases
+ * ending on the tonic, and five-note phrases with skips up to a third.
+ */
+const MODAL_LADDER: readonly ModalLadderStep[] = [
+  {
+    name: "All seven",
+    melody: {
+      length: 1,
+      degrees: ALL,
+      range: TONIC_TO_OCTAVE,
+      maxMove: NO_MOVES,
+    },
+  },
+  {
+    name: "Four notes home",
+    melody: {
+      length: 4,
+      degrees: ALL,
+      range: TONIC_TO_OCTAVE,
+      maxMove: 1,
+      endDegrees: [1],
+    },
+  },
+  {
+    name: "Five notes, small skips",
+    melody: {
+      length: 5,
+      degrees: ALL,
+      range: TONIC_TO_OCTAVE,
+      maxMove: 2,
+    },
+  },
+];
+
+function modalLevels(mode: ModalMode): readonly MelodyLevel[] {
+  const skillId: SkillId = `melody-${mode}`;
+  return MODAL_LADDER.map((step, index) => ({
+    id: `${skillId}-${index + 1}`,
+    skillId,
+    exercise: "melody",
+    mode,
+    keyPool: mode,
+    name: step.name,
+    sessionLength: SESSION_LENGTH,
+    melody: step.melody,
+  }));
+}
+
 /** Every skill and its levels, in the order `/practice` shows them. */
 export const SKILLS: readonly Skill[] = [
   {
@@ -328,6 +392,30 @@ export const SKILLS: readonly Skill[] = [
     name: "Chords and progressions",
     shortName: "Chords",
     levels: HARMONY_MAJOR_LEVELS,
+  },
+  {
+    id: "melody-dorian",
+    name: "Melody: dorian",
+    shortName: "Dorian melody",
+    levels: modalLevels("dorian"),
+  },
+  {
+    id: "melody-mixolydian",
+    name: "Melody: mixolydian",
+    shortName: "Mixolydian melody",
+    levels: modalLevels("mixolydian"),
+  },
+  {
+    id: "melody-lydian",
+    name: "Melody: lydian",
+    shortName: "Lydian melody",
+    levels: modalLevels("lydian"),
+  },
+  {
+    id: "melody-phrygian",
+    name: "Melody: phrygian",
+    shortName: "Phrygian melody",
+    levels: modalLevels("phrygian"),
   },
 ];
 

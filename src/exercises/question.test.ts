@@ -274,7 +274,7 @@ describe("makeQuestion: how keys and notes are drawn", () => {
   });
 
   it(
-    "gives each allowed degree evenly in one-note levels (major and minor), tonic included",
+    "gives each allowed degree evenly in one-note levels (major, minor and modes), tonic included",
     HEAVY,
     () => {
       // Range 0 to 7 holds the tonic twice. Picking by position would make 1
@@ -288,6 +288,22 @@ describe("makeQuestion: how keys and notes are drawn", () => {
         {
           id: "melody-minor-3",
           expected: ["1", "2", "b3", "4", "5", "b6", "b7"],
+        },
+        {
+          id: "melody-dorian-1",
+          expected: ["1", "2", "b3", "4", "5", "6", "b7"],
+        },
+        {
+          id: "melody-mixolydian-1",
+          expected: ["1", "2", "3", "4", "5", "6", "b7"],
+        },
+        {
+          id: "melody-lydian-1",
+          expected: ["1", "2", "3", "#4", "5", "6", "7"],
+        },
+        {
+          id: "melody-phrygian-1",
+          expected: ["1", "b2", "b3", "4", "5", "b6", "b7"],
         },
       ] as const;
       for (const { id, expected } of cases) {

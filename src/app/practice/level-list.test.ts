@@ -37,6 +37,16 @@ describe("levelEntry", () => {
       number: 8,
       nextId: "harmony-major-9",
     });
+    expect(levelEntry("melody-dorian-1")).toMatchObject({
+      number: 1,
+      nextId: "melody-dorian-2",
+      skill: { id: "melody-dorian", name: "Melody: dorian" },
+    });
+    expect(levelEntry("melody-phrygian-2")).toMatchObject({
+      number: 2,
+      nextId: "melody-phrygian-3",
+      skill: { id: "melody-phrygian", name: "Melody: phrygian" },
+    });
   });
 
   it("gives the last level of each skill no next level", () => {
@@ -80,7 +90,16 @@ describe("itemCount", () => {
       "4 chords",
       "4 chords",
     ];
-    expect(LEVELS.map(itemCount)).toEqual([...melody, ...melody, ...harmony]);
+    const modal = ["1 note", "4 notes", "5 notes"];
+    expect(LEVELS.map(itemCount)).toEqual([
+      ...melody,
+      ...melody,
+      ...harmony,
+      ...modal,
+      ...modal,
+      ...modal,
+      ...modal,
+    ]);
   });
 });
 
@@ -98,6 +117,12 @@ describe("levelTitle", () => {
     );
     const harmony3 = levelEntry("harmony-major-3");
     expect(harmony3 && levelTitle(harmony3)).toBe("Chords 3: Adding ii");
+    const dorian2 = levelEntry("melody-dorian-2");
+    expect(dorian2 && levelTitle(dorian2)).toBe(
+      "Dorian melody 2: Four notes home",
+    );
+    const lydian1 = levelEntry("melody-lydian-1");
+    expect(lydian1 && levelTitle(lydian1)).toBe("Lydian melody 1: All seven");
   });
 });
 
@@ -142,6 +167,14 @@ describe("describeDegrees", () => {
       "1, 2, ♭3, 4, 5, ♭6 or ♭7",
       "1, 2, ♭3, 4, 5, ♭6 or ♭7",
     ]);
+  });
+
+  it("formats modal degree lists with altered degrees", () => {
+    const all = [1, 2, 3, 4, 5, 6, 7] as const;
+    expect(describeDegrees(all, "dorian")).toBe("1, 2, ♭3, 4, 5, 6 or ♭7");
+    expect(describeDegrees(all, "mixolydian")).toBe("1, 2, 3, 4, 5, 6 or ♭7");
+    expect(describeDegrees(all, "lydian")).toBe("1, 2, 3, #4, 5, 6 or 7");
+    expect(describeDegrees(all, "phrygian")).toBe("1, ♭2, ♭3, 4, 5, ♭6 or ♭7");
   });
 
   it("handles single, pair, unsorted and duplicate degree lists", () => {

@@ -116,6 +116,57 @@ const QUESTION_GOLDENS = [
   { levelId: "harmony-major-8", seed: 1, expected: "A major: I ii V vi" },
   { levelId: "harmony-major-9", seed: 0, expected: "G major: I ii vi ii" },
   { levelId: "harmony-major-9", seed: 1, expected: "A major: I ii IV V" },
+  { levelId: "melody-dorian-1", seed: 0, expected: "A dorian: 4:D4" },
+  { levelId: "melody-dorian-1", seed: 1, expected: "B dorian: 5:F#4" },
+  { levelId: "melody-dorian-1", seed: MAX_SEED, expected: "Bb dorian: 6:G4" },
+  {
+    levelId: "melody-dorian-2",
+    seed: 1,
+    expected: "B dorian: 5:F#4 6:G#4 b7:A4 1:B4",
+  },
+  {
+    levelId: "melody-dorian-3",
+    seed: 1,
+    expected: "B dorian: 5:F#4 b3:D4 4:E4 5:F#4 4:E4",
+  },
+  { levelId: "melody-mixolydian-1", seed: 1, expected: "E mixolydian: 5:B4" },
+  {
+    levelId: "melody-mixolydian-2",
+    seed: 1,
+    expected: "E mixolydian: 5:B4 6:C#5 b7:D5 1:E5",
+  },
+  {
+    levelId: "melody-mixolydian-3",
+    seed: 1,
+    expected: "E mixolydian: 5:B4 3:G#4 4:A4 5:B4 4:A4",
+  },
+  { levelId: "melody-lydian-1", seed: 1, expected: "D lydian: 5:A4" },
+  {
+    levelId: "melody-lydian-2",
+    seed: 1,
+    expected: "D lydian: 5:A4 6:B4 7:C#5 1:D5",
+  },
+  {
+    levelId: "melody-lydian-3",
+    seed: 1,
+    expected: "D lydian: 5:A4 3:F#4 #4:G#4 5:A4 #4:G#4",
+  },
+  { levelId: "melody-phrygian-1", seed: 1, expected: "C# phrygian: 5:G#4" },
+  {
+    levelId: "melody-phrygian-2",
+    seed: 1,
+    expected: "C# phrygian: 5:G#4 b6:A4 b7:B4 1:C#5",
+  },
+  {
+    levelId: "melody-phrygian-3",
+    seed: 0,
+    expected: "B phrygian: b2:C4 1:B3 b3:D4 b2:C4 1:B3",
+  },
+  {
+    levelId: "melody-phrygian-3",
+    seed: 1,
+    expected: "C# phrygian: 5:G#4 b3:E4 4:F#4 5:G#4 4:F#4",
+  },
 ] as const;
 
 describe("the golden questions of question generator version 1", () => {

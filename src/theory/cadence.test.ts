@@ -22,17 +22,31 @@ describe("defaultCadence", () => {
     ]);
   });
 
-  const others = MODE_NAMES.filter(
-    (mode) => mode !== "major" && mode !== "minor",
-  );
+  it.each([
+    ["dorian", ["i", "IV", "i"]],
+    ["mixolydian", ["I", "bVII", "I"]],
+    ["lydian", ["I", "II", "I"]],
+    ["phrygian", ["i", "bII", "i"]],
+  ] as const)("gives the %s vamp (%s)", (mode, expected) => {
+    expect(defaultCadence(mode).map(formatRomanNumeral)).toEqual(expected);
+  });
 
-  it.each(others)("throws for %s", (mode) => {
+  const unsupported = ["locrian", "harmonic minor", "melodic minor"] as const;
+
+  it.each(unsupported)("throws for %s", (mode) => {
     expect(() => defaultCadence(mode)).toThrow(
-      `No default cadence for ${mode}: only major and minor have one so far (modal cadences are a Phase 3 decision)`,
+      `No default cadence for ${mode}: only major, minor, dorian, mixolydian, lydian and phrygian have one`,
     );
   });
 
-  it("is reported by hasDefaultCadence for major and minor only", () => {
-    expect(MODE_NAMES.filter(hasDefaultCadence)).toEqual(["major", "minor"]);
+  it("is reported by hasDefaultCadence for major, minor and the four modal modes", () => {
+    expect(MODE_NAMES.filter(hasDefaultCadence)).toEqual([
+      "major",
+      "dorian",
+      "phrygian",
+      "lydian",
+      "mixolydian",
+      "minor",
+    ]);
   });
 });
