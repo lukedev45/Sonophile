@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_INSTRUMENT } from "@/audio";
 import {
   LEVELS,
   makeQuestion,
@@ -13,7 +14,7 @@ import {
   parseScaleDegree,
 } from "@/theory";
 import { dictationAttempt } from "./dictation-attempt";
-import { exampleAttempt } from "./example-attempt.testutil";
+import { exampleAttempt, SESSION_IDS } from "./example-attempt.testutil";
 import { attemptSchema } from "./schema";
 
 function note(pitch: string, degree: string, position: number): MelodyNote {
@@ -53,23 +54,33 @@ const QUESTION: MelodyQuestion = {
 
 const ANSWERED_AT = new Date(Date.UTC(2026, 10, 25, 9, 30));
 
+const METADATA = {
+  id: exampleAttempt().id,
+  sessionId: SESSION_IDS[0],
+  instrument: DEFAULT_INSTRUMENT,
+  answeredAt: ANSWERED_AT,
+};
+
 describe("dictationAttempt", () => {
-  it("turns a hand-worked result into the attempt to store", () => {
-    const attempt = dictationAttempt(result(QUESTION, ["3", "3", "1"]), {
-      id: exampleAttempt().id,
-      answeredAt: ANSWERED_AT,
-    });
+  it("turns a hand-worked result into the version 2 attempt to store", () => {
+    const attempt = dictationAttempt(
+      result(QUESTION, ["3", "3", "1"]),
+      METADATA,
+    );
     expect(attempt).toEqual(exampleAttempt());
     // Field order too, since it is the order in storage.
     expect(JSON.stringify(attempt)).toBe(JSON.stringify(exampleAttempt()));
   });
 
-  it("stores the phrase replays the engine counts as question replays", () => {
+  it("records questionReplays, sessionId and instrument", () => {
     const attempt = dictationAttempt(
       { ...result(QUESTION, ["3", "2", "1"]), questionReplays: 7 },
-      { id: exampleAttempt().id, answeredAt: ANSWERED_AT },
+      { ...METADATA, sessionId: SESSION_IDS[1] },
     );
-    expect(attempt.phraseReplays).toBe(7);
+    expect(attempt.exercise).toBe("melody");
+    expect(attempt.sessionId).toBe(SESSION_IDS[1]);
+    expect(attempt.instrument).toBe(DEFAULT_INSTRUMENT);
+    expect(attempt.questionReplays).toBe(7);
     expect(attempt.fullyCorrect).toBe(true);
   });
 
@@ -82,10 +93,7 @@ describe("dictationAttempt", () => {
       items: [note("Ab4", "1", 7), note("Eb3", "5", -3)],
       answers: ["1", "5"],
     };
-    const attempt = dictationAttempt(result(octaves, ["1", "5"]), {
-      id: exampleAttempt().id,
-      answeredAt: ANSWERED_AT,
-    });
+    const attempt = dictationAttempt(result(octaves, ["1", "5"]), METADATA);
     expect(attempt.key).toBe("Ab major");
     expect(attempt.items.map((item) => item.asked)).toEqual([
       { degree: "1", scalePosition: 7 },
@@ -102,10 +110,7 @@ describe("dictationAttempt", () => {
         const given = question.answers.map((answer, index) =>
           index === 0 ? answer : "1",
         );
-        const attempt = dictationAttempt(result(question, given), {
-          id: exampleAttempt().id,
-          answeredAt: ANSWERED_AT,
-        });
+        const attempt = dictationAttempt(result(question, given), METADATA);
         expect(attemptSchema.safeParse(attempt).success).toBe(true);
         expect(attempt.items.map((item) => item.asked.scalePosition)).toEqual(
           question.items.map((item) => item.position),
@@ -114,7 +119,7 @@ describe("dictationAttempt", () => {
     }
   });
 
-  it("stores minor-key attempts with b3, b6 and b7 in the version 1 schema", () => {
+  it("stores minor-key attempts with b3, b6 and b7 in the version 2 schema", () => {
     const minorQuestion: MelodyQuestion = {
       exercise: "melody",
       levelId: "melody-minor-5",
@@ -126,7 +131,7 @@ describe("dictationAttempt", () => {
     };
     const attempt = dictationAttempt(
       result(minorQuestion, ["b3", "b7", "b6"]),
-      { id: exampleAttempt().id, answeredAt: ANSWERED_AT },
+      METADATA,
     );
     expect(attemptSchema.safeParse(attempt).success).toBe(true);
     expect(attempt.key).toBe("Eb minor");
