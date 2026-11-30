@@ -1,6 +1,6 @@
 # 0022. Smoke-test a guest session with Playwright against a test build
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-26
 - **Decided by:** Luke, approving the agent's Phase 2 plan
 - **Phase / brief:** Phase 2, PR 7 (Playwright smoke test in CI)

@@ -34,4 +34,4 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0019](0019-exercises-are-pure-like-theory.md)          | Hold `src/exercises/` to `src/theory/`'s rules, with no DOM or Node types         | 2     | Accepted           |
 | [0020](0020-exercise-engine-state-machine.md)           | Run a session as a pure state machine that returns effects for the UI             | 2     | Accepted           |
 | [0021](0021-guest-progress-in-one-versioned-key.md)     | Store guest progress under one versioned key, read only through Zod               | 2     | Accepted           |
-| [0022](0022-playwright-smoke-test-with-a-test-build.md) | Smoke-test a guest session with Playwright against a test build                   | 2     | Proposed           |
+| [0022](0022-playwright-smoke-test-with-a-test-build.md) | Smoke-test a guest session with Playwright against a test build                   | 2     | Accepted           |
