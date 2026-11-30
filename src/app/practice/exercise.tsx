@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { instrumentLabel } from "@/audio";
-import { newAttemptId, openGuestStore } from "@/progress";
+import { newAttemptId, newSessionId, openGuestStore } from "@/progress";
 import { elementAt } from "@/theory";
 import { stopWhenPageIsLeft } from "../stop-on-leave";
 import { sessionSeed } from "../test-mode";
@@ -35,6 +35,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
       now: () => performance.now(),
       today: () => new Date(),
       newAttemptId: () => newAttemptId(),
+      newSessionId: () => newSessionId(),
       isVisible: () => document.visibilityState === "visible",
     }),
   );
