@@ -12,7 +12,7 @@ The exercise engine and exercise types. Questions are sequences produced by seed
 ## How it is built
 
 - `levels.ts`: skills (`SKILLS`) and their level ladders (`LEVELS`) as data, shaped like the future `skills` and `lessons` tables. Each level carries its `exercise`, its `skillId`, and the id of its key pool. A level's id is stored with every attempt and never changes; its name is display only.
-- `key-pool.ts`: named key pools (`KEY_POOLS`: `MAJOR_KEY_POOL` and `MINOR_KEY_POOL`). The order matters: keys are drawn by index.
+- `key-pool.ts`: named key pools (`KEY_POOLS`: major, minor, dorian, mixolydian, lydian and phrygian — 12 keys each). The order matters: keys are drawn by index.
 - `question.ts`: `makeQuestion(levelId, seed)` dispatches on the level's exercise and gives a key, the items and the expected answers. From the seed's stream it draws the key from the level's named pool, then a separate seed for the exercise generator (sharing the first draw would tie the first item to the key), then, for one-note melody levels only, the degree, so that the tonic is not twice as likely as the others. See [decision 0018](../../docs/decisions/0018-questions-from-a-level-and-one-seed.md).
 - `session-seeds.ts`: a session's question seeds, worked out from one session seed, so a test can fix one number.
 - `engine.ts`: a session as a state machine. `reduceSession(session, event)` returns the next session and the effects the UI must carry out (`load`, `play`, `stop`, `record`); the engine never touches audio, storage or the clock. See [decision 0020](../../docs/decisions/0020-exercise-engine-state-machine.md).
