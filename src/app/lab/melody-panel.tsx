@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SKILLS } from "@/exercises";
+import { type MelodyLevel, SKILLS } from "@/exercises";
 import { randomSeed } from "@/lib/random-seed";
 import {
   cadenceTimeline,
@@ -33,8 +33,9 @@ import {
   toggleDegree,
 } from "./melody-form";
 
-const MELODY_LADDER_LEVELS =
-  SKILLS.find((skill) => skill.id === "melody-major")?.levels ?? [];
+const MELODY_LADDER_LEVELS: readonly MelodyLevel[] = (
+  SKILLS.find((skill) => skill.id === "melody-major")?.levels ?? []
+).filter((level): level is MelodyLevel => level.exercise === "melody");
 
 const PRESET_NAMES: readonly MelodyPresetName[] = ["A", "B", "C"];
 
