@@ -10,8 +10,10 @@ import {
   chordTimeline,
   melodyTimeline,
   notesTimeline,
+  progressionTimeline,
   scaleTimeline,
 } from "./timeline-builders";
+import { voiceChords } from "./voicing";
 
 function describeTimeline(timeline: Timeline) {
   return timeline.map((event) => ({
@@ -54,6 +56,46 @@ describe("chordTimeline", () => {
         chordTimeline(parseKey("C major"), parseRomanNumeral("bVII")),
       ),
     ).toEqual([{ start: 0, length: 2, pitches: "Bb2 Bb3 D4 F4" }]);
+  });
+});
+
+describe("progressionTimeline", () => {
+  it("gives the same events as chordTimeline for a single chord", () => {
+    const cases = [
+      ["C major", "V"],
+      ["Eb major", "IV"],
+      ["G# minor", "V"],
+      ["C major", "bVII"],
+    ] as const;
+    for (const [keyText, numeral] of cases) {
+      const key = parseKey(keyText);
+      const chord = parseRomanNumeral(numeral);
+      expect(progressionTimeline(key, [chord])).toEqual(
+        chordTimeline(key, chord),
+      );
+    }
+  });
+
+  it("plays each chord for two beats, voiced with voiceChords", () => {
+    const key = parseKey("C major");
+    const chords = ["I", "IV", "V", "vi"].map(parseRomanNumeral);
+    const timeline = progressionTimeline(key, chords);
+    const voicings = voiceChords(key, chords);
+
+    expect(timelineLength(timeline)).toBe(8);
+    expect(timeline.map((event) => [event.start, event.length])).toEqual([
+      [0, 2],
+      [2, 2],
+      [4, 2],
+      [6, 2],
+    ]);
+    expect(timeline.map((event) => event.pitches)).toEqual(
+      voicings.map((voicing) => [voicing.bass, ...voicing.upper]),
+    );
+  });
+
+  it("is empty for no chords", () => {
+    expect(progressionTimeline(parseKey("C major"), [])).toEqual([]);
   });
 });
 
