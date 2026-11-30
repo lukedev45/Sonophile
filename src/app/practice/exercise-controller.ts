@@ -3,8 +3,8 @@ import {
   DICTATION_BPM,
   degreeAnswers,
   dictationTimeline,
-  type Level,
-  makeQuestion,
+  type MelodyLevel,
+  questionForLevel,
   questionSeeds,
   reduceSession,
   type ReplaySound,
@@ -78,11 +78,11 @@ export type ExerciseController = Readonly<{
  * questions' seeds come from one session seed, so a test can fix one number.
  */
 export function dictationSession(
-  level: Level,
+  level: MelodyLevel,
   sessionSeed: number,
 ): DictationSession {
   const questions = questionSeeds(sessionSeed, level.sessionLength).map(
-    (seed) => makeQuestion(level.id, seed),
+    (seed) => questionForLevel(level, seed),
   );
   return startSession(questions, degreeAnswers(level.mode));
 }
@@ -111,7 +111,7 @@ function timelineFor(session: DictationSession, sound: Sound): Timeline {
 }
 
 export function createExerciseController(
-  level: Level,
+  level: MelodyLevel,
   sessionSeed: number,
   {
     player,
