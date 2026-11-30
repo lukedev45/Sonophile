@@ -43,9 +43,13 @@ function storeOn(storage: FakeStorage) {
  * replays, so the attempts differ in what they hold.
  */
 function playSession(save: (attempt: Attempt) => void): Attempt[] {
-  const questions: MelodyQuestion[] = questionSeeds(2026, 10).map((seed) =>
-    makeQuestion("melody-major-4", seed),
-  );
+  const questions: MelodyQuestion[] = questionSeeds(2026, 10).map((seed) => {
+    const question = makeQuestion("melody-major-4", seed);
+    if (question.exercise !== "melody") {
+      throw new Error("Expected melody question");
+    }
+    return question;
+  });
   let session: DictationSession = startSession(
     questions,
     degreeAnswers("major"),
