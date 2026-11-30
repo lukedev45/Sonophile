@@ -20,6 +20,12 @@ export {
   startSession,
 } from "./engine";
 export {
+  chordAnswers,
+  HARMONY_BPM,
+  harmonyAnswers,
+  harmonyTimeline,
+} from "./harmony";
+export {
   KEY_POOLS,
   type KeyPoolId,
   MAJOR_KEY_POOL,
@@ -27,6 +33,7 @@ export {
 } from "./key-pool";
 export {
   type ExerciseKind,
+  type HarmonyLevel,
   type Level,
   LEVELS,
   levelById,
@@ -39,10 +46,13 @@ export {
 } from "./levels";
 export { type Mark, markAnswers, type QuestionResult } from "./marking";
 export {
+  type ExerciseQuestion,
+  type HarmonyQuestion,
   makeQuestion,
   type MelodyQuestion,
   type Question,
   QUESTION_GENERATOR_VERSION,
+  questionForLevel,
 } from "./question";
 export { questionSeeds } from "./session-seeds";
 export {
