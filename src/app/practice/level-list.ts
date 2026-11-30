@@ -1,4 +1,4 @@
-import { type Level, type Skill, SKILLS } from "@/exercises";
+import { type MelodyLevel, type Skill, SKILLS } from "@/exercises";
 import {
   type DegreeNumber,
   formatScaleDegree,
@@ -7,10 +7,31 @@ import {
 } from "@/theory";
 import { formatAnswer } from "./format-answer";
 
+/** A skill whose levels are currently playable on /practice (melody until PR 6 wires harmony). */
+export type PlayableSkill = Readonly<{
+  id: Skill["id"];
+  name: string;
+  shortName: string;
+  levels: readonly MelodyLevel[];
+}>;
+
+export const PLAYABLE_SKILLS: readonly PlayableSkill[] = SKILLS.flatMap(
+  (skill) => {
+    const levels = skill.levels.filter(
+      (level): level is MelodyLevel => level.exercise === "melody",
+    );
+    return levels.length === 0 ? [] : [{ ...skill, levels }];
+  },
+);
+
+export const PLAYABLE_LEVELS: readonly MelodyLevel[] = PLAYABLE_SKILLS.flatMap(
+  (skill) => skill.levels,
+);
+
 /** A level with its place on its skill's ladder, as the practice pages show it. */
 export type LevelEntry = Readonly<{
-  skill: Skill;
-  level: Level;
+  skill: PlayableSkill;
+  level: MelodyLevel;
   /** 1 for the first level in the skill. */
   number: number;
   /** The id of the level after it in the same skill, if there is one. */
@@ -19,7 +40,7 @@ export type LevelEntry = Readonly<{
 
 /** The level with this id and its place in its skill, or undefined. */
 export function levelEntry(levelId: string): LevelEntry | undefined {
-  for (const skill of SKILLS) {
+  for (const skill of PLAYABLE_SKILLS) {
     const index = skill.levels.findIndex((level) => level.id === levelId);
     const level = skill.levels[index];
     if (level !== undefined) {
@@ -40,7 +61,7 @@ export function levelTitle({ skill, number, level }: LevelEntry): string {
 }
 
 /** "1 note" or "3 notes": how long each question in the level is. */
-export function noteCount(level: Level): string {
+export function noteCount(level: MelodyLevel): string {
   const { length } = level.melody;
   return length === 1 ? "1 note" : `${length} notes`;
 }
