@@ -3,6 +3,7 @@ import {
   elementAt,
   formatScaleDegree,
   joinTimelines,
+  type MelodyNote,
   type ModeName,
   modeDegrees,
   notesTimeline,
@@ -11,7 +12,7 @@ import {
   type Timeline,
 } from "@/theory";
 import type { Sound } from "./engine";
-import type { MelodyQuestion } from "./question";
+import type { Question } from "./question";
 
 // Melodic dictation: hear a cadence and a phrase, answer each note by its
 // degree. This file is what the engine leaves to the exercise type: the
@@ -40,7 +41,7 @@ export function degreeAnswers(mode: ModeName): string[] {
  */
 export function dictationTimeline(
   sound: Sound,
-  question: MelodyQuestion,
+  question: Question<MelodyNote, string>,
   given: readonly string[],
 ): Timeline {
   const phrase = () => notesTimeline(question.items.map((note) => note.pitch));
