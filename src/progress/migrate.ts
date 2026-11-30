@@ -1,8 +1,12 @@
 import { z } from "zod";
+import { MAX_SEED } from "@/theory";
 import {
+  countSchema,
   GUEST_SCHEMA_VERSION,
   type GuestProgress,
   guestProgressSchema,
+  keyTextSchema,
+  melodyAttemptItemSchema,
 } from "./schema";
 
 /**
@@ -15,12 +19,60 @@ export type Migration = Readonly<{
   migrate: (data: unknown) => unknown;
 }>;
 
+// Strict schema for Phase 2's version 1 format, so corrupt v1 data fails the
+// migration and gets backed up under sonophile.guest.unreadable.
+const v1AttemptSchema = z.strictObject({
+  id: z.uuidv4(),
+  levelId: z.string().min(1),
+  seed: z.int().min(0).max(MAX_SEED),
+  generatorVersion: z.int().min(1),
+  key: keyTextSchema,
+  fullyCorrect: z.boolean(),
+  responseTimeMs: countSchema,
+  cadenceReplays: countSchema,
+  phraseReplays: countSchema,
+  answeredAt: z.iso.datetime(),
+  items: z.array(melodyAttemptItemSchema).min(1),
+});
+
+const v1GuestProgressSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  attempts: z.array(v1AttemptSchema),
+});
+
+const FROM_1_TO_2: Migration = {
+  from: 1,
+  migrate: (data): GuestProgress => {
+    const v1 = v1GuestProgressSchema.parse(data);
+    return {
+      schemaVersion: 2,
+      attempts: v1.attempts.map(({ phraseReplays, ...rest }) => ({
+        id: rest.id,
+        sessionId: null,
+        exercise: "melody",
+        levelId: rest.levelId,
+        seed: rest.seed,
+        generatorVersion: rest.generatorVersion,
+        key: rest.key,
+        // Phase 2 only had piano, so every stored version 1 attempt was played
+        // on piano regardless of any future default instrument.
+        instrument: "piano",
+        fullyCorrect: rest.fullyCorrect,
+        responseTimeMs: rest.responseTimeMs,
+        cadenceReplays: rest.cadenceReplays,
+        questionReplays: phraseReplays,
+        answeredAt: rest.answeredAt,
+        items: rest.items,
+      })),
+    };
+  },
+};
+
 /**
- * The steps from every older stored version to the current one. Version 1 is
- * the first, so there are none yet. When GUEST_SCHEMA_VERSION goes up, add
- * the step from the version before it here.
+ * The steps from every older stored version to the current one. When
+ * GUEST_SCHEMA_VERSION goes up, add the step from the version before it here.
  */
-export const MIGRATIONS: readonly Migration[] = [];
+export const MIGRATIONS: readonly Migration[] = [FROM_1_TO_2];
 
 export type MigrationResult =
   /** Readable, at the current version (migrated if it was older). */
@@ -35,8 +87,8 @@ const versionSchema = z.object({ schemaVersion: z.int() });
 
 /**
  * Brings parsed stored data up to the current version and validates it.
- * `migrations` is the chain to use: MIGRATIONS, except in tests, which prove
- * the chain works before there is a real step in it.
+ * `migrations` is the chain to use: MIGRATIONS, except in tests that exercise
+ * multi-step chains or failing migrations.
  */
 export function migrateGuestProgress(
   data: unknown,
