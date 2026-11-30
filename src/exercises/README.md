@@ -11,9 +11,9 @@ The exercise engine and exercise types. Questions are sequences produced by seed
 
 ## How it is built
 
-- `levels.ts`: the dictation ladder as data, shaped like the future `lessons` table. A level's id is stored with every attempt and never changes; its name is display only.
-- `key-pool.ts`: the 12 major keys questions are set in. The order matters: keys are drawn by index.
-- `question.ts`: `makeQuestion(levelId, seed)` gives a key, the notes and the expected answers (degrees as text, `"1"` to `"7"`). From the seed's stream it draws the key, then a separate seed for the melody generator (sharing the first draw would tie the first note to the key), then, for one-note levels only, the degree, so that the tonic is not twice as likely as the others. See [decision 0018](../../docs/decisions/0018-questions-from-a-level-and-one-seed.md).
+- `levels.ts`: skills (`SKILLS`) and their level ladders (`LEVELS`) as data, shaped like the future `skills` and `lessons` tables. Each level carries its `exercise`, its `skillId`, and the id of its key pool. A level's id is stored with every attempt and never changes; its name is display only.
+- `key-pool.ts`: named key pools (`KEY_POOLS`, starting with `MAJOR_KEY_POOL`). The order matters: keys are drawn by index.
+- `question.ts`: `makeQuestion(levelId, seed)` dispatches on the level's exercise and gives a key, the items and the expected answers. From the seed's stream it draws the key from the level's named pool, then a separate seed for the exercise generator (sharing the first draw would tie the first item to the key), then, for one-note melody levels only, the degree, so that the tonic is not twice as likely as the others. See [decision 0018](../../docs/decisions/0018-questions-from-a-level-and-one-seed.md).
 - `session-seeds.ts`: a session's question seeds, worked out from one session seed, so a test can fix one number.
 - `engine.ts`: a session as a state machine. `reduceSession(session, event)` returns the next session and the effects the UI must carry out (`load`, `play`, `stop`, `record`); the engine never touches audio, storage or the clock. See [decision 0020](../../docs/decisions/0020-exercise-engine-state-machine.md).
 - `marking.ts`: marks each answer against the one expected, as plain text, so the engine works for any answer vocabulary. A dictation answer is a degree with no octave, which is why octave is ignored.

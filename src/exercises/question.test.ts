@@ -13,7 +13,7 @@ import {
   parseKey,
   pitchClassOf,
 } from "@/theory";
-import { MAJOR_KEY_POOL } from "./key-pool";
+import { KEY_POOLS } from "./key-pool";
 import { type Level, LEVELS, levelById, UnknownLevelError } from "./levels";
 import {
   makeQuestion,
@@ -29,7 +29,6 @@ import {
 const HEAVY = { timeout: 60_000 } as const;
 
 const SEEDS_PER_KEY = 1000;
-const KEY_NAMES = MAJOR_KEY_POOL.map(formatKey);
 
 // A scale position's degree number, 1 to 7: position 0 is 1, 7 is 1 again,
 // -1 is 7. Worked out here rather than taken from the theory module, so the
@@ -50,10 +49,11 @@ function questionProblems(level: Level, question: MelodyQuestion): string[] {
   const name = `${level.id} seed ${question.seed}`;
   const fault = (problem: string) => problems.push(`${name}: ${problem}`);
 
+  const keyNames = KEY_POOLS[level.keyPool].map(formatKey);
   if (question.levelId !== level.id) fault("wrong level id");
   if (question.generatorVersion !== QUESTION_GENERATOR_VERSION)
     fault("wrong generator version");
-  if (!KEY_NAMES.includes(formatKey(question.key)))
+  if (!keyNames.includes(formatKey(question.key)))
     fault(`${formatKey(question.key)} is not in the key pool`);
   if (question.items.length !== melody.length)
     fault(`has ${question.items.length} notes, not ${melody.length}`);
@@ -102,26 +102,27 @@ function questionProblems(level: Level, question: MelodyQuestion): string[] {
 // up at least `perKey` times. The key is drawn from the seed, so this is how
 // every level is checked in every key through makeQuestion itself.
 function questionsCoveringEveryKey(
-  levelId: string,
+  level: Level,
   perKey: number,
 ): MelodyQuestion[] {
+  const poolSize = KEY_POOLS[level.keyPool].length;
   const counts = new Map<string, number>();
   const questions: MelodyQuestion[] = [];
   // About 14,000 seeds are enough; the limit stops a broken key draw from
   // looping forever.
   for (let seed = 0; seed < 100_000; seed += 1) {
-    const question = makeQuestion(levelId, seed);
+    const question = makeQuestion(level.id, seed);
     questions.push(question);
     const key = formatKey(question.key);
     counts.set(key, (counts.get(key) ?? 0) + 1);
     if (
-      counts.size === KEY_NAMES.length &&
+      counts.size === poolSize &&
       [...counts.values()].every((count) => count >= perKey)
     ) {
       return questions;
     }
   }
-  throw new Error(`${levelId} never reached ${perKey} questions in every key`);
+  throw new Error(`${level.id} never reached ${perKey} questions in every key`);
 }
 
 describe("makeQuestion: every level in every key", () => {
@@ -130,7 +131,7 @@ describe("makeQuestion: every level in every key", () => {
       `${level.id} obeys its settings in all 12 keys, at least ${SEEDS_PER_KEY} seeds each`,
       HEAVY,
       () => {
-        const questions = questionsCoveringEveryKey(level.id, SEEDS_PER_KEY);
+        const questions = questionsCoveringEveryKey(level, SEEDS_PER_KEY);
         const problems = questions.flatMap((question) =>
           questionProblems(level, question),
         );
@@ -225,7 +226,16 @@ describe("makeQuestion: how keys and notes are drawn", () => {
 });
 
 function testLevel(melody: MelodyRecipe): Level {
-  return { id: "test-level", name: "Test level", sessionLength: 10, melody };
+  return {
+    id: "test-level",
+    skillId: "melody-major",
+    exercise: "melody",
+    mode: "major",
+    keyPool: "major",
+    name: "Test level",
+    sessionLength: 10,
+    melody,
+  };
 }
 
 function thrownBy(make: () => unknown): unknown {
@@ -338,14 +348,14 @@ describe("questionForLevel", () => {
     }
   });
 
-  it("draws the key first, from the question's own seed", () => {
+  it("draws the key first, from the level's named key pool", () => {
     // The first draw of the seed's stream picks the key by its index in the
     // pool, so the key can be predicted without generating the melody.
+    const level = levelById("melody-major-7");
+    const pool = KEY_POOLS[level.keyPool];
     for (let seed = 0; seed < 100; seed += 1) {
-      const index = createRandom(seed).int(0, MAJOR_KEY_POOL.length - 1);
-      expect(questionForLevel(levelById("melody-major-7"), seed).key).toEqual(
-        MAJOR_KEY_POOL[index],
-      );
+      const index = createRandom(seed).int(0, pool.length - 1);
+      expect(questionForLevel(level, seed).key).toEqual(pool[index]);
     }
   });
 });
