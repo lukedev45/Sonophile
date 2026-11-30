@@ -8,7 +8,7 @@ export const SESSION_LENGTH = 10;
 export type ExerciseKind = "melody";
 
 /** Stable identifiers for each skill, shaped like the future `skills` table. */
-export type SkillId = "melody-major";
+export type SkillId = "melody-major" | "melody-minor";
 
 type LevelBase = Readonly<{
   id: string;
@@ -62,21 +62,25 @@ const TONIC_TO_OCTAVE = { low: 0, high: 7 } as const;
 // Any value gives the same questions (question.test.ts checks this).
 const NO_MOVES = 1;
 
+type MelodyLadderStep = Readonly<{
+  majorName: string;
+  minorName: string;
+  melody: MelodyRecipe;
+}>;
+
 /**
- * The major-key dictation ladder, easiest first. The degree set widens on
+ * The 8-step melodic dictation ladder, easiest first. The degree set widens on
  * single notes, then phrases get longer, then leaps and notes below the tonic
  * arrive. Stepwise phrases come after all seven degrees, because stepping needs
  * neighbouring degrees, which 1, 3 and 5 alone do not have.
+ *
+ * Recipes use degree numbers, so the exact same 8 steps work in both major and
+ * natural minor (melodySettings turns 3, 6 and 7 into b3, b6 and b7 in minor).
  */
-const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = [
+const MELODY_LADDER: readonly MelodyLadderStep[] = [
   {
-    id: "melody-major-1",
-    skillId: "melody-major",
-    exercise: "melody",
-    mode: "major",
-    keyPool: "major",
-    name: "Home notes: 1, 3, 5",
-    sessionLength: SESSION_LENGTH,
+    majorName: "Home notes: 1, 3, 5",
+    minorName: "Home notes: 1, ♭3, 5",
     melody: {
       length: 1,
       degrees: [1, 3, 5],
@@ -85,13 +89,8 @@ const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = [
     },
   },
   {
-    id: "melody-major-2",
-    skillId: "melody-major",
-    exercise: "melody",
-    mode: "major",
-    keyPool: "major",
-    name: "First five",
-    sessionLength: SESSION_LENGTH,
+    majorName: "First five",
+    minorName: "First five",
     melody: {
       length: 1,
       degrees: [1, 2, 3, 4, 5],
@@ -100,13 +99,8 @@ const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = [
     },
   },
   {
-    id: "melody-major-3",
-    skillId: "melody-major",
-    exercise: "melody",
-    mode: "major",
-    keyPool: "major",
-    name: "All seven",
-    sessionLength: SESSION_LENGTH,
+    majorName: "All seven",
+    minorName: "All seven",
     melody: {
       length: 1,
       degrees: ALL,
@@ -115,13 +109,8 @@ const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = [
     },
   },
   {
-    id: "melody-major-4",
-    skillId: "melody-major",
-    exercise: "melody",
-    mode: "major",
-    keyPool: "major",
-    name: "Two-note steps",
-    sessionLength: SESSION_LENGTH,
+    majorName: "Two-note steps",
+    minorName: "Two-note steps",
     melody: {
       length: 2,
       degrees: ALL,
@@ -131,13 +120,8 @@ const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = [
     },
   },
   {
-    id: "melody-major-5",
-    skillId: "melody-major",
-    exercise: "melody",
-    mode: "major",
-    keyPool: "major",
-    name: "Three-note steps",
-    sessionLength: SESSION_LENGTH,
+    majorName: "Three-note steps",
+    minorName: "Three-note steps",
     melody: {
       length: 3,
       degrees: ALL,
@@ -147,13 +131,8 @@ const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = [
     },
   },
   {
-    id: "melody-major-6",
-    skillId: "melody-major",
-    exercise: "melody",
-    mode: "major",
-    keyPool: "major",
-    name: "Four notes home",
-    sessionLength: SESSION_LENGTH,
+    majorName: "Four notes home",
+    minorName: "Four notes home",
     melody: {
       length: 4,
       degrees: ALL,
@@ -163,13 +142,8 @@ const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = [
     },
   },
   {
-    id: "melody-major-7",
-    skillId: "melody-major",
-    exercise: "melody",
-    mode: "major",
-    keyPool: "major",
-    name: "Five notes, small skips",
-    sessionLength: SESSION_LENGTH,
+    majorName: "Five notes, small skips",
+    minorName: "Five notes, small skips",
     melody: {
       length: 5,
       degrees: ALL,
@@ -178,13 +152,8 @@ const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = [
     },
   },
   {
-    id: "melody-major-8",
-    skillId: "melody-major",
-    exercise: "melody",
-    mode: "major",
-    keyPool: "major",
-    name: "Below the tonic",
-    sessionLength: SESSION_LENGTH,
+    majorName: "Below the tonic",
+    minorName: "Below the tonic",
     melody: {
       length: 5,
       degrees: ALL,
@@ -194,6 +163,32 @@ const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = [
   },
 ];
 
+const MELODY_MAJOR_LEVELS: readonly MelodyLevel[] = MELODY_LADDER.map(
+  (step, index) => ({
+    id: `melody-major-${index + 1}`,
+    skillId: "melody-major",
+    exercise: "melody",
+    mode: "major",
+    keyPool: "major",
+    name: step.majorName,
+    sessionLength: SESSION_LENGTH,
+    melody: step.melody,
+  }),
+);
+
+const MELODY_MINOR_LEVELS: readonly MelodyLevel[] = MELODY_LADDER.map(
+  (step, index) => ({
+    id: `melody-minor-${index + 1}`,
+    skillId: "melody-minor",
+    exercise: "melody",
+    mode: "minor",
+    keyPool: "minor",
+    name: step.minorName,
+    sessionLength: SESSION_LENGTH,
+    melody: step.melody,
+  }),
+);
+
 /** Every skill and its levels, in the order `/practice` shows them. */
 export const SKILLS: readonly Skill[] = [
   {
@@ -201,6 +196,12 @@ export const SKILLS: readonly Skill[] = [
     name: "Melody: major",
     shortName: "Major melody",
     levels: MELODY_MAJOR_LEVELS,
+  },
+  {
+    id: "melody-minor",
+    name: "Melody: minor",
+    shortName: "Minor melody",
+    levels: MELODY_MINOR_LEVELS,
   },
 ];
 
