@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cadenceTimeline,
+  elementAt,
   formatPitch,
   parseKey,
   type Timeline,
@@ -124,6 +125,30 @@ describe("dictationTimeline", () => {
     ).toEqual(["0+1: G#3"]);
   });
 
+  it("plays each given minor degree in the octave nearest the asked note", () => {
+    // In G# minor (tonic G#3 = pos 0):
+    // asked pos 4 (5 = D#4): answering b3 (pos 2) plays B3; b7 (pos 6) plays F#4.
+    // asked pos -2 (b6 = E3): answering b7 (pos -1) plays F#3; 1 (pos 0) plays G#3.
+    const base = elementAt(BELOW_THE_TONIC.items, 0);
+    const gSharpMinor = {
+      ...BELOW_THE_TONIC,
+      levelId: "melody-minor-8",
+      key: parseKey("G# minor"),
+      items: [
+        { ...base, position: 4 },
+        { ...base, position: 4 },
+        { ...base, position: -2 },
+        { ...base, position: -2 },
+      ],
+      answers: ["5", "5", "b6", "b6"],
+    };
+    expect(
+      describeTimeline(
+        dictationTimeline("given", gSharpMinor, ["b3", "b7", "b7", "1"]),
+      ),
+    ).toEqual(["0+1: B3", "1+1: F#4", "2+1: F#3", "3+1: G#3"]);
+  });
+
   it("needs one given answer per note to play them", () => {
     expect(() =>
       dictationTimeline("given", BELOW_THE_TONIC, ["5", "6"]),
@@ -137,6 +162,36 @@ describe("a dictation session", () => {
       makeQuestion("melody-major-6", seed),
     );
     let session = startSession(questions, degreeAnswers("major"));
+    const send = (event: SessionEvent<string>) => {
+      session = reduceSession(session, event).session;
+    };
+    send({ type: "start" });
+    send({ type: "loaded" });
+    for (const question of questions) {
+      send({ type: "playbackEnded", playbackId: session.playbackId, at: 0 });
+      for (const answer of question.answers) {
+        send({ type: "enter", answer, at: 1000 });
+      }
+      send({ type: "next" });
+    }
+    expect(session.phase).toEqual({
+      name: "summary",
+      summary: {
+        questions: 10,
+        fullyCorrect: 10,
+        itemsCorrect: 40,
+        itemsTotal: 40,
+        percentCorrect: 100,
+        confusions: [],
+      },
+    });
+  });
+
+  it("runs a minor-key session through the engine with altered degrees", () => {
+    const questions = questionSeeds(1, 10).map((seed) =>
+      makeQuestion("melody-minor-6", seed),
+    );
+    let session = startSession(questions, degreeAnswers("minor"));
     const send = (event: SessionEvent<string>) => {
       session = reduceSession(session, event).session;
     };
