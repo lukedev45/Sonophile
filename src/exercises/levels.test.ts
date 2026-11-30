@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { checkMelodySettings, formatKey, melodySettings } from "@/theory";
+import {
+  checkMelodySettings,
+  checkProgressionSettings,
+  formatKey,
+  melodySettings,
+  progressionSettings,
+} from "@/theory";
 import { KEY_POOLS } from "./key-pool";
 import {
   LEVELS,
@@ -65,13 +71,34 @@ const EXPECTED_RECIPES = [
   },
 ];
 
+const EXPECTED_HARMONY_RECIPES = [
+  { length: 1, chords: ["I", "IV", "V"] },
+  { length: 1, chords: ["I", "IV", "V", "vi"] },
+  { length: 1, chords: ["I", "ii", "IV", "V", "vi"] },
+  { length: 1, chords: ["I", "ii", "iii", "IV", "V", "vi"] },
+  { length: 3, chords: ["I", "IV", "V"], startChords: ["I"] },
+  { length: 4, chords: ["I", "IV", "V"], startChords: ["I"] },
+  { length: 4, chords: ["I", "IV", "V", "vi"], startChords: ["I"] },
+  { length: 4, chords: ["I", "ii", "IV", "V", "vi"], startChords: ["I"] },
+  {
+    length: 4,
+    chords: ["I", "ii", "iii", "IV", "V", "vi"],
+    startChords: ["I"],
+  },
+];
+
 describe("LEVELS", () => {
   it("keeps the 8 major melody levels and reuses their recipes for minor", () => {
     // The tables in the Phase 2 and Phase 3 briefs. Single notes have no moves,
     // so their largest move is 1, which has no effect (see question.test.ts).
     // Repeats are left out, which means off.
-    const major = LEVELS.filter((level) => level.skillId === "melody-major");
-    const minor = LEVELS.filter((level) => level.skillId === "melody-minor");
+    const melodyLevels = LEVELS.filter((level) => level.exercise === "melody");
+    const major = melodyLevels.filter(
+      (level) => level.skillId === "melody-major",
+    );
+    const minor = melodyLevels.filter(
+      (level) => level.skillId === "melody-minor",
+    );
 
     expect(
       major.map(
@@ -122,6 +149,31 @@ describe("LEVELS", () => {
     );
   });
 
+  it("includes the 9 harmony levels from the Phase 3 brief, in order", () => {
+    const harmony = LEVELS.filter((level) => level.exercise === "harmony");
+    expect(
+      harmony.map(
+        ({ id, skillId, exercise, keyPool, sessionLength, progression }) => ({
+          id,
+          skillId,
+          exercise,
+          keyPool,
+          sessionLength,
+          progression,
+        }),
+      ),
+    ).toEqual(
+      EXPECTED_HARMONY_RECIPES.map((progression, index) => ({
+        id: `harmony-major-${index + 1}`,
+        skillId: "harmony-major",
+        exercise: "harmony",
+        keyPool: "major",
+        sessionLength: 10,
+        progression,
+      })),
+    );
+  });
+
   it("have a session length of 10", () => {
     expect(SESSION_LENGTH).toBe(10);
   });
@@ -140,11 +192,21 @@ describe("LEVELS", () => {
     for (const level of LEVELS) {
       const pool = KEY_POOLS[level.keyPool];
       for (const key of pool) {
-        expect(key.mode).toBe(level.mode);
-        expect(
-          () => checkMelodySettings(melodySettings(key, level.melody)),
-          `${level.id} in ${formatKey(key)}`,
-        ).not.toThrow();
+        if (level.exercise === "melody") {
+          expect(key.mode).toBe(level.mode);
+          expect(
+            () => checkMelodySettings(melodySettings(key, level.melody)),
+            `${level.id} in ${formatKey(key)}`,
+          ).not.toThrow();
+        } else {
+          expect(
+            () =>
+              checkProgressionSettings(
+                progressionSettings(key, level.progression),
+              ),
+            `${level.id} in ${formatKey(key)}`,
+          ).not.toThrow();
+        }
       }
     }
   });
@@ -155,10 +217,17 @@ describe("SKILLS", () => {
     expect(SKILLS.map((skill) => skill.id)).toEqual([
       "melody-major",
       "melody-minor",
+      "harmony-major",
     ]);
     expect(SKILLS.map((skill) => skill.name)).toEqual([
       "Melody: major",
       "Melody: minor",
+      "Chords and progressions",
+    ]);
+    expect(SKILLS.map((skill) => skill.shortName)).toEqual([
+      "Major melody",
+      "Minor melody",
+      "Chords",
     ]);
     expect(new Set(SKILLS.map((skill) => skill.id)).size).toBe(SKILLS.length);
     for (const skill of SKILLS) {
