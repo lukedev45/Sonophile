@@ -10,6 +10,7 @@ import {
   melodySettings,
   MelodySettingsError,
   type MelodyRecipe,
+  modeDegrees,
   parseKey,
   pitchClassOf,
 } from "@/theory";
@@ -60,23 +61,35 @@ function questionProblems(level: Level, question: MelodyQuestion): string[] {
   if (question.answers.length !== question.items.length)
     fault("needs one answer per note");
 
+  const mode = modeDegrees(question.key.mode);
   question.items.forEach((note, index) => {
     const at = `note ${index + 1}`;
     const { number, alteration } = note.degree;
-    if (alteration !== 0) fault(`${at} is altered in a major key`);
+    const expectedDegree = mode[number - 1];
+    if (
+      expectedDegree === undefined ||
+      expectedDegree.alteration !== alteration
+    ) {
+      fault(
+        `${at} is ${formatScaleDegree(note.degree)}, not in ${question.key.mode}`,
+      );
+    }
     if (!melody.degrees.includes(number))
       fault(`${at}'s degree is not allowed`);
     if (note.position < melody.range.low || note.position > melody.range.high)
       fault(`${at} is out of range`);
     if (degreeNumberAt(note.position) !== number)
       fault(`${at} is degree ${number} at position ${note.position}`);
-    if (question.answers[index] !== String(number))
-      fault(`${at}'s answer is ${question.answers[index]}, not ${number}`);
+    const expectedAnswer = formatScaleDegree(note.degree);
+    if (question.answers[index] !== expectedAnswer)
+      fault(
+        `${at}'s answer is ${question.answers[index]}, not ${expectedAnswer}`,
+      );
     const fromPitch = degreeOfPitchClass(
       question.key,
       pitchClassOf(note.pitch),
     );
-    if (fromPitch.number !== number || fromPitch.alteration !== 0)
+    if (fromPitch.number !== number || fromPitch.alteration !== alteration)
       fault(`${at}'s pitch is degree ${formatScaleDegree(fromPitch)}`);
   });
 
@@ -189,21 +202,31 @@ describe("makeQuestion: how keys and notes are drawn", () => {
   });
 
   it(
-    "gives each allowed degree evenly in one-note levels, tonic included",
+    "gives each allowed degree evenly in one-note levels (major and minor), tonic included",
     HEAVY,
     () => {
       // Range 0 to 7 holds the tonic twice. Picking by position would make 1
       // the answer half the time in level 1, so the degree is drawn first.
-      for (const id of ["melody-major-1", "melody-major-2", "melody-major-3"]) {
-        const { degrees } = levelById(id).melody;
+      const cases = [
+        { id: "melody-major-1", expected: ["1", "3", "5"] },
+        { id: "melody-major-2", expected: ["1", "2", "3", "4", "5"] },
+        { id: "melody-major-3", expected: ["1", "2", "3", "4", "5", "6", "7"] },
+        { id: "melody-minor-1", expected: ["1", "b3", "5"] },
+        { id: "melody-minor-2", expected: ["1", "2", "b3", "4", "5"] },
+        {
+          id: "melody-minor-3",
+          expected: ["1", "2", "b3", "4", "5", "b6", "b7"],
+        },
+      ] as const;
+      for (const { id, expected } of cases) {
         const counts = new Map<string, number>();
         const total = 12_000;
         for (let seed = 0; seed < total; seed += 1) {
           const [answer = ""] = makeQuestion(id, seed).answers;
           counts.set(answer, (counts.get(answer) ?? 0) + 1);
         }
-        const fair = total / degrees.length;
-        expect([...counts.keys()].sort()).toEqual(degrees.map(String));
+        const fair = total / expected.length;
+        expect([...counts.keys()].sort()).toEqual([...expected].sort());
         for (const [degree, count] of counts) {
           expect(
             Math.abs(count - fair),
@@ -278,6 +301,23 @@ describe("makeQuestion: the even degree draw in one-note levels", () => {
       maxMove: 1,
     });
     expect(answersOver100Seeds(level)).toEqual(new Set(["1"]));
+  });
+
+  it("applies the even degree draw to altered degrees in minor keys", () => {
+    const level: Level = {
+      ...testLevel({
+        length: 1,
+        degrees: [1, 3, 6, 7],
+        range: { low: 0, high: 7 },
+        maxMove: 1,
+      }),
+      skillId: "melody-minor",
+      mode: "minor",
+      keyPool: "minor",
+    };
+    expect(answersOver100Seeds(level)).toEqual(
+      new Set(["1", "b3", "b6", "b7"]),
+    );
   });
 });
 
