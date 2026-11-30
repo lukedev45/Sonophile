@@ -28,7 +28,7 @@ export function StartScreen({
     <section>
       <p className="text-gray-700">
         Each question plays a cadence that sets the key, then {heard}. Name each
-        note by its scale degree: {describeDegrees(degrees)}.{" "}
+        note by its scale degree: {describeDegrees(degrees, level.mode)}.{" "}
         {level.sessionLength} questions.
       </p>
       {loadFailed && (
