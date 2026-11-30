@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chroma, formatKey } from "@/theory";
-import { MAJOR_KEY_POOL } from "./key-pool";
+import { KEY_POOLS, MAJOR_KEY_POOL } from "./key-pool";
 
 describe("MAJOR_KEY_POOL", () => {
   it("is the brief's 12 major keys with their common spellings, in order", () => {
@@ -24,5 +24,12 @@ describe("MAJOR_KEY_POOL", () => {
   it("has each of the 12 tonic sounds exactly once", () => {
     const sounds = new Set(MAJOR_KEY_POOL.map((key) => chroma(key.tonic)));
     expect(sounds.size).toBe(12);
+  });
+});
+
+describe("KEY_POOLS", () => {
+  it("exposes MAJOR_KEY_POOL under the 'major' key pool id", () => {
+    expect(KEY_POOLS.major).toBe(MAJOR_KEY_POOL);
+    expect(KEY_POOLS.major.every((key) => key.mode === "major")).toBe(true);
   });
 });

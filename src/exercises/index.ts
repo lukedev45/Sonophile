@@ -19,12 +19,17 @@ export {
   type Sound,
   startSession,
 } from "./engine";
-export { MAJOR_KEY_POOL } from "./key-pool";
+export { KEY_POOLS, type KeyPoolId, MAJOR_KEY_POOL } from "./key-pool";
 export {
+  type ExerciseKind,
   type Level,
   LEVELS,
   levelById,
+  type MelodyLevel,
   SESSION_LENGTH,
+  type Skill,
+  type SkillId,
+  SKILLS,
   UnknownLevelError,
 } from "./levels";
 export { type Mark, markAnswers, type QuestionResult } from "./marking";

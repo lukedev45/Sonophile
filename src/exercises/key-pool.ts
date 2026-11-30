@@ -21,3 +21,13 @@ export const MAJOR_KEY_POOL: readonly Key[] = [
   "Bb major",
   "F major",
 ].map(parseKey);
+
+/**
+ * Every named key pool a level can draw its keys from. Storing the pool's id on
+ * each level keeps levels plain serialisable data.
+ */
+export const KEY_POOLS = {
+  major: MAJOR_KEY_POOL,
+} as const satisfies Readonly<Record<string, readonly Key[]>>;
+
+export type KeyPoolId = keyof typeof KEY_POOLS;

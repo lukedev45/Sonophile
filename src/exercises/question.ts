@@ -9,8 +9,8 @@ import {
   melodySettings,
   type Random,
 } from "@/theory";
-import { MAJOR_KEY_POOL } from "./key-pool";
-import { type Level, levelById } from "./levels";
+import { KEY_POOLS } from "./key-pool";
+import { type Level, levelById, type MelodyLevel } from "./levels";
 
 /**
  * Bump this whenever a level id and seed could give a different question: a
@@ -67,28 +67,12 @@ function withEvenDegree(recipe: MelodyRecipe, random: Random): MelodyRecipe {
   return { ...recipe, startDegrees: [random.pick(candidates)] };
 }
 
-/**
- * The question a level's settings and a seed give. makeQuestion looks the
- * level up by id; this takes the level itself, so tests can try settings that
- * are not in LEVELS.
- *
- * Draws, in order, from the seed's own stream:
- *
- * 1. The key, from MAJOR_KEY_POOL.
- * 2. A separate seed for the melody generator. The generator starts its own
- *    stream from whatever seed it is given; given this question's seed, its
- *    first draw would be the same number that picked the key, tying the
- *    first note to the key (every C major question in a one-note level would
- *    be the low tonic).
- * 3. One-note levels only: the degree (see withEvenDegree).
- *
- * Throws a MelodySettingsError, before generating anything, if the level's
- * settings cannot be satisfied in the key, and a RangeError for an invalid
- * seed.
- */
-export function questionForLevel(level: Level, seed: number): MelodyQuestion {
+function melodyQuestionForLevel(
+  level: MelodyLevel,
+  seed: number,
+): MelodyQuestion {
   const random = createRandom(seed);
-  const key = random.pick(MAJOR_KEY_POOL);
+  const key = random.pick(KEY_POOLS[level.keyPool]);
   // 31 random bits: always a valid seed, from 0 to MAX_SEED.
   const melodySeed = random.next() >>> 1;
   const recipe =
@@ -105,6 +89,32 @@ export function questionForLevel(level: Level, seed: number): MelodyQuestion {
     items: melody.notes,
     answers: melody.notes.map((note) => formatScaleDegree(note.degree)),
   };
+}
+
+/**
+ * The question a level's settings and a seed give. makeQuestion looks the
+ * level up by id; this takes the level itself, so tests can try settings that
+ * are not in LEVELS.
+ *
+ * Dispatches on the level's exercise. Draws, in order, from the seed's own
+ * stream:
+ *
+ * 1. The key, from the level's named key pool.
+ * 2. A separate seed for the exercise's generator. The generator starts its own
+ *    stream from whatever seed it is given; given this question's seed, its
+ *    first draw would be the same number that picked the key, tying the
+ *    first item to the key (every C major question in a one-note level would
+ *    be the low tonic).
+ * 3. One-note melody levels only: the degree (see withEvenDegree).
+ *
+ * Throws a settings error before generating anything if the level's settings
+ * cannot be satisfied in the key, and a RangeError for an invalid seed.
+ */
+export function questionForLevel(level: Level, seed: number): MelodyQuestion {
+  switch (level.exercise) {
+    case "melody":
+      return melodyQuestionForLevel(level, seed);
+  }
 }
 
 /**
