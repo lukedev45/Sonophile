@@ -34,11 +34,54 @@ describe("cadenceTimeline", () => {
     expect(timelineLength(cadenceTimeline(parseKey("C major")))).toBe(5);
   });
 
-  it("throws for a mode without a default cadence", () => {
-    expect(() => cadenceTimeline(parseKey("D dorian"))).toThrow(
-      "No default cadence for dorian",
-    );
+  it.each([
+    [
+      "D dorian",
+      [
+        { start: 0, length: 1, pitches: "D3 D4 F4 A4" },
+        { start: 1, length: 1, pitches: "G2 D4 G4 B4" },
+        { start: 2, length: 2, pitches: "D3 D4 F4 A4" },
+      ],
+    ],
+    [
+      "G mixolydian",
+      [
+        { start: 0, length: 1, pitches: "G2 G3 B3 D4" },
+        { start: 1, length: 1, pitches: "F2 F3 A3 C4" },
+        { start: 2, length: 2, pitches: "G2 G3 B3 D4" },
+      ],
+    ],
+    [
+      "F lydian",
+      [
+        { start: 0, length: 1, pitches: "F2 F4 A4 C5" },
+        { start: 1, length: 1, pitches: "G2 D4 G4 B4" },
+        { start: 2, length: 2, pitches: "F2 C4 F4 A4" },
+      ],
+    ],
+    [
+      "E phrygian",
+      [
+        { start: 0, length: 1, pitches: "E2 E4 G4 B4" },
+        { start: 1, length: 1, pitches: "F2 F4 A4 C5" },
+        { start: 2, length: 2, pitches: "E2 E4 G4 B4" },
+      ],
+    ],
+  ])("plays the %s vamp with two beats on the final tonic", (key, expected) => {
+    const timeline = cadenceTimeline(parseKey(key));
+    expect(describeTimeline(timeline)).toEqual(expected);
+    expect(timelineLength(timeline)).toBe(4);
   });
+
+  it.each(["B locrian", "A harmonic minor", "A melodic minor"])(
+    "throws for %s, which has no default cadence",
+    (key) => {
+      const parsed = parseKey(key);
+      expect(() => cadenceTimeline(parsed)).toThrow(
+        `No default cadence for ${parsed.mode}`,
+      );
+    },
+  );
 });
 
 describe("chordTimeline", () => {
