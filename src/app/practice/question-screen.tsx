@@ -1,5 +1,6 @@
 import type { CurrentQuestion, MelodyQuestion } from "@/exercises";
 import type { ExerciseAction } from "./exercise-controller";
+import { formatAnswer } from "./format-answer";
 import { secondaryButton } from "./styles";
 
 type Props = Readonly<{
@@ -61,12 +62,16 @@ export function QuestionScreen({
           return (
             <li
               key={index}
-              className={`flex size-12 items-center justify-center rounded-lg border-2 text-xl font-semibold ${
+              className={`flex h-12 min-w-12 items-center justify-center rounded-lg border-2 px-1 text-xl font-semibold ${
                 next ? "border-black" : "border-gray-300"
               }`}
             >
               <span className="sr-only">Note {index + 1}: </span>
-              {entry ?? <span className="sr-only">not answered</span>}
+              {entry !== undefined ? (
+                formatAnswer(entry)
+              ) : (
+                <span className="sr-only">not answered</span>
+              )}
             </li>
           );
         })}
@@ -82,7 +87,7 @@ export function QuestionScreen({
             disabled={!heard}
             onClick={() => send({ type: "enter", answer })}
           >
-            {answer}
+            {formatAnswer(answer)}
           </button>
         ))}
       </div>
