@@ -71,6 +71,7 @@ function harness(levelId = "melody-major-5", seed = SESSION_SEED): Harness {
   const store = memoryStore();
   const clock = { now: 0 };
   let ids = 0;
+  let sessionIds = 0;
   const controller = createExerciseController(melodyLevel(levelId), seed, {
     player,
     store,
@@ -79,6 +80,10 @@ function harness(levelId = "melody-major-5", seed = SESSION_SEED): Harness {
     newAttemptId: () => {
       ids += 1;
       return `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`;
+    },
+    newSessionId: () => {
+      sessionIds += 1;
+      return `11111111-1111-4111-8111-${String(sessionIds).padStart(12, "0")}`;
     },
   });
   return {
@@ -370,19 +375,22 @@ describe("stored attempts", () => {
     expect(h.store.attempts()).toEqual([
       expect.objectContaining({
         id: "00000000-0000-4000-8000-000000000001",
+        sessionId: "11111111-1111-4111-8111-000000000001",
+        exercise: "melody",
         levelId: "melody-major-5",
         seed: question.seed,
         generatorVersion: question.generatorVersion,
+        instrument: h.player.instrument,
         fullyCorrect: true,
         responseTimeMs: 7250,
         cadenceReplays: 2,
-        phraseReplays: 1,
+        questionReplays: 1,
         answeredAt: "2026-11-25T12:00:00.000Z",
       }),
     ]);
   });
 
-  it("are saved one per question, in order", async () => {
+  it("are saved one per question, in order, with one sessionId per session and a fresh one on Again", async () => {
     const h = harness();
     await started(h);
     for (let index = 0; index < 3; index += 1) {
@@ -392,9 +400,26 @@ describe("stored attempts", () => {
       }
       h.controller.send({ type: "next" });
     }
-    expect(h.store.attempts().map((attempt) => attempt.seed)).toEqual(
+    const firstSession = h.store.attempts();
+    expect(firstSession.map((attempt) => attempt.seed)).toEqual(
       [0, 1, 2].map((index) => h.question(index).seed),
     );
+    expect(firstSession.map((attempt) => attempt.sessionId)).toEqual([
+      "11111111-1111-4111-8111-000000000001",
+      "11111111-1111-4111-8111-000000000001",
+      "11111111-1111-4111-8111-000000000001",
+    ]);
+
+    // Again starts a new session with a new sessionId.
+    h.controller.restart(SESSION_SEED + 1);
+    await settle();
+    await h.finish();
+    for (const answer of h.question(0).answers) {
+      pressKey(h.controller, answer);
+    }
+    const saved = h.store.attempts();
+    expect(saved).toHaveLength(4);
+    expect(saved[3]?.sessionId).toBe("11111111-1111-4111-8111-000000000002");
   });
 });
 
@@ -409,6 +434,7 @@ function controllerWith(
     now: () => 0,
     today: () => new Date(0),
     newAttemptId: () => "00000000-0000-4000-8000-000000000000",
+    newSessionId: () => "11111111-1111-4111-8111-000000000000",
     ...extra,
   });
 }

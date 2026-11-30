@@ -1,7 +1,7 @@
 // The public API of guest progress. Code outside src/progress/ imports from
 // here, never from the files behind it.
 
-export { newAttemptId } from "./attempt-id";
+export { newAttemptId, newSessionId } from "./attempt-id";
 export { dictationAttempt } from "./dictation-attempt";
 export {
   GUEST_PROGRESS_KEY,
@@ -10,6 +10,7 @@ export {
   openGuestStore,
   UNREADABLE_PROGRESS_KEY,
 } from "./guest-store";
+export { harmonyAttempt } from "./harmony-attempt";
 export {
   type Migration,
   MIGRATIONS,
@@ -19,8 +20,17 @@ export {
 export {
   type Attempt,
   type AttemptItem,
+  attemptItemSchema,
   attemptSchema,
   GUEST_SCHEMA_VERSION,
   type GuestProgress,
   guestProgressSchema,
+  type HarmonyAttempt,
+  type HarmonyAttemptItem,
+  harmonyAttemptItemSchema,
+  harmonyAttemptSchema,
+  type MelodyAttempt,
+  type MelodyAttemptItem,
+  melodyAttemptItemSchema,
+  melodyAttemptSchema,
 } from "./schema";

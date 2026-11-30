@@ -46,6 +46,7 @@ export type ExerciseDependencies = Readonly<{
   /** The date and time an attempt is answered at: new Date(). */
   today: () => Date;
   newAttemptId: () => string;
+  newSessionId: () => string;
   /** Whether the exercise is currently visible to the person. */
   isVisible?: () => boolean;
 }>;
@@ -119,10 +120,13 @@ export function createExerciseController(
     now,
     today,
     newAttemptId,
+    newSessionId,
     isVisible = () => true,
   }: ExerciseDependencies,
 ): ExerciseController {
   let session = dictationSession(level, sessionSeed);
+  // Set when a session starts (including on Again), shared by all its attempts.
+  let sessionId: string | undefined;
   // Bumped by restart(), cancelOnLeave() (while loading) and dispose(), so
   // callbacks from an old or cancelled load/playback are dropped instead of
   // starting audio or reaching a replaced session.
@@ -148,6 +152,7 @@ export function createExerciseController(
   function perform(effect: SessionEffect<MelodyNote, string>): void {
     switch (effect.type) {
       case "load":
+        sessionId = newSessionId();
         player.load().then(
           later(() =>
             isVisible() ? { type: "loaded" } : { type: "cancelLoad" },
@@ -174,6 +179,8 @@ export function createExerciseController(
         store.save(
           dictationAttempt(effect.result, {
             id: newAttemptId(),
+            sessionId: (sessionId ??= newSessionId()),
+            instrument: player.instrument,
             answeredAt: today(),
           }),
         );

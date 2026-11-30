@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { newAttemptId } from "./attempt-id";
+import { newAttemptId, newSessionId } from "./attempt-id";
 
 describe("newAttemptId", () => {
   it("formats 16 random bytes as a version 4 UUID", () => {
@@ -30,5 +30,14 @@ describe("newAttemptId", () => {
       expect(z.uuidv4().safeParse(id).success).toBe(true);
     }
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("newSessionId", () => {
+  it("generates version 4 UUIDs with the same rules", () => {
+    expect(newSessionId((bytes) => bytes.fill(0))).toBe(
+      "00000000-0000-4000-8000-000000000000",
+    );
+    expect(z.uuidv4().safeParse(newSessionId()).success).toBe(true);
   });
 });
