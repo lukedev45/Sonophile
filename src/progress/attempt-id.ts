@@ -30,3 +30,9 @@ export function newAttemptId(
     hex.slice(20),
   ].join("-");
 }
+
+/**
+ * A new session id: a random version 4 UUID made when a practice session
+ * starts (and again on restart), shared by every attempt in that session.
+ */
+export const newSessionId = newAttemptId;
