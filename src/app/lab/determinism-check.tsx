@@ -1,15 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { checkMelodyGoldens, type MelodyGoldenResult } from "@/theory";
+import { checkMelodyGoldens, checkProgressionGoldens } from "@/theory";
+
+type GoldenCheckRow = Readonly<{
+  name: string;
+  actual: string;
+  expected: string;
+  pass: boolean;
+}>;
 
 /**
- * Runs the generator's golden cases in this browser and shows whether each
- * gives exactly the locked phrase. Questions are regenerated on the server
- * from their seed, so every browser must agree with Node.
+ * Runs the melody and progression generators' golden cases in this browser and
+ * shows whether each gives exactly the locked output. Questions are
+ * regenerated on the server from their seed, so every browser must agree with
+ * Node.
  */
 export function DeterminismCheck() {
-  const [results, setResults] = useState<readonly MelodyGoldenResult[]>();
+  const [results, setResults] = useState<readonly GoldenCheckRow[]>();
   const [problem, setProblem] = useState<string>();
   const [browser, setBrowser] = useState<string>();
 
@@ -17,7 +25,7 @@ export function DeterminismCheck() {
     setProblem(undefined);
     setBrowser(navigator.userAgent);
     try {
-      setResults(checkMelodyGoldens());
+      setResults([...checkMelodyGoldens(), ...checkProgressionGoldens()]);
     } catch (error) {
       setResults(undefined);
       setProblem(error instanceof Error ? error.message : String(error));
@@ -30,8 +38,8 @@ export function DeterminismCheck() {
     <section className="mt-10 border-t pt-6">
       <h2 className="text-xl font-semibold">Determinism self-check</h2>
       <p className="mt-1 text-sm text-gray-600">
-        Generates every golden case in this browser and compares it with the
-        phrase locked in the tests.
+        Generates every golden melody and progression in this browser and
+        compares it with the output locked in the tests.
       </p>
       <button
         type="button"
@@ -54,7 +62,7 @@ export function DeterminismCheck() {
           >
             {passed ? "PASS" : "FAIL"}:{" "}
             {results.filter((result) => result.pass).length} of {results.length}{" "}
-            golden phrases match
+            golden cases match
           </p>
           <p className="mt-1 break-all text-xs text-gray-500">{browser}</p>
           <ul className="mt-2 font-mono text-xs">

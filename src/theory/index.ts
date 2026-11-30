@@ -91,6 +91,29 @@ export {
   pitchAtPosition,
   pitchOfDegreeNear,
 } from "./position";
+export {
+  checkProgressionSettings,
+  generateProgression,
+  type Progression,
+  PROGRESSION_GENERATOR_VERSION,
+  PROGRESSION_LIMITS,
+  type ProgressionSettings,
+  ProgressionSettingsError,
+  type ProgressionSettingsProblem,
+} from "./progression";
+export {
+  checkProgressionGoldens,
+  describeProgression,
+  PROGRESSION_GOLDENS,
+  type ProgressionGolden,
+  type ProgressionGoldenResult,
+} from "./progression-goldens";
+export {
+  PROGRESSION_PRESETS,
+  type ProgressionPresetName,
+  type ProgressionRecipe,
+  progressionSettings,
+} from "./progression-presets";
 export { createRandom, MAX_SEED, type Random } from "./random";
 export { formatRomanNumeral, parseRomanNumeral } from "./roman-numeral";
 export { scaleOfKey } from "./scale";
@@ -112,6 +135,7 @@ export {
   chordTimeline,
   melodyTimeline,
   notesTimeline,
+  progressionTimeline,
   scaleTimeline,
 } from "./timeline-builders";
 export { type UpperVoices, type Voicing, voiceChords } from "./voicing";

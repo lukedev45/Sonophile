@@ -27,6 +27,7 @@ import { stopWhenPageIsLeft } from "../stop-on-leave";
 import { describeTimeline } from "./describe-timeline";
 import { DeterminismCheck } from "./determinism-check";
 import { MelodyPanel } from "./melody-panel";
+import { ProgressionPanel } from "./progression-panel";
 
 const ACCIDENTAL_OPTIONS: ReadonlyArray<{ value: Accidental; label: string }> =
   [
@@ -257,6 +258,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
       )}
 
       <MelodyPanel musicalKey={key} play={play} />
+      <ProgressionPanel key={mode} musicalKey={key} play={play} />
       <DeterminismCheck />
     </main>
   );

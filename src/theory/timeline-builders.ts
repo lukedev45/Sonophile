@@ -1,6 +1,5 @@
 import { defaultCadence } from "./cadence";
 import type { Chord } from "./chord";
-import { elementAt } from "./element-at";
 import { parseInterval, transposePitch } from "./interval";
 import type { Key } from "./key";
 import type { Melody } from "./melody";
@@ -31,10 +30,25 @@ export function cadenceTimeline(key: Key): Timeline {
   }));
 }
 
+/**
+ * A progression, voiced with voiceChords (root in the bass, close position
+ * above, first chord in root position, then least movement), two beats per
+ * chord. One chord gives the same events as chordTimeline.
+ */
+export function progressionTimeline(
+  key: Key,
+  chords: readonly Chord[],
+): Timeline {
+  return voiceChords(key, chords).map((voicing, index) => ({
+    start: index * 2,
+    length: 2,
+    pitches: chordPitches(voicing),
+  }));
+}
+
 /** One chord, voiced as the first chord of a progression, held for two beats. */
 export function chordTimeline(key: Key, chord: Chord): Timeline {
-  const voicing = elementAt(voiceChords(key, [chord]), 0);
-  return [{ start: 0, length: 2, pitches: chordPitches(voicing) }];
+  return progressionTimeline(key, [chord]);
 }
 
 /**
