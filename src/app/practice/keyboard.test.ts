@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { degreeAnswers } from "@/exercises";
-import { type KeyPress, keyAction } from "./keyboard";
+import { chordAnswers, degreeAnswers } from "@/exercises";
+import { describeAnswerKeys, type KeyPress, keyAction } from "./keyboard";
 
 const DEGREES = degreeAnswers("major");
 const MINOR_DEGREES = degreeAnswers("minor");
+const PRIMARY_CHORDS = chordAnswers(["I", "IV", "V"]);
+const ALL_SIX_CHORDS = chordAnswers(["I", "ii", "iii", "IV", "V", "vi"]);
 
 function press(key: string, change: Partial<KeyPress> = {}): KeyPress {
   return {
@@ -72,32 +74,91 @@ describe("keyAction while answering, or listening to a replay", () => {
     });
   });
 
+  it.each(["answering", "listening"] as const)(
+    "maps keys 1-6 to roman numerals by root degree in %s and ignores unused keys",
+    (phase) => {
+      const sixPairs = [
+        ["1", "I"],
+        ["2", "ii"],
+        ["3", "iii"],
+        ["4", "IV"],
+        ["5", "V"],
+        ["6", "vi"],
+      ] as const;
+      for (const [key, answer] of sixPairs) {
+        expect(keyAction(press(key), phase, ALL_SIX_CHORDS)).toEqual({
+          type: "enter",
+          answer,
+        });
+      }
+      expect(keyAction(press("7"), phase, ALL_SIX_CHORDS)).toBeUndefined();
+
+      expect(keyAction(press("1"), phase, PRIMARY_CHORDS)).toEqual({
+        type: "enter",
+        answer: "I",
+      });
+      expect(keyAction(press("4"), phase, PRIMARY_CHORDS)).toEqual({
+        type: "enter",
+        answer: "IV",
+      });
+      expect(keyAction(press("5"), phase, PRIMARY_CHORDS)).toEqual({
+        type: "enter",
+        answer: "V",
+      });
+      for (const unused of ["2", "3", "6", "7"]) {
+        expect(keyAction(press(unused), phase, PRIMARY_CHORDS)).toBeUndefined();
+      }
+    },
+  );
+
+  it("maps flat roman numerals by their root degree number", () => {
+    const modal = chordAnswers(["i", "bII", "bVII"]);
+    expect(keyAction(press("1"), "answering", modal)).toEqual({
+      type: "enter",
+      answer: "i",
+    });
+    expect(keyAction(press("2"), "answering", modal)).toEqual({
+      type: "enter",
+      answer: "bII",
+    });
+    expect(keyAction(press("7"), "answering", modal)).toEqual({
+      type: "enter",
+      answer: "bVII",
+    });
+    expect(keyAction(press("3"), "answering", modal)).toBeUndefined();
+  });
+
   it.each(["0", "8", "9", "!", "Enter", "Delete", " ", "a", "Escape"])(
     "leaves %j alone",
     (key) => {
       expect(keyAction(press(key), "answering", DEGREES)).toBeUndefined();
+      expect(
+        keyAction(press(key), "answering", ALL_SIX_CHORDS),
+      ).toBeUndefined();
     },
   );
 });
 
 describe("keyAction in feedback", () => {
   it("maps C, R and M to hearing again", () => {
-    expect(keyAction(press("c"), "feedback", DEGREES)).toEqual({
-      type: "hear",
-      sound: "cadence",
-    });
-    expect(keyAction(press("R"), "feedback", DEGREES)).toEqual({
-      type: "hear",
-      sound: "question",
-    });
-    expect(keyAction(press("m"), "feedback", DEGREES)).toEqual({
-      type: "hear",
-      sound: "given",
-    });
-    expect(keyAction(press("M"), "feedback", DEGREES)).toEqual({
-      type: "hear",
-      sound: "given",
-    });
+    for (const vocabulary of [DEGREES, ALL_SIX_CHORDS]) {
+      expect(keyAction(press("c"), "feedback", vocabulary)).toEqual({
+        type: "hear",
+        sound: "cadence",
+      });
+      expect(keyAction(press("R"), "feedback", vocabulary)).toEqual({
+        type: "hear",
+        sound: "question",
+      });
+      expect(keyAction(press("m"), "feedback", vocabulary)).toEqual({
+        type: "hear",
+        sound: "given",
+      });
+      expect(keyAction(press("M"), "feedback", vocabulary)).toEqual({
+        type: "hear",
+        sound: "given",
+      });
+    }
   });
 
   // Enter and Space belong to whichever button or link has focus (Next
@@ -107,6 +168,7 @@ describe("keyAction in feedback", () => {
     expect(keyAction(press("Enter"), "feedback", DEGREES)).toBeUndefined();
     expect(keyAction(press(" "), "feedback", DEGREES)).toBeUndefined();
     expect(keyAction(press("3"), "feedback", DEGREES)).toBeUndefined();
+    expect(keyAction(press("4"), "feedback", ALL_SIX_CHORDS)).toBeUndefined();
     expect(keyAction(press("Backspace"), "feedback", DEGREES)).toBeUndefined();
   });
 });
@@ -144,5 +206,23 @@ describe("keys that are never shortcuts", () => {
     expect(
       keyAction(press(key, { [modifier]: true }), "answering", DEGREES),
     ).toBeUndefined();
+  });
+});
+
+describe("describeAnswerKeys", () => {
+  it("summarises contiguous ranges with an en dash and gaps with commas", () => {
+    expect(describeAnswerKeys(DEGREES)).toBe("1–7");
+    expect(describeAnswerKeys(MINOR_DEGREES)).toBe("1–7");
+    expect(describeAnswerKeys(ALL_SIX_CHORDS)).toBe("1–6");
+    expect(describeAnswerKeys(PRIMARY_CHORDS)).toBe("1, 4, 5");
+    expect(describeAnswerKeys(chordAnswers(["I", "IV", "V", "vi"]))).toBe(
+      "1, 4, 5, 6",
+    );
+    expect(describeAnswerKeys(chordAnswers(["I", "ii", "IV", "V", "vi"]))).toBe(
+      "1, 2, 4, 5, 6",
+    );
+    expect(describeAnswerKeys(["I"])).toBe("1");
+    expect(describeAnswerKeys(["I", "V"])).toBe("1, 5");
+    expect(describeAnswerKeys([])).toBe("");
   });
 });

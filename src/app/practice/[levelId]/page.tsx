@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { LEVELS } from "@/exercises";
 import { Exercise } from "../exercise";
-import { levelEntry, levelTitle, PLAYABLE_LEVELS } from "../level-list";
+import { levelEntry, levelTitle } from "../level-list";
 
 type Params = { levelId: string };
 type Props = Readonly<{ params: Promise<Params> }>;
@@ -10,10 +11,10 @@ type Props = Readonly<{ params: Promise<Params> }>;
 export const dynamicParams = false;
 
 export function generateStaticParams(): Params[] {
-  return PLAYABLE_LEVELS.map((level) => ({ levelId: level.id }));
+  return LEVELS.map((level) => ({ levelId: level.id }));
 }
 
-/** "Level 3: All seven · Sonophile". */
+/** "Major melody 3: All seven · Sonophile", "Chords 3: Adding ii · Sonophile". */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const entry = levelEntry((await params).levelId);
   return entry === undefined ? {} : { title: levelTitle(entry) };

@@ -1,4 +1,4 @@
-import { type MelodyLevel, type Skill, SKILLS } from "@/exercises";
+import { type Level, type Skill, SKILLS } from "@/exercises";
 import {
   type DegreeNumber,
   formatScaleDegree,
@@ -7,31 +7,10 @@ import {
 } from "@/theory";
 import { formatAnswer } from "./format-answer";
 
-/** A skill whose levels are currently playable on /practice (melody until PR 6 wires harmony). */
-export type PlayableSkill = Readonly<{
-  id: Skill["id"];
-  name: string;
-  shortName: string;
-  levels: readonly MelodyLevel[];
-}>;
-
-export const PLAYABLE_SKILLS: readonly PlayableSkill[] = SKILLS.flatMap(
-  (skill) => {
-    const levels = skill.levels.filter(
-      (level): level is MelodyLevel => level.exercise === "melody",
-    );
-    return levels.length === 0 ? [] : [{ ...skill, levels }];
-  },
-);
-
-export const PLAYABLE_LEVELS: readonly MelodyLevel[] = PLAYABLE_SKILLS.flatMap(
-  (skill) => skill.levels,
-);
-
 /** A level with its place on its skill's ladder, as the practice pages show it. */
 export type LevelEntry = Readonly<{
-  skill: PlayableSkill;
-  level: MelodyLevel;
+  skill: Skill;
+  level: Level;
   /** 1 for the first level in the skill. */
   number: number;
   /** The id of the level after it in the same skill, if there is one. */
@@ -40,7 +19,7 @@ export type LevelEntry = Readonly<{
 
 /** The level with this id and its place in its skill, or undefined. */
 export function levelEntry(levelId: string): LevelEntry | undefined {
-  for (const skill of PLAYABLE_SKILLS) {
+  for (const skill of SKILLS) {
     const index = skill.levels.findIndex((level) => level.id === levelId);
     const level = skill.levels[index];
     if (level !== undefined) {
@@ -55,15 +34,23 @@ export function levelEntry(levelId: string): LevelEntry | undefined {
   return undefined;
 }
 
-/** "Major melody 3: All seven": the level's heading and page title. */
+/** "Major melody 3: All seven" or "Chords 3: Adding ii": the level's heading and page title. */
 export function levelTitle({ skill, number, level }: LevelEntry): string {
   return `${skill.shortName} ${number}: ${level.name}`;
 }
 
-/** "1 note" or "3 notes": how long each question in the level is. */
-export function noteCount(level: MelodyLevel): string {
-  const { length } = level.melody;
-  return length === 1 ? "1 note" : `${length} notes`;
+/** "1 note", "3 notes", "1 chord" or "4 chords": how long each question in the level is. */
+export function itemCount(level: Level): string {
+  switch (level.exercise) {
+    case "melody": {
+      const { length } = level.melody;
+      return length === 1 ? "1 note" : `${length} notes`;
+    }
+    case "harmony": {
+      const { length } = level.progression;
+      return length === 1 ? "1 chord" : `${length} chords`;
+    }
+  }
 }
 
 /**
@@ -100,5 +87,16 @@ export function describeDegrees(
       (degree, index) => index === 0 || degree === (sorted[index - 1] ?? 0) + 1,
     );
   if (contiguous) return `${labels[0]} to ${labels.at(-1)}`;
+  return `${labels.slice(0, -1).join(", ")} or ${labels.at(-1)}`;
+}
+
+/**
+ * Plain-English summary of the roman numerals a harmony level asks for:
+ * `["I", "IV", "V"]` → `"I, IV or V"`, `["I", "bVII"]` → `"I or ♭VII"`.
+ */
+export function describeChords(chords: readonly string[]): string {
+  const labels = [...new Set(chords)].map(formatAnswer);
+  if (labels.length === 0) return "";
+  if (labels.length === 1) return labels[0] ?? "";
   return `${labels.slice(0, -1).join(", ")} or ${labels.at(-1)}`;
 }

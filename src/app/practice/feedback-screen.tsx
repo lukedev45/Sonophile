@@ -1,17 +1,18 @@
 import type { QuestionResult } from "@/exercises";
-import type { MelodyNote } from "@/theory";
 import type { ExerciseAction } from "./exercise-controller";
+import type { ExerciseCopy, ExerciseItem } from "./exercise-definition";
 import { formatAnswer } from "./format-answer";
 import { primaryButton, secondaryButton } from "./styles";
 
 type Props = Readonly<{
-  result: QuestionResult<MelodyNote, string>;
+  result: QuestionResult<ExerciseItem, string>;
   total: number;
+  copy: ExerciseCopy;
   send: (action: ExerciseAction) => void;
 }>;
 
-/** One question marked: each note right or wrong, the right degree under any wrong one. */
-export function FeedbackScreen({ result, total, send }: Props) {
+/** One question marked: each item right or wrong, the right answer under any wrong one. */
+export function FeedbackScreen({ result, total, copy, send }: Props) {
   const { marks } = result;
   const right = marks.filter((mark) => mark.correct).length;
   const last = result.index + 1 === total;
@@ -37,10 +38,12 @@ export function FeedbackScreen({ result, total, send }: Props) {
                   : "border-red-700 bg-red-50 text-red-900"
               }`}
             >
-              <span className="sr-only">Note {index + 1}: you answered </span>
+              <span className="sr-only">
+                {copy.itemLabel} {index + 1}: you answered{" "}
+              </span>
               {formatAnswer(mark.given)}
             </span>
-            {/* Short enough to sit under the box with five notes at 375 px. */}
+            {/* Short enough to sit under the box with five notes or four chords at 375 px. */}
             {mark.correct ? (
               <span className="text-sm text-green-800">
                 <span aria-hidden="true">✓</span>
@@ -86,8 +89,8 @@ export function FeedbackScreen({ result, total, send }: Props) {
       </button>
 
       <p className="mt-6 hidden text-center text-xs text-gray-500 sm:block">
-        Keys: Enter goes on · C plays the cadence · R the correct phrase · M
-        your answer
+        Keys: Enter goes on · C plays the cadence · R the correct{" "}
+        {copy.shortcutNoun} · M your answer
       </p>
     </section>
   );
