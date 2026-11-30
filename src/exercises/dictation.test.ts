@@ -227,4 +227,45 @@ describe("a dictation session", () => {
       },
     });
   });
+
+  it.each(["dorian", "mixolydian", "lydian", "phrygian"] as const)(
+    "builds vamp timelines and runs a full %s session through the engine",
+    (mode) => {
+      const level = melodyLevel(`melody-${mode}-2`);
+      const questions = questionSeeds(1, 10).map((seed) =>
+        questionForLevel(level, seed),
+      );
+      const vocabulary = degreeAnswers(mode);
+      let session = startSession(questions, vocabulary);
+      const send = (event: SessionEvent<string>) => {
+        session = reduceSession(session, event).session;
+      };
+      send({ type: "start" });
+      send({ type: "loaded" });
+      for (const question of questions) {
+        expect(
+          dictationTimeline("cadence-then-question", question, []).length,
+        ).toBe(3 + question.items.length);
+        expect(dictationTimeline("given", question, question.answers)).toEqual(
+          dictationTimeline("question", question, []),
+        );
+        send({ type: "playbackEnded", playbackId: session.playbackId, at: 0 });
+        for (const answer of question.answers) {
+          send({ type: "enter", answer, at: 1000 });
+        }
+        send({ type: "next" });
+      }
+      expect(session.phase).toEqual({
+        name: "summary",
+        summary: {
+          questions: 10,
+          fullyCorrect: 10,
+          itemsCorrect: 40,
+          itemsTotal: 40,
+          percentCorrect: 100,
+          confusions: [],
+        },
+      });
+    },
+  );
 });
