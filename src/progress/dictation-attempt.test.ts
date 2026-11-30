@@ -42,6 +42,7 @@ function result(
 
 // The question behind exampleAttempt: F#4 E4 D4 in D major.
 const QUESTION: MelodyQuestion = {
+  exercise: "melody",
   levelId: "melody-major-5",
   seed: 123456,
   generatorVersion: 1,
@@ -92,10 +93,12 @@ describe("dictationAttempt", () => {
     ]);
   });
 
-  it("gives an attempt the schema accepts for questions from every level", () => {
+  it("gives an attempt the schema accepts for questions from every melody level", () => {
     for (const level of LEVELS) {
+      if (level.exercise !== "melody") continue;
       for (let seed = 0; seed < 50; seed += 1) {
         const question = makeQuestion(level.id, seed * 7919);
+        if (question.exercise !== "melody") continue;
         const given = question.answers.map((answer, index) =>
           index === 0 ? answer : "1",
         );
@@ -113,6 +116,7 @@ describe("dictationAttempt", () => {
 
   it("stores minor-key attempts with b3, b6 and b7 in the version 1 schema", () => {
     const minorQuestion: MelodyQuestion = {
+      exercise: "melody",
       levelId: "melody-minor-5",
       seed: 42,
       generatorVersion: 1,
