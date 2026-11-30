@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { MAX_SEED } from "@/theory";
-import { exampleAttempt } from "./example-attempt.testutil";
+import {
+  exampleAttempt,
+  exampleHarmonyAttempt,
+} from "./example-attempt.testutil";
 import {
   type Attempt,
   attemptSchema,
@@ -8,7 +11,7 @@ import {
   guestProgressSchema,
 } from "./schema";
 
-// The example attempt with one field replaced, as stored data might be.
+// The example melody attempt with one field replaced, as stored data might be.
 function withField(field: string, value: unknown): Record<string, unknown> {
   return { ...exampleAttempt(), [field]: value };
 }
@@ -26,9 +29,48 @@ function withAsked(field: string, value: unknown): Record<string, unknown> {
   return { ...attempt, items: [{ ...first, asked }, ...rest] };
 }
 
+function withHarmonyField(
+  field: string,
+  value: unknown,
+): Record<string, unknown> {
+  return { ...exampleHarmonyAttempt(), [field]: value };
+}
+
+function withHarmonyItem(
+  field: string,
+  value: unknown,
+): Record<string, unknown> {
+  const attempt = exampleHarmonyAttempt();
+  const [first, ...rest] = attempt.items;
+  return { ...attempt, items: [{ ...first, [field]: value }, ...rest] };
+}
+
+function withHarmonyAsked(
+  field: string,
+  value: unknown,
+): Record<string, unknown> {
+  const attempt = exampleHarmonyAttempt();
+  const [first, ...rest] = attempt.items;
+  const asked = { ...first?.asked, [field]: value };
+  return { ...attempt, items: [{ ...first, asked }, ...rest] };
+}
+
 describe("attemptSchema", () => {
-  it("accepts an attempt and returns it unchanged", () => {
+  it("accepts melody and harmony attempts and returns them unchanged", () => {
     expect(attemptSchema.parse(exampleAttempt())).toEqual(exampleAttempt());
+    expect(attemptSchema.parse(exampleHarmonyAttempt())).toEqual(
+      exampleHarmonyAttempt(),
+    );
+  });
+
+  it("accepts null sessionId (for attempts migrated from version 1)", () => {
+    expect(
+      attemptSchema.parse({ ...exampleAttempt(), sessionId: null }).sessionId,
+    ).toBeNull();
+    expect(
+      attemptSchema.parse({ ...exampleHarmonyAttempt(), sessionId: null })
+        .sessionId,
+    ).toBeNull();
   });
 
   it("accepts the limits of each number", () => {
@@ -37,13 +79,12 @@ describe("attemptSchema", () => {
       seed: MAX_SEED,
       responseTimeMs: 0,
       cadenceReplays: 0,
-      phraseReplays: 0,
+      questionReplays: 0,
     };
     expect(attemptSchema.safeParse(attempt).success).toBe(true);
     expect(attemptSchema.safeParse({ ...attempt, seed: 0 }).success).toBe(true);
   });
 
-  // Phase 3 stores minor-key questions in the same format.
   it("accepts any key and degree the theory module writes", () => {
     const attempt = exampleAttempt();
     const minor = {
@@ -58,6 +99,30 @@ describe("attemptSchema", () => {
     expect(attemptSchema.safeParse(minor).success).toBe(true);
   });
 
+  it("accepts any canonical roman numeral the theory module writes", () => {
+    const attempt = exampleHarmonyAttempt();
+    const varied = {
+      ...attempt,
+      key: "Eb minor",
+      items: [
+        { position: 0, asked: { numeral: "i" }, given: "bIII", correct: false },
+        {
+          position: 1,
+          asked: { numeral: "vii°" },
+          given: "III+",
+          correct: false,
+        },
+        {
+          position: 2,
+          asked: { numeral: "bVII" },
+          given: "#iv°",
+          correct: false,
+        },
+      ],
+    };
+    expect(attemptSchema.safeParse(varied).success).toBe(true);
+  });
+
   it("accepts a scale position below the tonic", () => {
     expect(
       attemptSchema.safeParse(withAsked("scalePosition", -3)).success,
@@ -67,6 +132,10 @@ describe("attemptSchema", () => {
   it.each([
     ["id", "not-a-uuid"],
     ["id", "123e4567-e89b-12d3-a456-426614174000"], // version 1, not 4
+    ["sessionId", "not-a-uuid"],
+    ["sessionId", "123e4567-e89b-12d3-a456-426614174000"], // version 1, not 4
+    ["sessionId", ""],
+    ["exercise", "intervals"],
     ["levelId", ""],
     ["seed", -1],
     ["seed", MAX_SEED + 1],
@@ -76,15 +145,17 @@ describe("attemptSchema", () => {
     ["key", "d major"],
     ["key", "D Major"],
     ["key", "H major"],
+    ["instrument", ""],
+    ["instrument", "kazoo"],
     ["fullyCorrect", "false"],
     ["responseTimeMs", -1],
     ["responseTimeMs", 4210.5],
     ["cadenceReplays", -1],
-    ["phraseReplays", 0.5],
+    ["questionReplays", 0.5],
     ["answeredAt", "25/11/2026"],
     ["answeredAt", "2026-11-25T09:30:00.000+01:00"],
     ["items", []],
-  ])("rejects %s set to %j", (field, value) => {
+  ])("rejects a melody attempt with %s set to %j", (field, value) => {
     expect(attemptSchema.safeParse(withField(field, value)).success).toBe(
       false,
     );
@@ -95,9 +166,10 @@ describe("attemptSchema", () => {
     ["position", 0.5],
     ["given", "8"],
     ["given", "three"],
+    ["given", "I"],
     ["given", ""],
     ["correct", 1],
-  ])("rejects an item with %s set to %j", (field, value) => {
+  ])("rejects a melody item with %s set to %j", (field, value) => {
     expect(attemptSchema.safeParse(withItem(field, value)).success).toBe(false);
   });
 
@@ -105,13 +177,65 @@ describe("attemptSchema", () => {
     ["degree", "0"],
     ["degree", "3b"],
     ["scalePosition", 1.5],
-  ])("rejects an item asked with %s set to %j", (field, value) => {
+  ])("rejects a melody item asked with %s set to %j", (field, value) => {
     expect(attemptSchema.safeParse(withAsked(field, value)).success).toBe(
       false,
     );
   });
 
-  it.each(["id", "key", "items"])("rejects an attempt without %s", (field) => {
+  it.each([
+    ["numeral", ""],
+    ["numeral", "1"],
+    ["numeral", "b3"],
+    ["numeral", "VIII"],
+    ["numeral", "I7"],
+    // Accepted by parseRomanNumeral, but not canonical (writes back as "vii°").
+    ["numeral", "viio"],
+    ["numeral", " I"],
+    ["numeral", "Iv"],
+  ])("rejects a harmony item asked with %s set to %j", (field, value) => {
+    expect(
+      attemptSchema.safeParse(withHarmonyAsked(field, value)).success,
+    ).toBe(false);
+  });
+
+  it.each([
+    ["position", -1],
+    ["given", ""],
+    ["given", "3"],
+    ["given", "viio"],
+    ["given", "VII+1"],
+    ["correct", "true"],
+  ])("rejects a harmony item with %s set to %j", (field, value) => {
+    expect(attemptSchema.safeParse(withHarmonyItem(field, value)).success).toBe(
+      false,
+    );
+  });
+
+  it("rejects mismatched exercise and item shapes", () => {
+    expect(
+      attemptSchema.safeParse({
+        ...exampleAttempt(),
+        items: exampleHarmonyAttempt().items,
+      }).success,
+    ).toBe(false);
+    expect(
+      attemptSchema.safeParse({
+        ...exampleHarmonyAttempt(),
+        items: exampleAttempt().items,
+      }).success,
+    ).toBe(false);
+  });
+
+  it.each([
+    "id",
+    "sessionId",
+    "exercise",
+    "key",
+    "instrument",
+    "questionReplays",
+    "items",
+  ])("rejects an attempt without %s", (field) => {
     const attempt: Record<string, unknown> = exampleAttempt();
     delete attempt[field];
     expect(attemptSchema.safeParse(attempt).success).toBe(false);
@@ -121,26 +245,43 @@ describe("attemptSchema", () => {
   // dropped field would be lost for good.
   it("rejects unknown fields at every level", () => {
     expect(attemptSchema.safeParse(withField("extra", 1)).success).toBe(false);
+    expect(attemptSchema.safeParse(withField("phraseReplays", 0)).success).toBe(
+      false,
+    );
     expect(attemptSchema.safeParse(withItem("extra", 1)).success).toBe(false);
     expect(attemptSchema.safeParse(withAsked("extra", 1)).success).toBe(false);
+    expect(attemptSchema.safeParse(withHarmonyField("extra", 1)).success).toBe(
+      false,
+    );
+    expect(attemptSchema.safeParse(withHarmonyItem("extra", 1)).success).toBe(
+      false,
+    );
+    expect(attemptSchema.safeParse(withHarmonyAsked("extra", 1)).success).toBe(
+      false,
+    );
   });
 });
 
 describe("guestProgressSchema", () => {
-  it("accepts the current version with or without attempts", () => {
+  it("accepts version 2 with empty, melody and harmony attempts", () => {
+    expect(GUEST_SCHEMA_VERSION).toBe(2);
     const empty = { schemaVersion: GUEST_SCHEMA_VERSION, attempts: [] };
-    const full = { schemaVersion: 1, attempts: [exampleAttempt()] };
+    const full = {
+      schemaVersion: 2,
+      attempts: [exampleAttempt(), exampleHarmonyAttempt()],
+    };
     expect(guestProgressSchema.parse(empty)).toEqual(empty);
     expect(guestProgressSchema.parse(full)).toEqual(full);
   });
 
   it("rejects any other version, unknown fields and bad attempts", () => {
     for (const progress of [
-      { schemaVersion: 2, attempts: [] },
+      { schemaVersion: 1, attempts: [] },
+      { schemaVersion: 3, attempts: [] },
       { attempts: [] },
-      { schemaVersion: 1 },
-      { schemaVersion: 1, attempts: [], extra: true },
-      { schemaVersion: 1, attempts: [{ id: 1 }] },
+      { schemaVersion: 2 },
+      { schemaVersion: 2, attempts: [], extra: true },
+      { schemaVersion: 2, attempts: [{ id: 1 }] },
       [],
       null,
     ]) {
