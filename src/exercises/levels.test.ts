@@ -87,6 +87,28 @@ const EXPECTED_HARMONY_RECIPES = [
   },
 ];
 
+const EXPECTED_MODAL_RECIPES = [
+  {
+    length: 1,
+    degrees: ALL,
+    range: { low: 0, high: 7 },
+    maxMove: 1,
+  },
+  {
+    length: 4,
+    degrees: ALL,
+    range: { low: 0, high: 7 },
+    maxMove: 1,
+    endDegrees: [1],
+  },
+  {
+    length: 5,
+    degrees: ALL,
+    range: { low: 0, high: 7 },
+    maxMove: 2,
+  },
+];
+
 describe("LEVELS", () => {
   it("keeps the 8 major melody levels and reuses their recipes for minor", () => {
     // The tables in the Phase 2 and Phase 3 briefs. Single notes have no moves,
@@ -174,6 +196,50 @@ describe("LEVELS", () => {
     );
   });
 
+  it("includes three levels for each of the four modal skills, matching the brief", () => {
+    const melodyLevels = LEVELS.filter((level) => level.exercise === "melody");
+    for (const mode of [
+      "dorian",
+      "mixolydian",
+      "lydian",
+      "phrygian",
+    ] as const) {
+      const skillId = `melody-${mode}` as const;
+      const modal = melodyLevels.filter((level) => level.skillId === skillId);
+      expect(
+        modal.map(
+          ({
+            id,
+            skillId: sid,
+            exercise,
+            mode: m,
+            keyPool,
+            sessionLength,
+            melody,
+          }) => ({
+            id,
+            skillId: sid,
+            exercise,
+            mode: m,
+            keyPool,
+            sessionLength,
+            melody,
+          }),
+        ),
+      ).toEqual(
+        EXPECTED_MODAL_RECIPES.map((melody, index) => ({
+          id: `${skillId}-${index + 1}`,
+          skillId,
+          exercise: "melody",
+          mode,
+          keyPool: mode,
+          sessionLength: 10,
+          melody,
+        })),
+      );
+    }
+  });
+
   it("have a session length of 10", () => {
     expect(SESSION_LENGTH).toBe(10);
   });
@@ -218,16 +284,28 @@ describe("SKILLS", () => {
       "melody-major",
       "melody-minor",
       "harmony-major",
+      "melody-dorian",
+      "melody-mixolydian",
+      "melody-lydian",
+      "melody-phrygian",
     ]);
     expect(SKILLS.map((skill) => skill.name)).toEqual([
       "Melody: major",
       "Melody: minor",
       "Chords and progressions",
+      "Melody: dorian",
+      "Melody: mixolydian",
+      "Melody: lydian",
+      "Melody: phrygian",
     ]);
     expect(SKILLS.map((skill) => skill.shortName)).toEqual([
       "Major melody",
       "Minor melody",
       "Chords",
+      "Dorian melody",
+      "Mixolydian melody",
+      "Lydian melody",
+      "Phrygian melody",
     ]);
     expect(new Set(SKILLS.map((skill) => skill.id)).size).toBe(SKILLS.length);
     for (const skill of SKILLS) {
