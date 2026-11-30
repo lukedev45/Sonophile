@@ -64,6 +64,21 @@ describe("keyAction while answering, or listening to a replay", () => {
     }
   });
 
+  it("maps keys 1-7 to modal degrees including #4 in lydian and b2 in phrygian", () => {
+    expect(keyAction(press("4"), "answering", degreeAnswers("lydian"))).toEqual(
+      { type: "enter", answer: "#4" },
+    );
+    expect(
+      keyAction(press("2"), "answering", degreeAnswers("phrygian")),
+    ).toEqual({ type: "enter", answer: "b2" });
+    expect(
+      keyAction(press("7"), "answering", degreeAnswers("mixolydian")),
+    ).toEqual({ type: "enter", answer: "b7" });
+    expect(keyAction(press("3"), "answering", degreeAnswers("dorian"))).toEqual(
+      { type: "enter", answer: "b3" },
+    );
+  });
+
   it("ignores a number key when its degree is not in the vocabulary", () => {
     expect(
       keyAction(press("2"), "answering", ["1", "b3", "5"]),
