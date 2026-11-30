@@ -62,6 +62,42 @@ const QUESTION_GOLDENS = [
     seed: 1,
     expected: "A major: 4:D4 2:B3 3:C#4 4:D4 2:B3",
   },
+  { levelId: "melody-minor-1", seed: 0, expected: "E minor: b3:G4" },
+  { levelId: "melody-minor-1", seed: 1, expected: "F# minor: 5:C#5" },
+  { levelId: "melody-minor-1", seed: MAX_SEED, expected: "F minor: 5:C5" },
+  { levelId: "melody-minor-2", seed: 1, expected: "F# minor: 4:B4" },
+  { levelId: "melody-minor-3", seed: 1, expected: "F# minor: 5:C#5" },
+  { levelId: "melody-minor-4", seed: 1, expected: "F# minor: 5:C#5 4:B4" },
+  {
+    levelId: "melody-minor-5",
+    seed: 1,
+    expected: "F# minor: 5:C#5 4:B4 5:C#5",
+  },
+  {
+    levelId: "melody-minor-5",
+    seed: 123456789,
+    expected: "G minor: 1:G3 2:A3 b3:Bb3",
+  },
+  {
+    levelId: "melody-minor-6",
+    seed: 1,
+    expected: "F# minor: 5:C#5 b6:D5 b7:E5 1:F#5",
+  },
+  {
+    levelId: "melody-minor-7",
+    seed: 1,
+    expected: "F# minor: 5:C#5 b3:A4 4:B4 5:C#5 4:B4",
+  },
+  {
+    levelId: "melody-minor-8",
+    seed: 0,
+    expected: "E minor: b6:C4 5:B3 1:E4 b7:D4 b6:C4",
+  },
+  {
+    levelId: "melody-minor-8",
+    seed: 1,
+    expected: "F# minor: 4:B4 1:F#4 2:G#4 b3:A4 1:F#4",
+  },
 ] as const;
 
 describe("the golden questions of question generator version 1", () => {

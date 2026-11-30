@@ -19,7 +19,12 @@ export {
   type Sound,
   startSession,
 } from "./engine";
-export { KEY_POOLS, type KeyPoolId, MAJOR_KEY_POOL } from "./key-pool";
+export {
+  KEY_POOLS,
+  type KeyPoolId,
+  MAJOR_KEY_POOL,
+  MINOR_KEY_POOL,
+} from "./key-pool";
 export {
   type ExerciseKind,
   type Level,

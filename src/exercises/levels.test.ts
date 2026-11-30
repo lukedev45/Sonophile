@@ -11,13 +11,70 @@ import {
 
 const ALL = [1, 2, 3, 4, 5, 6, 7];
 
+const EXPECTED_RECIPES = [
+  {
+    length: 1,
+    degrees: [1, 3, 5],
+    range: { low: 0, high: 7 },
+    maxMove: 1,
+  },
+  {
+    length: 1,
+    degrees: [1, 2, 3, 4, 5],
+    range: { low: 0, high: 7 },
+    maxMove: 1,
+  },
+  {
+    length: 1,
+    degrees: ALL,
+    range: { low: 0, high: 7 },
+    maxMove: 1,
+  },
+  {
+    length: 2,
+    degrees: ALL,
+    range: { low: 0, high: 7 },
+    maxMove: 1,
+    startDegrees: [1, 3, 5],
+  },
+  {
+    length: 3,
+    degrees: ALL,
+    range: { low: 0, high: 7 },
+    maxMove: 1,
+    startDegrees: [1, 3, 5],
+  },
+  {
+    length: 4,
+    degrees: ALL,
+    range: { low: 0, high: 7 },
+    maxMove: 1,
+    endDegrees: [1],
+  },
+  {
+    length: 5,
+    degrees: ALL,
+    range: { low: 0, high: 7 },
+    maxMove: 2,
+  },
+  {
+    length: 5,
+    degrees: ALL,
+    range: { low: -3, high: 7 },
+    maxMove: 4,
+  },
+];
+
 describe("LEVELS", () => {
-  it("keeps the 8 major melody levels with their exercise, skill, key pool and recipes", () => {
-    // The table in the Phase 2 brief. Single notes have no moves, so their
-    // largest move is 1, which has no effect (see question.test.ts). Repeats
-    // are left out, which means off.
+  it("keeps the 8 major melody levels and reuses their recipes for minor", () => {
+    // The tables in the Phase 2 and Phase 3 briefs. Single notes have no moves,
+    // so their largest move is 1, which has no effect (see question.test.ts).
+    // Repeats are left out, which means off.
+    const major = LEVELS.filter((level) => level.skillId === "melody-major");
+    const minor = LEVELS.filter((level) => level.skillId === "melody-minor");
+
     expect(
-      LEVELS.map(
+      major.map(
         ({ id, skillId, exercise, mode, keyPool, sessionLength, melody }) => ({
           id,
           skillId,
@@ -28,123 +85,41 @@ describe("LEVELS", () => {
           melody,
         }),
       ),
-    ).toEqual([
-      {
-        id: "melody-major-1",
+    ).toEqual(
+      EXPECTED_RECIPES.map((melody, index) => ({
+        id: `melody-major-${index + 1}`,
         skillId: "melody-major",
         exercise: "melody",
         mode: "major",
         keyPool: "major",
         sessionLength: 10,
-        melody: {
-          length: 1,
-          degrees: [1, 3, 5],
-          range: { low: 0, high: 7 },
-          maxMove: 1,
-        },
-      },
-      {
-        id: "melody-major-2",
-        skillId: "melody-major",
+        melody,
+      })),
+    );
+
+    expect(
+      minor.map(
+        ({ id, skillId, exercise, mode, keyPool, sessionLength, melody }) => ({
+          id,
+          skillId,
+          exercise,
+          mode,
+          keyPool,
+          sessionLength,
+          melody,
+        }),
+      ),
+    ).toEqual(
+      EXPECTED_RECIPES.map((melody, index) => ({
+        id: `melody-minor-${index + 1}`,
+        skillId: "melody-minor",
         exercise: "melody",
-        mode: "major",
-        keyPool: "major",
+        mode: "minor",
+        keyPool: "minor",
         sessionLength: 10,
-        melody: {
-          length: 1,
-          degrees: [1, 2, 3, 4, 5],
-          range: { low: 0, high: 7 },
-          maxMove: 1,
-        },
-      },
-      {
-        id: "melody-major-3",
-        skillId: "melody-major",
-        exercise: "melody",
-        mode: "major",
-        keyPool: "major",
-        sessionLength: 10,
-        melody: {
-          length: 1,
-          degrees: ALL,
-          range: { low: 0, high: 7 },
-          maxMove: 1,
-        },
-      },
-      {
-        id: "melody-major-4",
-        skillId: "melody-major",
-        exercise: "melody",
-        mode: "major",
-        keyPool: "major",
-        sessionLength: 10,
-        melody: {
-          length: 2,
-          degrees: ALL,
-          range: { low: 0, high: 7 },
-          maxMove: 1,
-          startDegrees: [1, 3, 5],
-        },
-      },
-      {
-        id: "melody-major-5",
-        skillId: "melody-major",
-        exercise: "melody",
-        mode: "major",
-        keyPool: "major",
-        sessionLength: 10,
-        melody: {
-          length: 3,
-          degrees: ALL,
-          range: { low: 0, high: 7 },
-          maxMove: 1,
-          startDegrees: [1, 3, 5],
-        },
-      },
-      {
-        id: "melody-major-6",
-        skillId: "melody-major",
-        exercise: "melody",
-        mode: "major",
-        keyPool: "major",
-        sessionLength: 10,
-        melody: {
-          length: 4,
-          degrees: ALL,
-          range: { low: 0, high: 7 },
-          maxMove: 1,
-          endDegrees: [1],
-        },
-      },
-      {
-        id: "melody-major-7",
-        skillId: "melody-major",
-        exercise: "melody",
-        mode: "major",
-        keyPool: "major",
-        sessionLength: 10,
-        melody: {
-          length: 5,
-          degrees: ALL,
-          range: { low: 0, high: 7 },
-          maxMove: 2,
-        },
-      },
-      {
-        id: "melody-major-8",
-        skillId: "melody-major",
-        exercise: "melody",
-        mode: "major",
-        keyPool: "major",
-        sessionLength: 10,
-        melody: {
-          length: 5,
-          degrees: ALL,
-          range: { low: -3, high: 7 },
-          maxMove: 4,
-        },
-      },
-    ]);
+        melody,
+      })),
+    );
   });
 
   it("have a session length of 10", () => {
@@ -177,7 +152,14 @@ describe("LEVELS", () => {
 
 describe("SKILLS", () => {
   it("lists each skill with unique ids, non-empty names, and its levels in order", () => {
-    expect(SKILLS.map((skill) => skill.id)).toEqual(["melody-major"]);
+    expect(SKILLS.map((skill) => skill.id)).toEqual([
+      "melody-major",
+      "melody-minor",
+    ]);
+    expect(SKILLS.map((skill) => skill.name)).toEqual([
+      "Melody: major",
+      "Melody: minor",
+    ]);
     expect(new Set(SKILLS.map((skill) => skill.id)).size).toBe(SKILLS.length);
     for (const skill of SKILLS) {
       expect(skill.name.trim()).not.toBe("");

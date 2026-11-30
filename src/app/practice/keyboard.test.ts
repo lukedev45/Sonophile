@@ -3,6 +3,7 @@ import { degreeAnswers } from "@/exercises";
 import { type KeyPress, keyAction } from "./keyboard";
 
 const DEGREES = degreeAnswers("major");
+const MINOR_DEGREES = degreeAnswers("minor");
 
 function press(key: string, change: Partial<KeyPress> = {}): KeyPress {
   return {
@@ -42,6 +43,34 @@ describe("keyAction while answering, or listening to a replay", () => {
       }
     },
   );
+
+  it("maps keys 1-7 to the matching altered degrees in minor keys", () => {
+    const pairs = [
+      ["1", "1"],
+      ["2", "2"],
+      ["3", "b3"],
+      ["4", "4"],
+      ["5", "5"],
+      ["6", "b6"],
+      ["7", "b7"],
+    ] as const;
+    for (const [key, answer] of pairs) {
+      expect(keyAction(press(key), "answering", MINOR_DEGREES)).toEqual({
+        type: "enter",
+        answer,
+      });
+    }
+  });
+
+  it("ignores a number key when its degree is not in the vocabulary", () => {
+    expect(
+      keyAction(press("2"), "answering", ["1", "b3", "5"]),
+    ).toBeUndefined();
+    expect(keyAction(press("3"), "answering", ["1", "b3", "5"])).toEqual({
+      type: "enter",
+      answer: "b3",
+    });
+  });
 
   it.each(["0", "8", "9", "!", "Enter", "Delete", " ", "a", "Escape"])(
     "leaves %j alone",

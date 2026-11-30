@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LEVELS } from "@/exercises";
+import { LEVELS, SKILLS } from "@/exercises";
 import {
   describeDegrees,
   levelEntry,
@@ -8,34 +8,47 @@ import {
 } from "./level-list";
 
 describe("levelEntry", () => {
-  it("numbers levels from 1 and links each to the next", () => {
+  it("numbers levels from 1 within each skill and links each to the next in that skill", () => {
     expect(levelEntry("melody-major-1")).toMatchObject({
       number: 1,
       nextId: "melody-major-2",
+      skill: { id: "melody-major", name: "Melody: major" },
     });
     expect(levelEntry("melody-major-7")).toMatchObject({
       number: 7,
       nextId: "melody-major-8",
     });
+    expect(levelEntry("melody-minor-1")).toMatchObject({
+      number: 1,
+      nextId: "melody-minor-2",
+      skill: { id: "melody-minor", name: "Melody: minor" },
+    });
+    expect(levelEntry("melody-minor-7")).toMatchObject({
+      number: 7,
+      nextId: "melody-minor-8",
+    });
   });
 
-  it("gives the last level no next level", () => {
-    const last = LEVELS.at(-1);
-    expect(levelEntry(last?.id ?? "")).toMatchObject({
-      number: LEVELS.length,
-      nextId: undefined,
-    });
+  it("gives the last level of each skill no next level", () => {
+    for (const skill of SKILLS) {
+      const last = skill.levels.at(-1);
+      expect(levelEntry(last?.id ?? "")).toMatchObject({
+        number: skill.levels.length,
+        nextId: undefined,
+      });
+    }
   });
 
   it("finds no entry for an unknown id", () => {
     expect(levelEntry("melody-major-9")).toBeUndefined();
+    expect(levelEntry("melody-minor-9")).toBeUndefined();
     expect(levelEntry("")).toBeUndefined();
   });
 });
 
 describe("noteCount", () => {
   it("says how many notes each question has", () => {
-    expect(LEVELS.map(noteCount)).toEqual([
+    const expected = [
       "1 note",
       "1 note",
       "1 note",
@@ -44,21 +57,31 @@ describe("noteCount", () => {
       "4 notes",
       "5 notes",
       "5 notes",
-    ]);
+    ];
+    expect(LEVELS.map(noteCount)).toEqual([...expected, ...expected]);
   });
 });
 
 describe("levelTitle", () => {
-  it("names a level by its number and name", () => {
-    const entry = levelEntry("melody-major-3");
-    expect(entry && levelTitle(entry)).toBe("Level 3: All seven");
+  it("names a level by its skill short name, number and name", () => {
+    const major = levelEntry("melody-major-3");
+    expect(major && levelTitle(major)).toBe("Major melody 3: All seven");
+    const minor = levelEntry("melody-minor-1");
+    expect(minor && levelTitle(minor)).toBe(
+      "Minor melody 1: Home notes: 1, ♭3, 5",
+    );
   });
 });
 
 describe("describeDegrees", () => {
-  it("summarises each level's degrees in plain English", () => {
+  it("summarises each major level's degrees in plain English", () => {
+    const majorLevels = LEVELS.filter(
+      (level) => level.skillId === "melody-major",
+    );
     expect(
-      LEVELS.map((level) => describeDegrees(level.melody.degrees)),
+      majorLevels.map((level) =>
+        describeDegrees(level.melody.degrees, level.mode),
+      ),
     ).toEqual([
       "1, 3 or 5",
       "1 to 5",
@@ -68,6 +91,26 @@ describe("describeDegrees", () => {
       "1 to 7",
       "1 to 7",
       "1 to 7",
+    ]);
+  });
+
+  it("shows flat signs for altered minor degrees", () => {
+    const minorLevels = LEVELS.filter(
+      (level) => level.skillId === "melody-minor",
+    );
+    expect(
+      minorLevels.map((level) =>
+        describeDegrees(level.melody.degrees, level.mode),
+      ),
+    ).toEqual([
+      "1, ♭3 or 5",
+      "1, 2, ♭3, 4 or 5",
+      "1, 2, ♭3, 4, 5, ♭6 or ♭7",
+      "1, 2, ♭3, 4, 5, ♭6 or ♭7",
+      "1, 2, ♭3, 4, 5, ♭6 or ♭7",
+      "1, 2, ♭3, 4, 5, ♭6 or ♭7",
+      "1, 2, ♭3, 4, 5, ♭6 or ♭7",
+      "1, 2, ♭3, 4, 5, ♭6 or ♭7",
     ]);
   });
 

@@ -5,10 +5,11 @@ The practice pages: `/practice` lists the levels, and `/practice/[levelId]` runs
 ## How it fits together
 
 - `exercise-controller.ts`: connects the pure engine (`@/exercises`) to the player (`@/audio`) and the guest store (`@/progress`). It sends an action to the engine and carries out the effects it returns at once: load, play, stop and record. It also turns what the player and the clock report back into engine events. React only renders the session and calls `send()`, so the wiring is tested with the fake player and no browser.
-- `keyboard.ts`: maps a key press to an action, depending on the phase. The page cancels a key's normal job only when it maps to something.
+- `keyboard.ts`: maps a key press to an action, depending on the phase. Keys 1–7 match the degree number in the vocabulary (`3` enters `b3` in minor). The page cancels a key's normal job only when it maps to something.
+- `format-answer.ts`: renders stored flat signs (`b3`, `b6`, `b7`) with `♭` on screen while engine and stored text stay ASCII.
 - `exercise.tsx`: owns the controller and the keyboard listener, and picks the screen for the phase: `start-screen.tsx`, `question-screen.tsx`, `feedback-screen.tsx` or `summary-screen.tsx`.
 - `player-provider.tsx` and `layout.tsx`: one player for all practice pages, kept in the layout, which stays mounted between levels. The piano loads once, and one audio context serves every session.
-- `level-list.ts`: a level's number on the ladder, the level after it, and its degree summary.
+- `level-list.ts`: a level's skill, its number on that skill's ladder, the next level in the same skill, and its degree summary.
 - `../stop-on-leave.ts`: runs a callback when the page is left (`pagehide`) or hidden (`visibilitychange`). `exercise.tsx` uses it to stop playback and cancel any in-flight load, and calls `controller.dispose()` on unmount, since the player outlives the exercise.
 - `apple-mobile.ts` and `silent-switch-hint.tsx`: "No sound? Check your phone isn't on silent." on iPhone and iPad, from the start screen until the first answer.
 

@@ -1,6 +1,7 @@
 import type { QuestionResult } from "@/exercises";
 import type { MelodyNote } from "@/theory";
 import type { ExerciseAction } from "./exercise-controller";
+import { formatAnswer } from "./format-answer";
 import { primaryButton, secondaryButton } from "./styles";
 
 type Props = Readonly<{
@@ -30,14 +31,14 @@ export function FeedbackScreen({ result, total, send }: Props) {
         {marks.map((mark, index) => (
           <li key={index} className="flex w-14 flex-col items-center gap-1">
             <span
-              className={`flex size-12 items-center justify-center rounded-lg border-2 text-xl font-semibold ${
+              className={`flex h-12 min-w-12 items-center justify-center rounded-lg border-2 px-1 text-xl font-semibold ${
                 mark.correct
                   ? "border-green-700 bg-green-50 text-green-900"
                   : "border-red-700 bg-red-50 text-red-900"
               }`}
             >
               <span className="sr-only">Note {index + 1}: you answered </span>
-              {mark.given}
+              {formatAnswer(mark.given)}
             </span>
             {/* Short enough to sit under the box with five notes at 375 px. */}
             {mark.correct ? (
@@ -47,7 +48,8 @@ export function FeedbackScreen({ result, total, send }: Props) {
               </span>
             ) : (
               <span className="text-sm text-red-800">
-                <span className="sr-only">, wrong: it </span>was {mark.asked}
+                <span className="sr-only">, wrong: it </span>was{" "}
+                {formatAnswer(mark.asked)}
               </span>
             )}
           </li>

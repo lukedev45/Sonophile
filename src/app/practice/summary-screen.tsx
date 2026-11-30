@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { SessionSummary } from "@/exercises";
+import { formatAnswer } from "./format-answer";
 import { primaryButton, secondaryButton } from "./styles";
 
 type Props = Readonly<{
@@ -44,7 +45,8 @@ export function SummaryScreen({ summary, nextLevelId, onAgain }: Props) {
               className="flex justify-between rounded-lg bg-gray-50 px-3 py-2"
             >
               <span>
-                Asked {confusion.asked}, answered {confusion.given}
+                Asked {formatAnswer(confusion.asked)}, answered{" "}
+                {formatAnswer(confusion.given)}
               </span>
               <span className="text-gray-600">
                 {confusion.count === 1 ? "once" : `${confusion.count} times`}

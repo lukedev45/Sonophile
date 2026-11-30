@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LEVELS, SESSION_LENGTH } from "@/exercises";
+import { SESSION_LENGTH, SKILLS } from "@/exercises";
 import { noteCount } from "./level-list";
 
 export const metadata: Metadata = { title: "Practice" };
@@ -14,24 +14,33 @@ export default function PracticePage() {
       <p className="mt-2 text-gray-600">
         Pick a level. A session is {SESSION_LENGTH} questions.
       </p>
-      <ol className="mt-6 grid gap-2">
-        {LEVELS.map((level, index) => (
-          <li key={level.id}>
-            <Link
-              href={`/practice/${level.id}`}
-              className="flex min-h-11 items-baseline justify-between gap-3 rounded-lg border border-gray-300 px-4 py-3 hover:bg-gray-50"
-            >
-              <span>
-                <span className="font-semibold">Level {index + 1}</span>
-                <span className="text-gray-700"> · {level.name}</span>
-              </span>
-              <span className="shrink-0 text-sm text-gray-500">
-                {noteCount(level)}
-              </span>
-            </Link>
-          </li>
+      <div className="mt-8 grid gap-8">
+        {SKILLS.map((skill) => (
+          <section key={skill.id} aria-labelledby={skill.id}>
+            <h2 id={skill.id} className="text-xl font-semibold">
+              {skill.name}
+            </h2>
+            <ol className="mt-3 grid gap-2">
+              {skill.levels.map((level, index) => (
+                <li key={level.id}>
+                  <Link
+                    href={`/practice/${level.id}`}
+                    className="flex min-h-11 items-baseline justify-between gap-3 rounded-lg border border-gray-300 px-4 py-3 hover:bg-gray-50"
+                  >
+                    <span>
+                      <span className="font-semibold">Level {index + 1}</span>
+                      <span className="text-gray-700"> · {level.name}</span>
+                    </span>
+                    <span className="shrink-0 text-sm text-gray-500">
+                      {noteCount(level)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
         ))}
-      </ol>
+      </div>
     </main>
   );
 }

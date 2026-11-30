@@ -12,7 +12,13 @@ import {
   type KeyValueStorage,
   openGuestStore,
 } from "@/progress";
-import { cadenceTimeline, elementAt, pitchAtPosition } from "@/theory";
+import {
+  cadenceTimeline,
+  elementAt,
+  parseScaleDegree,
+  pitchAtPosition,
+  pitchOfDegreeNear,
+} from "@/theory";
 import {
   createExerciseController,
   dictationSession,
@@ -111,6 +117,12 @@ describe("dictationSession", () => {
     expect(session.vocabulary).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
     expect(session.phase).toEqual({ name: "ready", loadFailed: false });
   });
+
+  it("uses the minor degree vocabulary for minor-key levels", () => {
+    const level = levelById("melody-minor-3");
+    const session = dictationSession(level, SESSION_SEED);
+    expect(session.vocabulary).toEqual(["1", "2", "b3", "4", "5", "b6", "b7"]);
+  });
 });
 
 describe("a full session with the keyboard only", () => {
@@ -156,6 +168,31 @@ describe("a full session with the keyboard only", () => {
       percentCorrect: 90,
     });
     expect(h.store.attempts()).toHaveLength(10);
+  });
+
+  it("completes a minor-key session using number keys 1 to 7 and stores ASCII degrees", async () => {
+    const h = harness("melody-minor-5");
+    await started(h);
+    for (let index = 0; index < 10; index += 1) {
+      await h.finish();
+      for (const answer of h.question(index).answers) {
+        const numberKey = String(parseScaleDegree(answer).number);
+        expect(pressKey(h.controller, numberKey)).toBe(true);
+      }
+      expect(phase(h.controller)).toBe("feedback");
+      h.controller.send({ type: "next" });
+    }
+    expect(h.controller.getSession().phase).toMatchObject({
+      name: "summary",
+      summary: { questions: 10, fullyCorrect: 10, percentCorrect: 100 },
+    });
+    const saved = h.store.attempts();
+    expect(saved).toHaveLength(10);
+    expect(
+      saved.some((attempt) =>
+        attempt.items.some((item) => item.given.startsWith("b")),
+      ),
+    ).toBe(true);
   });
 });
 
@@ -269,6 +306,30 @@ describe("sounds", () => {
     expect(played?.timeline.map((event) => event.pitches)).toEqual(
       question.items.map((note) => [
         pitchAtPosition(question.key, note.position >= 4 ? 7 : 0),
+      ]),
+    );
+  });
+
+  it("plays my answer in minor keys with altered degrees in the nearest octave", async () => {
+    const h = harness("melody-minor-8", SESSION_SEED);
+    await started(h);
+    await h.finish();
+    const question = h.question(0);
+    // Enter b3, b6, b7, b3, b6 using keys 3, 6, 7, 3, 6.
+    const keys = ["3", "6", "7", "3", "6"];
+    const given = ["b3", "b6", "b7", "b3", "b6"];
+    for (const key of keys) pressKey(h.controller, key);
+    h.controller.send({ type: "hear", sound: "given" });
+
+    const played = h.player.played.at(-1);
+    expect(played?.bpm).toBe(DICTATION_BPM);
+    expect(played?.timeline.map((event) => event.pitches)).toEqual(
+      question.items.map((note, index) => [
+        pitchOfDegreeNear(
+          question.key,
+          parseScaleDegree(elementAt(given, index)),
+          note.position,
+        ),
       ]),
     );
   });

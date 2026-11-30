@@ -84,8 +84,7 @@ export function dictationSession(
   const questions = questionSeeds(sessionSeed, level.sessionLength).map(
     (seed) => makeQuestion(level.id, seed),
   );
-  // Phase 2's levels are all in major keys.
-  return startSession(questions, degreeAnswers("major"));
+  return startSession(questions, degreeAnswers(level.mode));
 }
 
 // The notes behind a sound the engine asks for. It asks only while listening
