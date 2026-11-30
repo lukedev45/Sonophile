@@ -3,43 +3,54 @@ import { createFakePlayer, type FakePlayer, type Player } from "@/audio";
 import {
   DICTATION_BPM,
   dictationTimeline,
+  HARMONY_BPM,
+  type HarmonyLevel,
+  harmonyTimeline,
+  LEVELS,
   levelById,
   type MelodyLevel,
   type Question,
   questionSeeds,
 } from "@/exercises";
 import {
+  GUEST_PROGRESS_KEY,
+  guestProgressSchema,
   type GuestStore,
   type KeyValueStorage,
   openGuestStore,
 } from "@/progress";
 import {
   cadenceTimeline,
+  type Chord,
   elementAt,
+  formatKey,
   type MelodyNote,
+  parseRomanNumeral,
   parseScaleDegree,
   pitchAtPosition,
   pitchOfDegreeNear,
+  progressionTimeline,
 } from "@/theory";
 import {
   createExerciseController,
-  dictationSession,
   type ExerciseController,
+  exerciseSession,
 } from "./exercise-controller";
+import type { ExerciseItem } from "./exercise-definition";
 import { keyAction } from "./keyboard";
 
 const SESSION_SEED = 2026;
 
 // A guest store over a Map, standing in for localStorage.
-function memoryStore(): GuestStore {
-  const items = new Map<string, string>();
+function memoryStore(): { store: GuestStore; raw: Map<string, string> } {
+  const raw = new Map<string, string>();
   const storage: KeyValueStorage = {
-    getItem: (key) => items.get(key) ?? null,
+    getItem: (key) => raw.get(key) ?? null,
     setItem: (key, value) => {
-      items.set(key, value);
+      raw.set(key, value);
     },
   };
-  return openGuestStore(() => storage);
+  return { store: openGuestStore(() => storage), raw };
 }
 
 // Lets promise callbacks run: the player's, then the controller's.
@@ -47,15 +58,16 @@ function settle(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-type Harness = {
-  controller: ExerciseController;
+type Harness<Item extends ExerciseItem> = {
+  controller: ExerciseController<Item>;
   player: FakePlayer;
   store: GuestStore;
+  raw: Map<string, string>;
   /** The time now() reports, in milliseconds. */
   clock: { now: number };
   /** The current playback ends, and the controller hears of it. */
   finish: () => Promise<void>;
-  question: (index: number) => Question<MelodyNote, string>;
+  question: (index: number) => Question<Item, string>;
 };
 
 function melodyLevel(id: string): MelodyLevel {
@@ -66,9 +78,20 @@ function melodyLevel(id: string): MelodyLevel {
   return level;
 }
 
-function harness(levelId = "melody-major-5", seed = SESSION_SEED): Harness {
+function harmonyLevel(id: string): HarmonyLevel {
+  const level = levelById(id);
+  if (level.exercise !== "harmony") {
+    throw new Error(`Expected ${id} to be a harmony level`);
+  }
+  return level;
+}
+
+function harness(
+  levelId = "melody-major-5",
+  seed = SESSION_SEED,
+): Harness<MelodyNote> {
   const player = createFakePlayer();
-  const store = memoryStore();
+  const { store, raw } = memoryStore();
   const clock = { now: 0 };
   let ids = 0;
   let sessionIds = 0;
@@ -90,6 +113,7 @@ function harness(levelId = "melody-major-5", seed = SESSION_SEED): Harness {
     controller,
     player,
     store,
+    raw,
     clock,
     finish: async () => {
       player.finish();
@@ -99,12 +123,54 @@ function harness(levelId = "melody-major-5", seed = SESSION_SEED): Harness {
   };
 }
 
-function phase(controller: ExerciseController): string {
+function harmonyHarness(
+  levelId = "harmony-major-5",
+  seed = SESSION_SEED,
+): Harness<Chord> {
+  const player = createFakePlayer();
+  const { store, raw } = memoryStore();
+  const clock = { now: 0 };
+  let ids = 0;
+  let sessionIds = 0;
+  const controller = createExerciseController(harmonyLevel(levelId), seed, {
+    player,
+    store,
+    now: () => clock.now,
+    today: () => new Date(Date.UTC(2026, 10, 30, 12, 0, 0)),
+    newAttemptId: () => {
+      ids += 1;
+      return `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`;
+    },
+    newSessionId: () => {
+      sessionIds += 1;
+      return `22222222-2222-4222-8222-${String(sessionIds).padStart(12, "0")}`;
+    },
+  });
+  return {
+    controller,
+    player,
+    store,
+    raw,
+    clock,
+    finish: async () => {
+      player.finish();
+      await settle();
+    },
+    question: (index) => elementAt(controller.getSession().questions, index),
+  };
+}
+
+function phase<Item extends ExerciseItem>(
+  controller: ExerciseController<Item>,
+): string {
   return controller.getSession().phase.name;
 }
 
 // Sends what a key press would, as the page's keydown handler does.
-function pressKey(controller: ExerciseController, key: string): boolean {
+function pressKey<Item extends ExerciseItem>(
+  controller: ExerciseController<Item>,
+  key: string,
+): boolean {
   const session = controller.getSession();
   const action = keyAction(
     { key, repeat: false, ctrlKey: false, metaKey: false, altKey: false },
@@ -116,15 +182,17 @@ function pressKey(controller: ExerciseController, key: string): boolean {
   return true;
 }
 
-async function started(h: Harness): Promise<void> {
+async function started<Item extends ExerciseItem>(
+  h: Harness<Item>,
+): Promise<void> {
   h.controller.send({ type: "start" });
   await settle();
 }
 
-describe("dictationSession", () => {
+describe("exerciseSession", () => {
   it("makes the level's questions from the session seed's question seeds", () => {
     const level = melodyLevel("melody-major-3");
-    const session = dictationSession(level, SESSION_SEED);
+    const session = exerciseSession(level, SESSION_SEED);
     expect(session.questions.map((question) => question.seed)).toEqual(
       questionSeeds(SESSION_SEED, level.sessionLength),
     );
@@ -135,8 +203,23 @@ describe("dictationSession", () => {
 
   it("uses the minor degree vocabulary for minor-key levels", () => {
     const level = melodyLevel("melody-minor-3");
-    const session = dictationSession(level, SESSION_SEED);
+    const session = exerciseSession(level, SESSION_SEED);
     expect(session.vocabulary).toEqual(["1", "2", "b3", "4", "5", "b6", "b7"]);
+  });
+
+  it("makes harmony sessions with only the level's chords in scale order", () => {
+    const level1 = harmonyLevel("harmony-major-1");
+    const session1 = exerciseSession(level1, SESSION_SEED);
+    expect(session1.questions.map((question) => question.seed)).toEqual(
+      questionSeeds(SESSION_SEED, level1.sessionLength),
+    );
+    expect(session1.questions.every((q) => q.levelId === level1.id)).toBe(true);
+    expect(session1.vocabulary).toEqual(["I", "IV", "V"]);
+    expect(session1.phase).toEqual({ name: "ready", loadFailed: false });
+
+    const level9 = harmonyLevel("harmony-major-9");
+    const session9 = exerciseSession(level9, SESSION_SEED);
+    expect(session9.vocabulary).toEqual(["I", "ii", "iii", "IV", "V", "vi"]);
   });
 });
 
@@ -208,6 +291,208 @@ describe("a full session with the keyboard only", () => {
         attempt.items.some((item) => item.given.startsWith("b")),
       ),
     ).toBe(true);
+  });
+});
+
+describe("harmony sessions", () => {
+  it("completes a harmony progression session with root-degree keys and summarises chord mix-ups", async () => {
+    const h = harmonyHarness("harmony-major-5");
+    await started(h);
+    expect(phase(h.controller)).toBe("listening");
+
+    // Pick a question that asks for IV so we can deliberately answer V for IV.
+    const wrongIndex = h.controller
+      .getSession()
+      .questions.findIndex((q) => q.answers.includes("IV"));
+    expect(wrongIndex).toBeGreaterThanOrEqual(0);
+    let ivSwaps = 0;
+
+    for (let index = 0; index < 10; index += 1) {
+      const { answers } = h.question(index);
+      // Unused keys (2, 3, 6, 7) do nothing in I, IV, V.
+      expect(pressKey(h.controller, "2")).toBe(false);
+      expect(pressKey(h.controller, "3")).toBe(false);
+      expect(pressKey(h.controller, "6")).toBe(false);
+      expect(pressKey(h.controller, "7")).toBe(false);
+
+      await h.finish();
+      expect(phase(h.controller)).toBe("answering");
+
+      if (index === 0) {
+        expect(pressKey(h.controller, "4")).toBe(true);
+        expect(pressKey(h.controller, "Backspace")).toBe(true);
+      }
+
+      for (const answer of answers) {
+        const chosen = index === wrongIndex && answer === "IV" ? "V" : answer;
+        if (chosen !== answer) ivSwaps += 1;
+        const rootKey = String(parseRomanNumeral(chosen).root.number);
+        expect(pressKey(h.controller, rootKey)).toBe(true);
+      }
+      expect(phase(h.controller)).toBe("feedback");
+      h.controller.send({ type: "next" });
+    }
+
+    const { phase: end } = h.controller.getSession();
+    expect(end.name).toBe("summary");
+    if (end.name !== "summary") return;
+    expect(end.summary).toMatchObject({
+      questions: 10,
+      fullyCorrect: 9,
+      itemsTotal: 30,
+      itemsCorrect: 30 - ivSwaps,
+      confusions: [{ asked: "IV", given: "V", count: ivSwaps }],
+    });
+    expect(h.store.attempts()).toHaveLength(10);
+  });
+
+  it("can play every harmony level end to end", async () => {
+    const harmonyLevels = LEVELS.filter(
+      (level) => level.exercise === "harmony",
+    );
+    expect(harmonyLevels).toHaveLength(9);
+
+    for (const level of harmonyLevels) {
+      const h = harmonyHarness(level.id);
+      await started(h);
+      for (let index = 0; index < level.sessionLength; index += 1) {
+        await h.finish();
+        for (const answer of h.question(index).answers) {
+          const rootKey = String(parseRomanNumeral(answer).root.number);
+          expect(pressKey(h.controller, rootKey)).toBe(true);
+        }
+        expect(phase(h.controller)).toBe("feedback");
+        h.controller.send({ type: "next" });
+      }
+      expect(h.controller.getSession().phase).toMatchObject({
+        name: "summary",
+        summary: {
+          questions: level.sessionLength,
+          fullyCorrect: level.sessionLength,
+          percentCorrect: 100,
+        },
+      });
+    }
+  });
+
+  it("plays harmony cadence, progression, and voiced 'Play my answer' at HARMONY_BPM", async () => {
+    const h = harmonyHarness("harmony-major-9");
+    await started(h);
+    const question = h.question(0);
+    expect(h.player.played).toEqual([
+      {
+        timeline: harmonyTimeline("cadence-then-question", question, []),
+        bpm: HARMONY_BPM,
+      },
+    ]);
+
+    await h.finish();
+    pressKey(h.controller, "c");
+    pressKey(h.controller, "r");
+    const [, cadence, progression] = h.player.played;
+    expect(cadence).toEqual({
+      timeline: cadenceTimeline(question.key),
+      bpm: HARMONY_BPM,
+    });
+    expect(progression).toEqual({
+      timeline: harmonyTimeline("question", question, []),
+      bpm: HARMONY_BPM,
+    });
+
+    const stops = h.player.stops;
+    const given = ["I", "ii", "IV", "vi"];
+    for (const numeral of given) {
+      expect(
+        pressKey(h.controller, String(parseRomanNumeral(numeral).root.number)),
+      ).toBe(true);
+    }
+    expect(h.player.stops).toBe(stops + 1);
+    expect(phase(h.controller)).toBe("feedback");
+
+    pressKey(h.controller, "r");
+    pressKey(h.controller, "c");
+    pressKey(h.controller, "m");
+    expect(h.player.played.slice(-3)).toEqual([
+      {
+        timeline: harmonyTimeline("question", question, []),
+        bpm: HARMONY_BPM,
+      },
+      {
+        timeline: cadenceTimeline(question.key),
+        bpm: HARMONY_BPM,
+      },
+      {
+        timeline: progressionTimeline(
+          question.key,
+          given.map(parseRomanNumeral),
+        ),
+        bpm: HARMONY_BPM,
+      },
+    ]);
+  });
+
+  it("saves harmony attempts as version 2 with replays, response time and fresh sessionId on Again", async () => {
+    const h = harmonyHarness("harmony-major-5");
+    await started(h);
+    h.clock.now = 3500;
+    await h.finish();
+
+    h.clock.now = 4200;
+    pressKey(h.controller, "c");
+    await h.finish();
+    pressKey(h.controller, "r");
+    await h.finish();
+    pressKey(h.controller, "r");
+
+    const question = h.question(0);
+    const given = question.answers.map((answer, index) =>
+      index === 1 ? (answer === "IV" ? "V" : "IV") : answer,
+    );
+    h.clock.now = 8750;
+    for (const numeral of given) {
+      pressKey(h.controller, String(parseRomanNumeral(numeral).root.number));
+    }
+
+    const stored = guestProgressSchema.parse(
+      JSON.parse(h.raw.get(GUEST_PROGRESS_KEY) ?? "null"),
+    );
+    expect(stored.schemaVersion).toBe(2);
+    expect(stored.attempts).toEqual([
+      {
+        id: "00000000-0000-4000-8000-000000000001",
+        sessionId: "22222222-2222-4222-8222-000000000001",
+        exercise: "harmony",
+        levelId: "harmony-major-5",
+        seed: question.seed,
+        generatorVersion: question.generatorVersion,
+        key: formatKey(question.key),
+        instrument: h.player.instrument,
+        fullyCorrect: false,
+        responseTimeMs: 5250,
+        cadenceReplays: 1,
+        questionReplays: 2,
+        answeredAt: "2026-11-30T12:00:00.000Z",
+        items: question.answers.map((asked, position) => ({
+          position,
+          asked: { numeral: asked },
+          given: elementAt(given, position),
+          correct: elementAt(given, position) === asked,
+        })),
+      },
+    ]);
+
+    h.controller.restart(SESSION_SEED + 1);
+    await settle();
+    await h.finish();
+    for (const answer of h.question(0).answers) {
+      pressKey(h.controller, String(parseRomanNumeral(answer).root.number));
+    }
+    const afterRestart = h.store.attempts();
+    expect(afterRestart).toHaveLength(2);
+    expect(afterRestart[1]?.exercise).toBe("harmony");
+    expect(afterRestart[1]?.sessionId).toBe(
+      "22222222-2222-4222-8222-000000000002",
+    );
   });
 });
 
@@ -307,7 +592,7 @@ describe("sounds", () => {
       question !== undefined &&
       question.items.some((note) => note.position >= 4) &&
       question.items.some((note) => note.position < 4);
-    while (!bothSides(dictationSession(level, seed).questions[0])) seed += 1;
+    while (!bothSides(exerciseSession(level, seed).questions[0])) seed += 1;
 
     const h = harness(level.id, seed);
     await started(h);
@@ -430,7 +715,7 @@ function controllerWith(
 ): ExerciseController {
   return createExerciseController(melodyLevel("melody-major-1"), SESSION_SEED, {
     player,
-    store: memoryStore(),
+    store: memoryStore().store,
     now: () => 0,
     today: () => new Date(0),
     newAttemptId: () => "00000000-0000-4000-8000-000000000000",

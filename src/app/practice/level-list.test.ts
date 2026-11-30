@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { LEVELS, type MelodyLevel, SKILLS } from "@/exercises";
 import {
+  describeChords,
   describeDegrees,
+  itemCount,
   levelEntry,
   levelTitle,
-  noteCount,
-  PLAYABLE_LEVELS,
-  PLAYABLE_SKILLS,
 } from "./level-list";
 
 describe("levelEntry", () => {
@@ -28,10 +28,19 @@ describe("levelEntry", () => {
       number: 7,
       nextId: "melody-minor-8",
     });
+    expect(levelEntry("harmony-major-1")).toMatchObject({
+      number: 1,
+      nextId: "harmony-major-2",
+      skill: { id: "harmony-major", name: "Chords and progressions" },
+    });
+    expect(levelEntry("harmony-major-8")).toMatchObject({
+      number: 8,
+      nextId: "harmony-major-9",
+    });
   });
 
   it("gives the last level of each skill no next level", () => {
-    for (const skill of PLAYABLE_SKILLS) {
+    for (const skill of SKILLS) {
       const last = skill.levels.at(-1);
       expect(levelEntry(last?.id ?? "")).toMatchObject({
         number: skill.levels.length,
@@ -40,17 +49,17 @@ describe("levelEntry", () => {
     }
   });
 
-  it("finds no entry for an unknown or not-yet-playable level id", () => {
+  it("finds no entry for an unknown level id", () => {
     expect(levelEntry("melody-major-9")).toBeUndefined();
     expect(levelEntry("melody-minor-9")).toBeUndefined();
-    expect(levelEntry("harmony-major-1")).toBeUndefined();
+    expect(levelEntry("harmony-major-10")).toBeUndefined();
     expect(levelEntry("")).toBeUndefined();
   });
 });
 
-describe("noteCount", () => {
-  it("says how many notes each question has", () => {
-    const expected = [
+describe("itemCount", () => {
+  it("says how many notes or chords each question has", () => {
+    const melody = [
       "1 note",
       "1 note",
       "1 note",
@@ -60,7 +69,18 @@ describe("noteCount", () => {
       "5 notes",
       "5 notes",
     ];
-    expect(PLAYABLE_LEVELS.map(noteCount)).toEqual([...expected, ...expected]);
+    const harmony = [
+      "1 chord",
+      "1 chord",
+      "1 chord",
+      "1 chord",
+      "3 chords",
+      "4 chords",
+      "4 chords",
+      "4 chords",
+      "4 chords",
+    ];
+    expect(LEVELS.map(itemCount)).toEqual([...melody, ...melody, ...harmony]);
   });
 });
 
@@ -72,13 +92,20 @@ describe("levelTitle", () => {
     expect(minor && levelTitle(minor)).toBe(
       "Minor melody 1: Home notes: 1, ♭3, 5",
     );
+    const harmony1 = levelEntry("harmony-major-1");
+    expect(harmony1 && levelTitle(harmony1)).toBe(
+      "Chords 1: Primary chords: I, IV, V",
+    );
+    const harmony3 = levelEntry("harmony-major-3");
+    expect(harmony3 && levelTitle(harmony3)).toBe("Chords 3: Adding ii");
   });
 });
 
 describe("describeDegrees", () => {
   it("summarises each major level's degrees in plain English", () => {
-    const majorLevels = PLAYABLE_LEVELS.filter(
-      (level) => level.skillId === "melody-major",
+    const majorLevels = LEVELS.filter(
+      (level): level is MelodyLevel =>
+        level.exercise === "melody" && level.skillId === "melody-major",
     );
     expect(
       majorLevels.map((level) =>
@@ -97,8 +124,9 @@ describe("describeDegrees", () => {
   });
 
   it("shows flat signs for altered minor degrees", () => {
-    const minorLevels = PLAYABLE_LEVELS.filter(
-      (level) => level.skillId === "melody-minor",
+    const minorLevels = LEVELS.filter(
+      (level): level is MelodyLevel =>
+        level.exercise === "melody" && level.skillId === "melody-minor",
     );
     expect(
       minorLevels.map((level) =>
@@ -121,5 +149,34 @@ describe("describeDegrees", () => {
     expect(describeDegrees([5, 1])).toBe("1 or 5");
     expect(describeDegrees([5, 1, 3, 1])).toBe("1, 3 or 5");
     expect(describeDegrees([2, 3, 4])).toBe("2 to 4");
+  });
+});
+
+describe("describeChords", () => {
+  it("summarises each harmony level's chords in scale order", () => {
+    const harmonyLevels = LEVELS.filter(
+      (level) => level.exercise === "harmony",
+    );
+    expect(
+      harmonyLevels.map((level) => describeChords(level.progression.chords)),
+    ).toEqual([
+      "I, IV or V",
+      "I, IV, V or vi",
+      "I, ii, IV, V or vi",
+      "I, ii, iii, IV, V or vi",
+      "I, IV or V",
+      "I, IV or V",
+      "I, IV, V or vi",
+      "I, ii, IV, V or vi",
+      "I, ii, iii, IV, V or vi",
+    ]);
+  });
+
+  it("formats flat numerals and handles empty, single, pair and duplicate lists", () => {
+    expect(describeChords([])).toBe("");
+    expect(describeChords(["I"])).toBe("I");
+    expect(describeChords(["I", "bVII"])).toBe("I or ♭VII");
+    expect(describeChords(["i", "bII", "bVII"])).toBe("i, ♭II or ♭VII");
+    expect(describeChords(["V", "I", "V"])).toBe("V or I");
   });
 });
