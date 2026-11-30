@@ -200,7 +200,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
           title={
             hasDefaultCadence(mode)
               ? undefined
-              : "Only major and minor have a default cadence so far"
+              : "No default cadence for this mode"
           }
           onClick={() => play("Cadence", () => cadenceTimeline(key))}
         >
