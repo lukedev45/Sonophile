@@ -45,7 +45,10 @@ test("a guest finishes a level 1 session, and the attempts are kept", async ({
 
   await page.getByRole("link", { name: "Start practising" }).click();
   await expect(page).toHaveURL("/practice");
-  await page.getByRole("link", { name: /^Level 1 / }).click();
+  await page
+    .getByRole("region", { name: "Melody: major" })
+    .getByRole("link", { name: /^Level 1 / })
+    .click();
   await expect(page).toHaveURL(`/practice/${LEVEL.id}`);
   await page.getByRole("button", { name: "Start", exact: true }).click();
 
