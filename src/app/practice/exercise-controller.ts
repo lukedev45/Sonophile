@@ -1,11 +1,8 @@
 import type { Player } from "@/audio";
 import {
-  DICTATION_BPM,
-  degreeAnswers,
-  dictationTimeline,
+  type HarmonyLevel,
+  type Level,
   type MelodyLevel,
-  questionForLevel,
-  questionSeeds,
   reduceSession,
   type ReplaySound,
   type Session,
@@ -14,16 +11,31 @@ import {
   type Sound,
   startSession,
 } from "@/exercises";
-import { dictationAttempt, type GuestStore } from "@/progress";
-import { elementAt, type MelodyNote, type Timeline } from "@/theory";
+import type { GuestStore } from "@/progress";
+import {
+  type Chord,
+  elementAt,
+  type MelodyNote,
+  type Timeline,
+} from "@/theory";
+import {
+  type ExerciseDefinition,
+  type ExerciseItem,
+  HARMONY_EXERCISE,
+  MELODY_EXERCISE,
+} from "./exercise-definition";
 
 // Connects the pure exercise engine to the outside world. The engine says
 // what should happen (play this, stop, save that); this carries it out with
-// the player and the guest store, and turns what the player and the clock
-// report back into engine events. React only renders the session and calls
-// send(), so everything here is tested without a browser.
+// the player and the guest store through the level's exercise definition, and
+// turns what the player and the clock report back into engine events. React
+// only renders the session and calls send(), so everything here is tested
+// without a browser.
 
-export type DictationSession = Session<MelodyNote, string>;
+export type ExerciseSession<Item extends ExerciseItem = ExerciseItem> = Session<
+  Item,
+  string
+>;
 
 /**
  * What the person can do: the engine's events, less the ones only the
@@ -51,57 +63,87 @@ export type ExerciseDependencies = Readonly<{
   isVisible?: () => boolean;
 }>;
 
-export type ExerciseController = Readonly<{
-  getSession: () => DictationSession;
-  /** Calls `listener` after every change; returns an unsubscribe function. */
-  subscribe: (listener: () => void) => () => void;
-  /**
-   * Carries out an action at once, effects included. Call it from the tap or
-   * key press itself: iPhone Safari only lets audio start there.
-   */
-  send: (action: ExerciseAction) => void;
-  /** Again: a new session at the same level from a new seed, started at once. */
-  restart: (sessionSeed: number) => void;
-  /**
-   * Called when the page is hidden or left: stops any sound, and cancels an
-   * in-flight load so it does not start playing once the page is out of sight.
-   */
-  cancelOnLeave: () => void;
-  /**
-   * Called when the exercise unmounts: stops sound and drops any in-flight
-   * loading or playback callbacks so a detached session never plays audio.
-   */
-  dispose: () => void;
-}>;
+export type ExerciseController<Item extends ExerciseItem = ExerciseItem> =
+  Readonly<{
+    getSession: () => ExerciseSession<Item>;
+    /** Calls `listener` after every change; returns an unsubscribe function. */
+    subscribe: (listener: () => void) => () => void;
+    /**
+     * Carries out an action at once, effects included. Call it from the tap or
+     * key press itself: iPhone Safari only lets audio start there.
+     */
+    send: (action: ExerciseAction) => void;
+    /** Again: a new session at the same level from a new seed, started at once. */
+    restart: (sessionSeed: number) => void;
+    /**
+     * Called when the page is hidden or left: stops any sound, and cancels an
+     * in-flight load so it does not start playing once the page is out of sight.
+     */
+    cancelOnLeave: () => void;
+    /**
+     * Called when the exercise unmounts: stops sound and drops any in-flight
+     * loading or playback callbacks so a detached session never plays audio.
+     */
+    dispose: () => void;
+  }>;
+
+function makeSession<L extends Level, Item extends ExerciseItem>(
+  level: L,
+  definition: ExerciseDefinition<L, Item>,
+  sessionSeed: number,
+): ExerciseSession<Item> {
+  return startSession(
+    definition.makeQuestions(level, sessionSeed),
+    definition.vocabulary(level),
+  );
+}
 
 /**
  * A session of the level's questions, waiting for the Start tap. The
  * questions' seeds come from one session seed, so a test can fix one number.
  */
-export function dictationSession(
+export function exerciseSession(
   level: MelodyLevel,
   sessionSeed: number,
-): DictationSession {
-  const questions = questionSeeds(sessionSeed, level.sessionLength).map(
-    (seed) => questionForLevel(level, seed),
-  );
-  return startSession(questions, degreeAnswers(level.mode));
+): ExerciseSession<MelodyNote>;
+export function exerciseSession(
+  level: HarmonyLevel,
+  sessionSeed: number,
+): ExerciseSession<Chord>;
+export function exerciseSession(
+  level: Level,
+  sessionSeed: number,
+): ExerciseSession;
+export function exerciseSession(
+  level: Level,
+  sessionSeed: number,
+): ExerciseSession {
+  switch (level.exercise) {
+    case "melody":
+      return makeSession(level, MELODY_EXERCISE, sessionSeed);
+    case "harmony":
+      return makeSession(level, HARMONY_EXERCISE, sessionSeed);
+  }
 }
 
 // The notes behind a sound the engine asks for. It asks only while listening
 // (the question being heard) and in feedback (the question just answered,
 // whose given answers "Play my answer" needs).
-function timelineFor(session: DictationSession, sound: Sound): Timeline {
+function timelineFor<L extends Level, Item extends ExerciseItem>(
+  session: ExerciseSession<Item>,
+  sound: Sound,
+  definition: ExerciseDefinition<L, Item>,
+): Timeline {
   const { phase } = session;
   switch (phase.name) {
     case "listening":
-      return dictationTimeline(
+      return definition.timeline(
         sound,
         elementAt(session.questions, phase.current.index),
         [],
       );
     case "feedback":
-      return dictationTimeline(
+      return definition.timeline(
         sound,
         phase.result.question,
         phase.result.marks.map((mark) => mark.given),
@@ -111,8 +153,9 @@ function timelineFor(session: DictationSession, sound: Sound): Timeline {
   }
 }
 
-export function createExerciseController(
-  level: MelodyLevel,
+function createControllerFor<L extends Level, Item extends ExerciseItem>(
+  level: L,
+  definition: ExerciseDefinition<L, Item>,
   sessionSeed: number,
   {
     player,
@@ -123,8 +166,8 @@ export function createExerciseController(
     newSessionId,
     isVisible = () => true,
   }: ExerciseDependencies,
-): ExerciseController {
-  let session = dictationSession(level, sessionSeed);
+): ExerciseController<Item> {
+  let session = makeSession(level, definition, sessionSeed);
   // Set when a session starts (including on Again), shared by all its attempts.
   let sessionId: string | undefined;
   // Bumped by restart(), cancelOnLeave() (while loading) and dispose(), so
@@ -149,7 +192,7 @@ export function createExerciseController(
     };
   }
 
-  function perform(effect: SessionEffect<MelodyNote, string>): void {
+  function perform(effect: SessionEffect<Item, string>): void {
     switch (effect.type) {
       case "load":
         sessionId = newSessionId();
@@ -168,7 +211,7 @@ export function createExerciseController(
         }));
         // A playback that fails still ends, so answers are not left off.
         player
-          .play(timelineFor(session, effect.sound), DICTATION_BPM)
+          .play(timelineFor(session, effect.sound, definition), definition.bpm)
           .then(ended, ended);
         return;
       }
@@ -177,7 +220,7 @@ export function createExerciseController(
         return;
       case "record":
         store.save(
-          dictationAttempt(effect.result, {
+          definition.attempt(effect.result, {
             id: newAttemptId(),
             sessionId: (sessionId ??= newSessionId()),
             instrument: player.instrument,
@@ -203,7 +246,7 @@ export function createExerciseController(
     send,
     restart: (nextSeed) => {
       run += 1;
-      session = dictationSession(level, nextSeed);
+      session = makeSession(level, definition, nextSeed);
       send({ type: "start" });
     },
     cancelOnLeave: () => {
@@ -218,4 +261,42 @@ export function createExerciseController(
       player.stop();
     },
   };
+}
+
+export function createExerciseController(
+  level: MelodyLevel,
+  sessionSeed: number,
+  dependencies: ExerciseDependencies,
+): ExerciseController<MelodyNote>;
+export function createExerciseController(
+  level: HarmonyLevel,
+  sessionSeed: number,
+  dependencies: ExerciseDependencies,
+): ExerciseController<Chord>;
+export function createExerciseController(
+  level: Level,
+  sessionSeed: number,
+  dependencies: ExerciseDependencies,
+): ExerciseController;
+export function createExerciseController(
+  level: Level,
+  sessionSeed: number,
+  dependencies: ExerciseDependencies,
+): ExerciseController {
+  switch (level.exercise) {
+    case "melody":
+      return createControllerFor(
+        level,
+        MELODY_EXERCISE,
+        sessionSeed,
+        dependencies,
+      );
+    case "harmony":
+      return createControllerFor(
+        level,
+        HARMONY_EXERCISE,
+        sessionSeed,
+        dependencies,
+      );
+  }
 }

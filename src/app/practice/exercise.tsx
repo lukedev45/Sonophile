@@ -13,6 +13,7 @@ import { elementAt } from "@/theory";
 import { stopWhenPageIsLeft } from "../stop-on-leave";
 import { sessionSeed } from "../test-mode";
 import { createExerciseController } from "./exercise-controller";
+import { exerciseCopy } from "./exercise-definition";
 import { FeedbackScreen } from "./feedback-screen";
 import { keyAction } from "./keyboard";
 import { type LevelEntry, levelTitle } from "./level-list";
@@ -22,9 +23,10 @@ import { SilentSwitchHint } from "./silent-switch-hint";
 import { StartScreen } from "./start-screen";
 import { SummaryScreen } from "./summary-screen";
 
-/** A dictation session at one level, from the Start tap to the summary. */
+/** A practice session at one level, from the Start tap to the summary. */
 export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
   const player = usePlayer();
+  const copy = exerciseCopy(entry.level);
   // Creating the controller plays and stores nothing, so it is safe during
   // server rendering. The seed made there is thrown away; the browser makes
   // its own, and nothing the start screen shows depends on it.
@@ -59,7 +61,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [controller]);
 
-  // Sound never plays on where the question cannot be seen: it stops (and any
+  // Sound never plays where the question cannot be seen: it stops (and any
   // in-flight load is cancelled) when this exercise closes or whenever the
   // page is left or hidden.
   useEffect(() => {
@@ -81,7 +83,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
     case "loading":
       screen = (
         <StartScreen
-          level={entry.level}
+          description={copy.startDescription}
           instrumentName={instrumentLabel(player.instrument)}
           loading={phase.name === "loading"}
           loadFailed={phase.name === "ready" && phase.loadFailed}
@@ -93,10 +95,13 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
     case "answering":
       screen = (
         <QuestionScreen
-          question={elementAt(session.questions, phase.current.index)}
+          itemCount={
+            elementAt(session.questions, phase.current.index).items.length
+          }
           current={phase.current}
           total={total}
           vocabulary={session.vocabulary}
+          copy={copy}
           send={controller.send}
         />
       );
@@ -106,6 +111,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
         <FeedbackScreen
           result={phase.result}
           total={total}
+          copy={copy}
           send={controller.send}
         />
       );
@@ -114,6 +120,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
       screen = (
         <SummaryScreen
           summary={phase.summary}
+          copy={copy}
           nextLevelId={entry.nextId}
           onAgain={() => controller.restart(sessionSeed())}
         />

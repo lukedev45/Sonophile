@@ -1,14 +1,16 @@
-import type { CurrentQuestion, Question } from "@/exercises";
-import type { MelodyNote } from "@/theory";
+import type { CurrentQuestion } from "@/exercises";
 import type { ExerciseAction } from "./exercise-controller";
+import type { ExerciseCopy } from "./exercise-definition";
 import { formatAnswer } from "./format-answer";
+import { describeAnswerKeys } from "./keyboard";
 import { secondaryButton } from "./styles";
 
 type Props = Readonly<{
-  question: Question<MelodyNote, string>;
+  itemCount: number;
   current: CurrentQuestion<string>;
   total: number;
   vocabulary: readonly string[];
+  copy: ExerciseCopy;
   send: (action: ExerciseAction) => void;
 }>;
 
@@ -17,10 +19,11 @@ type Props = Readonly<{
  * first hearing ends, and stay on during replays.
  */
 export function QuestionScreen({
-  question,
+  itemCount,
   current,
   total,
   vocabulary,
+  copy,
   send,
 }: Props) {
   const heard = current.heardAt !== null;
@@ -32,9 +35,7 @@ export function QuestionScreen({
         Question {current.index + 1} of {total}
       </h2>
       <p className="mt-1 text-gray-600" aria-live="polite">
-        {heard
-          ? "Name each note by its scale degree."
-          : "Listen: the cadence, then the melody."}
+        {heard ? copy.prompt : `Listen: the cadence, then ${copy.heardNoun}.`}
       </p>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
@@ -52,12 +53,12 @@ export function QuestionScreen({
           disabled={!heard}
           onClick={() => send({ type: "replay", sound: "question" })}
         >
-          Replay phrase
+          {copy.replayLabel}
         </button>
       </div>
 
       <ol className="mt-6 flex justify-center gap-2" aria-label="Your answer">
-        {question.items.map((_, index) => {
+        {Array.from({ length: itemCount }, (_, index) => {
           const entry = entries[index];
           const next = index === entries.length;
           return (
@@ -67,7 +68,9 @@ export function QuestionScreen({
                 next ? "border-black" : "border-gray-300"
               }`}
             >
-              <span className="sr-only">Note {index + 1}: </span>
+              <span className="sr-only">
+                {copy.itemLabel} {index + 1}:{" "}
+              </span>
               {entry !== undefined ? (
                 formatAnswer(entry)
               ) : (
@@ -78,8 +81,8 @@ export function QuestionScreen({
         })}
       </ol>
 
-      {/* Seven columns fit a 375 px screen at about 45 px each. */}
-      <div className="mt-6 grid grid-cols-7 gap-1">
+      {/* Equal columns fit up to seven buttons in one row on a 375 px screen. */}
+      <div className="mt-6 grid grid-flow-col auto-cols-fr gap-1">
         {vocabulary.map((answer) => (
           <button
             key={answer}
@@ -102,8 +105,8 @@ export function QuestionScreen({
       </button>
 
       <p className="mt-6 hidden text-center text-xs text-gray-500 sm:block">
-        Keys: 1–7 answer · Backspace deletes · C replays the cadence · R the
-        phrase
+        Keys: {describeAnswerKeys(vocabulary)} answer · Backspace deletes · C
+        replays the cadence · R the {copy.shortcutNoun}
       </p>
     </section>
   );

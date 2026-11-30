@@ -1,17 +1,19 @@
 import Link from "next/link";
 import type { SessionSummary } from "@/exercises";
+import type { ExerciseCopy } from "./exercise-definition";
 import { formatAnswer } from "./format-answer";
 import { primaryButton, secondaryButton } from "./styles";
 
 type Props = Readonly<{
   summary: SessionSummary<string>;
+  copy: ExerciseCopy;
   /** The level after this one; none after the last level. */
   nextLevelId: string | undefined;
   onAgain: () => void;
 }>;
 
 /** The end of a session: how it went, and where to go next. */
-export function SummaryScreen({ summary, nextLevelId, onAgain }: Props) {
+export function SummaryScreen({ summary, copy, nextLevelId, onAgain }: Props) {
   return (
     <section>
       <h2 className="text-lg font-semibold">Session complete</h2>
@@ -24,7 +26,7 @@ export function SummaryScreen({ summary, nextLevelId, onAgain }: Props) {
           </dd>
         </div>
         <div className="rounded-lg border border-gray-300 p-4">
-          <dt className="text-sm text-gray-600">Notes right</dt>
+          <dt className="text-sm text-gray-600">{copy.itemsLabel} right</dt>
           <dd className="mt-1 text-2xl font-semibold">
             {summary.percentCorrect}%
           </dd>
@@ -36,7 +38,9 @@ export function SummaryScreen({ summary, nextLevelId, onAgain }: Props) {
 
       <h3 className="mt-6 font-semibold">Mix-ups</h3>
       {summary.confusions.length === 0 ? (
-        <p className="mt-1 text-gray-700">None: every note was right.</p>
+        <p className="mt-1 text-gray-700">
+          None: every {copy.itemSingular} was right.
+        </p>
       ) : (
         <ul className="mt-2 grid gap-1">
           {summary.confusions.map((confusion) => (
