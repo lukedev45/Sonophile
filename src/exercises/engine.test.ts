@@ -8,7 +8,7 @@ import {
   startSession,
 } from "./engine";
 import type { QuestionResult } from "./marking";
-import { makeQuestion, type Question } from "./question";
+import { makeQuestion, type MelodyQuestion, type Question } from "./question";
 
 const VOCABULARY = ["1", "2", "3", "4", "5", "6", "7"] as const;
 type Degree = (typeof VOCABULARY)[number];
@@ -486,7 +486,10 @@ describe("marking ignores octave", () => {
     // Level 1's range has the tonic at positions 0 and 7.
     const high = Array.from({ length: 50 }, (_, seed) =>
       makeQuestion("melody-major-1", seed),
-    ).find((candidate) => candidate.items[0]?.position === 7);
+    ).find(
+      (candidate): candidate is MelodyQuestion =>
+        candidate.exercise === "melody" && candidate.items[0]?.position === 7,
+    );
     expect(high).toBeDefined();
     if (high === undefined) return;
     const { session } = run(
@@ -504,14 +507,16 @@ describe("marking ignores octave", () => {
     // tonic and 5 above it), answered with each note's degree.
     const phrase = Array.from({ length: 500 }, (_, seed) =>
       makeQuestion("melody-major-8", seed),
-    ).find((candidate) =>
-      candidate.items.some((note) =>
-        candidate.items.some(
-          (other) =>
-            other.degree.number === note.degree.number &&
-            other.position !== note.position,
+    ).find(
+      (candidate): candidate is MelodyQuestion =>
+        candidate.exercise === "melody" &&
+        candidate.items.some((note) =>
+          candidate.items.some(
+            (other) =>
+              other.degree.number === note.degree.number &&
+              other.position !== note.position,
+          ),
         ),
-      ),
     );
     expect(phrase).toBeDefined();
     if (phrase === undefined) return;

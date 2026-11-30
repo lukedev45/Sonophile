@@ -13,8 +13,17 @@ import {
   dictationTimeline,
 } from "./dictation";
 import { reduceSession, type SessionEvent, startSession } from "./engine";
-import { makeQuestion } from "./question";
+import { levelById } from "./levels";
+import { questionForLevel } from "./question";
 import { questionSeeds } from "./session-seeds";
+
+function melodyLevel(id: string) {
+  const level = levelById(id);
+  if (level.exercise !== "melody") {
+    throw new Error(`Expected ${id} to be a melody level`);
+  }
+  return level;
+}
 
 function describeTimeline(timeline: Timeline) {
   return timeline.map(
@@ -24,7 +33,7 @@ function describeTimeline(timeline: Timeline) {
 }
 
 // "G major: 6:E3 5:D3 1:G3 7:F#3 6:E3" (see question-goldens.test.ts).
-const BELOW_THE_TONIC = makeQuestion("melody-major-8", 0);
+const BELOW_THE_TONIC = questionForLevel(melodyLevel("melody-major-8"), 0);
 
 describe("degreeAnswers", () => {
   it("is 1 to 7 in major", () => {
@@ -158,8 +167,9 @@ describe("dictationTimeline", () => {
 
 describe("a dictation session", () => {
   it("runs through the engine with real questions, all answered correctly", () => {
+    const level = melodyLevel("melody-major-6");
     const questions = questionSeeds(1, 10).map((seed) =>
-      makeQuestion("melody-major-6", seed),
+      questionForLevel(level, seed),
     );
     let session = startSession(questions, degreeAnswers("major"));
     const send = (event: SessionEvent<string>) => {
@@ -188,8 +198,9 @@ describe("a dictation session", () => {
   });
 
   it("runs a minor-key session through the engine with altered degrees", () => {
+    const level = melodyLevel("melody-minor-6");
     const questions = questionSeeds(1, 10).map((seed) =>
-      makeQuestion("melody-minor-6", seed),
+      questionForLevel(level, seed),
     );
     let session = startSession(questions, degreeAnswers("minor"));
     const send = (event: SessionEvent<string>) => {

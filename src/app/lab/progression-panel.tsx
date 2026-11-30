@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { type HarmonyLevel, SKILLS } from "@/exercises";
 import { randomSeed } from "@/lib/random-seed";
 import {
   cadenceTimeline,
@@ -29,6 +30,10 @@ import {
   recipeFromProgressionForm,
   toggleNumeral,
 } from "./progression-form";
+
+const HARMONY_LADDER_LEVELS: readonly HarmonyLevel[] = (
+  SKILLS.find((skill) => skill.id === "harmony-major")?.levels ?? []
+).filter((level): level is HarmonyLevel => level.exercise === "harmony");
 
 const PRESET_NAMES: readonly ProgressionPresetName[] = ["A", "B", "C"];
 
@@ -140,21 +145,43 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
       </div>
 
       {musicalKey.mode === "major" && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-          Settings:
-          {PRESET_NAMES.map((name) => (
-            <button
-              key={name}
-              type="button"
-              className="rounded border px-3 py-1"
-              onClick={() =>
-                setForm(formFromProgressionRecipe(PROGRESSION_PRESETS[name]))
-              }
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            Settings:
+            {PRESET_NAMES.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="rounded border px-3 py-1"
+                onClick={() =>
+                  setForm(formFromProgressionRecipe(PROGRESSION_PRESETS[name]))
+                }
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            Levels:
+            {HARMONY_LADDER_LEVELS.map((level, index) => (
+              <button
+                key={level.id}
+                type="button"
+                className="rounded border px-3 py-1"
+                title={level.name}
+                onClick={() =>
+                  setForm(formFromProgressionRecipe(level.progression))
+                }
+              >
+                {index + 1}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-gray-500">
+            A level button sets the generator only. In a real question the seed
+            also picks the key.
+          </p>
+        </>
       )}
 
       <div className="mt-4 flex flex-wrap gap-4">

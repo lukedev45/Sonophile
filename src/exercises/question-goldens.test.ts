@@ -2,23 +2,29 @@ import { describe, expect, it } from "vitest";
 import {
   formatKey,
   formatPitch,
+  formatRomanNumeral,
   formatScaleDegree,
   MAX_SEED,
   MELODY_GENERATOR_VERSION,
+  PROGRESSION_GENERATOR_VERSION,
 } from "@/theory";
 import {
+  type ExerciseQuestion,
   LEVELS,
   makeQuestion,
-  type MelodyQuestion,
   QUESTION_GENERATOR_VERSION,
 } from "./index";
 
-/** A question as text: its key, then each note's degree and spelled pitch. */
-function describeQuestion(question: MelodyQuestion): string {
-  const notes = question.items.map(
-    (note) => `${formatScaleDegree(note.degree)}:${formatPitch(note.pitch)}`,
-  );
-  return `${formatKey(question.key)}: ${notes.join(" ")}`;
+/** A question as text: its key, then each item (degree:pitch or numeral). */
+function describeQuestion(question: ExerciseQuestion): string {
+  const items =
+    question.exercise === "melody"
+      ? question.items.map(
+          (note) =>
+            `${formatScaleDegree(note.degree)}:${formatPitch(note.pitch)}`,
+        )
+      : question.items.map(formatRomanNumeral);
+  return `${formatKey(question.key)}: ${items.join(" ")}`;
 }
 
 // The exact output of question generator version 1, through the public API.
@@ -26,8 +32,8 @@ function describeQuestion(question: MelodyQuestion): string {
 // are what the server will regenerate in Phase 4.
 //
 // Never edit an expected question to make a test pass. If the output changes
-// on purpose (a level's settings, the key pool, the order of draws, or the
-// melody generator), bump QUESTION_GENERATOR_VERSION, regenerate these and
+// on purpose (a level's settings, the key pool, the order of draws, or a
+// theory generator), bump QUESTION_GENERATOR_VERSION, regenerate these and
 // say so in the pull request.
 const QUESTION_GOLDENS = [
   { levelId: "melody-major-1", seed: 0, expected: "G major: 3:B3" },
@@ -98,14 +104,27 @@ const QUESTION_GOLDENS = [
     seed: 1,
     expected: "F# minor: 4:B4 1:F#4 2:G#4 b3:A4 1:F#4",
   },
+  { levelId: "harmony-major-1", seed: 0, expected: "G major: I" },
+  { levelId: "harmony-major-1", seed: 1, expected: "A major: IV" },
+  { levelId: "harmony-major-1", seed: MAX_SEED, expected: "Ab major: IV" },
+  { levelId: "harmony-major-2", seed: 1, expected: "A major: V" },
+  { levelId: "harmony-major-3", seed: 1, expected: "A major: V" },
+  { levelId: "harmony-major-4", seed: 1, expected: "A major: IV" },
+  { levelId: "harmony-major-5", seed: 1, expected: "A major: I IV V" },
+  { levelId: "harmony-major-6", seed: 1, expected: "A major: I IV V IV" },
+  { levelId: "harmony-major-7", seed: 1, expected: "A major: I IV V vi" },
+  { levelId: "harmony-major-8", seed: 1, expected: "A major: I ii V vi" },
+  { levelId: "harmony-major-9", seed: 0, expected: "G major: I ii vi ii" },
+  { levelId: "harmony-major-9", seed: 1, expected: "A major: I ii IV V" },
 ] as const;
 
 describe("the golden questions of question generator version 1", () => {
-  it("are for version 1, built on melody generator version 1", () => {
-    // A new melody generator version changes questions, so it must come with
-    // a new question generator version and new goldens.
+  it("are for version 1, built on melody and progression generators version 1", () => {
+    // A new generator version changes questions, so it must come with a new
+    // question generator version and new goldens.
     expect(QUESTION_GENERATOR_VERSION).toBe(1);
     expect(MELODY_GENERATOR_VERSION).toBe(1);
+    expect(PROGRESSION_GENERATOR_VERSION).toBe(1);
   });
 
   for (const golden of QUESTION_GOLDENS) {
@@ -113,7 +132,9 @@ describe("the golden questions of question generator version 1", () => {
       const question = makeQuestion(golden.levelId, golden.seed);
       expect(describeQuestion(question)).toBe(golden.expected);
       expect(question.answers).toEqual(
-        question.items.map((note) => formatScaleDegree(note.degree)),
+        question.exercise === "melody"
+          ? question.items.map((note) => formatScaleDegree(note.degree))
+          : question.items.map(formatRomanNumeral),
       );
     });
   }

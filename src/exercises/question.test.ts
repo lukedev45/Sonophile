@@ -2,9 +2,12 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   checkMelodySettings,
+  checkProgressionSettings,
+  chordTones,
   createRandom,
   degreeOfPitchClass,
   formatKey,
+  formatRomanNumeral,
   formatScaleDegree,
   MAX_SEED,
   melodySettings,
@@ -13,12 +16,23 @@ import {
   modeDegrees,
   parseKey,
   pitchClassOf,
+  type ProgressionRecipe,
+  progressionSettings,
+  ProgressionSettingsError,
 } from "@/theory";
+import { harmonyAnswers } from "./harmony";
 import { KEY_POOLS } from "./key-pool";
-import { type Level, LEVELS, levelById, UnknownLevelError } from "./levels";
 import {
+  type HarmonyLevel,
+  type Level,
+  LEVELS,
+  levelById,
+  type MelodyLevel,
+  UnknownLevelError,
+} from "./levels";
+import {
+  type ExerciseQuestion,
   makeQuestion,
-  type MelodyQuestion,
   QUESTION_GENERATOR_VERSION,
   questionForLevel,
 } from "./question";
@@ -44,8 +58,7 @@ function allows(list: readonly number[] | undefined, value: number): boolean {
 
 // Every way a question can break its level's settings. Returns readable
 // problems; an empty list means the question is good.
-function questionProblems(level: Level, question: MelodyQuestion): string[] {
-  const { melody } = level;
+function questionProblems(level: Level, question: ExerciseQuestion): string[] {
   const problems: string[] = [];
   const name = `${level.id} seed ${question.seed}`;
   const fault = (problem: string) => problems.push(`${name}: ${problem}`);
@@ -56,58 +69,110 @@ function questionProblems(level: Level, question: MelodyQuestion): string[] {
     fault("wrong generator version");
   if (!keyNames.includes(formatKey(question.key)))
     fault(`${formatKey(question.key)} is not in the key pool`);
-  if (question.items.length !== melody.length)
-    fault(`has ${question.items.length} notes, not ${melody.length}`);
-  if (question.answers.length !== question.items.length)
-    fault("needs one answer per note");
+  if (question.exercise !== level.exercise) fault("wrong exercise");
 
-  const mode = modeDegrees(question.key.mode);
-  question.items.forEach((note, index) => {
-    const at = `note ${index + 1}`;
-    const { number, alteration } = note.degree;
-    const expectedDegree = mode[number - 1];
-    if (
-      expectedDegree === undefined ||
-      expectedDegree.alteration !== alteration
-    ) {
-      fault(
-        `${at} is ${formatScaleDegree(note.degree)}, not in ${question.key.mode}`,
+  if (level.exercise === "melody" && question.exercise === "melody") {
+    const { melody } = level;
+    if (question.items.length !== melody.length)
+      fault(`has ${question.items.length} notes, not ${melody.length}`);
+    if (question.answers.length !== question.items.length)
+      fault("needs one answer per note");
+
+    const mode = modeDegrees(question.key.mode);
+    question.items.forEach((note, index) => {
+      const at = `note ${index + 1}`;
+      const { number, alteration } = note.degree;
+      const expectedDegree = mode[number - 1];
+      if (
+        expectedDegree === undefined ||
+        expectedDegree.alteration !== alteration
+      ) {
+        fault(
+          `${at} is ${formatScaleDegree(note.degree)}, not in ${question.key.mode}`,
+        );
+      }
+      if (!melody.degrees.includes(number))
+        fault(`${at}'s degree is not allowed`);
+      if (note.position < melody.range.low || note.position > melody.range.high)
+        fault(`${at} is out of range`);
+      if (degreeNumberAt(note.position) !== number)
+        fault(`${at} is degree ${number} at position ${note.position}`);
+      const expectedAnswer = formatScaleDegree(note.degree);
+      if (question.answers[index] !== expectedAnswer)
+        fault(
+          `${at}'s answer is ${question.answers[index]}, not ${expectedAnswer}`,
+        );
+      const fromPitch = degreeOfPitchClass(
+        question.key,
+        pitchClassOf(note.pitch),
       );
+      if (fromPitch.number !== number || fromPitch.alteration !== alteration)
+        fault(`${at}'s pitch is degree ${formatScaleDegree(fromPitch)}`);
+    });
+
+    for (let index = 1; index < question.items.length; index += 1) {
+      const before = question.items[index - 1];
+      const after = question.items[index];
+      if (before === undefined || after === undefined) continue;
+      const move = after.position - before.position;
+      if (Math.abs(move) > melody.maxMove) fault(`move ${index} is too large`);
+      if (move === 0) fault(`note ${index + 1} repeats`);
     }
-    if (!melody.degrees.includes(number))
-      fault(`${at}'s degree is not allowed`);
-    if (note.position < melody.range.low || note.position > melody.range.high)
-      fault(`${at} is out of range`);
-    if (degreeNumberAt(note.position) !== number)
-      fault(`${at} is degree ${number} at position ${note.position}`);
-    const expectedAnswer = formatScaleDegree(note.degree);
-    if (question.answers[index] !== expectedAnswer)
-      fault(
-        `${at}'s answer is ${question.answers[index]}, not ${expectedAnswer}`,
-      );
-    const fromPitch = degreeOfPitchClass(
-      question.key,
-      pitchClassOf(note.pitch),
-    );
-    if (fromPitch.number !== number || fromPitch.alteration !== alteration)
-      fault(`${at}'s pitch is degree ${formatScaleDegree(fromPitch)}`);
-  });
 
-  for (let index = 1; index < question.items.length; index += 1) {
-    const before = question.items[index - 1];
-    const after = question.items[index];
-    if (before === undefined || after === undefined) continue;
-    const move = after.position - before.position;
-    if (Math.abs(move) > melody.maxMove) fault(`move ${index} is too large`);
-    if (move === 0) fault(`note ${index + 1} repeats`);
+    const first = question.items[0];
+    const last = question.items[question.items.length - 1];
+    if (
+      first !== undefined &&
+      !allows(melody.startDegrees, first.degree.number)
+    )
+      fault("starts on a degree the level does not allow");
+    if (last !== undefined && !allows(melody.endDegrees, last.degree.number))
+      fault("ends on a degree the level does not allow");
+  } else if (level.exercise === "harmony" && question.exercise === "harmony") {
+    const { progression } = level;
+    const vocabulary = harmonyAnswers(level);
+    if (question.items.length !== progression.length)
+      fault(`has ${question.items.length} chords, not ${progression.length}`);
+    if (question.answers.length !== question.items.length)
+      fault("needs one answer per chord");
+
+    question.items.forEach((chord, index) => {
+      const numeral = formatRomanNumeral(chord);
+      if (!vocabulary.includes(numeral))
+        fault(`chord ${index + 1} (${numeral}) is not in the vocabulary`);
+      if (question.answers[index] !== numeral)
+        fault(
+          `chord ${index + 1}'s answer is ${question.answers[index]}, not ${numeral}`,
+        );
+      chordTones(question.key, chord);
+    });
+
+    for (let index = 1; index < question.items.length; index += 1) {
+      if (
+        progression.allowRepeats !== true &&
+        question.answers[index] === question.answers[index - 1]
+      ) {
+        fault(`chord ${index + 1} repeats`);
+      }
+    }
+
+    const first = question.answers[0];
+    const last = question.answers.at(-1);
+    if (
+      first !== undefined &&
+      progression.startChords !== undefined &&
+      !progression.startChords.includes(first)
+    ) {
+      fault("starts on a chord the level does not allow");
+    }
+    if (
+      last !== undefined &&
+      progression.endChords !== undefined &&
+      !progression.endChords.includes(last)
+    ) {
+      fault("ends on a chord the level does not allow");
+    }
   }
-
-  const first = question.items[0];
-  const last = question.items[question.items.length - 1];
-  if (first !== undefined && !allows(melody.startDegrees, first.degree.number))
-    fault("starts on a degree the level does not allow");
-  if (last !== undefined && !allows(melody.endDegrees, last.degree.number))
-    fault("ends on a degree the level does not allow");
   return problems;
 }
 
@@ -117,10 +182,10 @@ function questionProblems(level: Level, question: MelodyQuestion): string[] {
 function questionsCoveringEveryKey(
   level: Level,
   perKey: number,
-): MelodyQuestion[] {
+): ExerciseQuestion[] {
   const poolSize = KEY_POOLS[level.keyPool].length;
   const counts = new Map<string, number>();
-  const questions: MelodyQuestion[] = [];
+  const questions: ExerciseQuestion[] = [];
   // About 14,000 seeds are enough; the limit stops a broken key draw from
   // looping forever.
   for (let seed = 0; seed < 100_000; seed += 1) {
@@ -182,9 +247,16 @@ describe("makeQuestion: determinism", () => {
     // Level 1 has the tonic at positions 0 and 7; both are answered "1".
     const tonics = Array.from({ length: 200 }, (_, seed) =>
       makeQuestion("melody-major-1", seed),
-    ).filter((question) => question.answers[0] === "1");
+    ).filter(
+      (question) =>
+        question.exercise === "melody" && question.answers[0] === "1",
+    );
     const positions = new Set(
-      tonics.map((question) => question.items[0]?.position),
+      tonics.map((question) =>
+        question.exercise === "melody"
+          ? question.items[0]?.position
+          : undefined,
+      ),
     );
     expect(positions).toEqual(new Set([0, 7]));
   });
@@ -237,9 +309,44 @@ describe("makeQuestion: how keys and notes are drawn", () => {
     },
   );
 
+  it(
+    "gives each allowed chord evenly in single-chord harmony levels",
+    HEAVY,
+    () => {
+      const cases = [
+        { id: "harmony-major-1", expected: ["I", "IV", "V"] },
+        { id: "harmony-major-2", expected: ["I", "IV", "V", "vi"] },
+        { id: "harmony-major-3", expected: ["I", "ii", "IV", "V", "vi"] },
+        {
+          id: "harmony-major-4",
+          expected: ["I", "ii", "iii", "IV", "V", "vi"],
+        },
+      ] as const;
+      for (const { id, expected } of cases) {
+        const counts = new Map<string, number>();
+        const total = 12_000;
+        for (let seed = 0; seed < total; seed += 1) {
+          const [answer = ""] = makeQuestion(id, seed).answers;
+          counts.set(answer, (counts.get(answer) ?? 0) + 1);
+        }
+        const fair = total / expected.length;
+        expect([...counts.keys()].sort()).toEqual([...expected].sort());
+        for (const [chord, count] of counts) {
+          expect(Math.abs(count - fair), `${id}, chord ${chord}`).toBeLessThan(
+            fair / 10,
+          );
+        }
+      }
+    },
+  );
+
   it("ignores the largest move in one-note levels", () => {
     const level = levelById("melody-major-3");
-    const wide: Level = { ...level, melody: { ...level.melody, maxMove: 7 } };
+    if (level.exercise !== "melody") throw new Error("Expected melody level");
+    const wide: MelodyLevel = {
+      ...level,
+      melody: { ...level.melody, maxMove: 7 },
+    };
     for (let seed = 0; seed < 1000; seed += 1) {
       expect(questionForLevel(wide, seed)).toEqual(
         questionForLevel(level, seed),
@@ -248,7 +355,7 @@ describe("makeQuestion: how keys and notes are drawn", () => {
   });
 });
 
-function testLevel(melody: MelodyRecipe): Level {
+function testLevel(melody: MelodyRecipe): MelodyLevel {
   return {
     id: "test-level",
     skillId: "melody-major",
@@ -258,6 +365,18 @@ function testLevel(melody: MelodyRecipe): Level {
     name: "Test level",
     sessionLength: 10,
     melody,
+  };
+}
+
+function testHarmonyLevel(progression: ProgressionRecipe): HarmonyLevel {
+  return {
+    id: "test-harmony",
+    skillId: "harmony-major",
+    exercise: "harmony",
+    keyPool: "major",
+    name: "Test harmony",
+    sessionLength: 10,
+    progression,
   };
 }
 
@@ -367,6 +486,26 @@ describe("makeQuestion: settings that cannot be satisfied", () => {
     const error = thrownBy(() => questionForLevel(level, 1));
     expect(error).toBeInstanceOf(MelodySettingsError);
     expect(error).toMatchObject({ problem: "no-allowed-note-in-range" });
+  });
+
+  it("throws a typed ProgressionSettingsError for impossible harmony settings", () => {
+    const level = testHarmonyLevel({
+      length: 2,
+      chords: ["I", "IV", "V"],
+      startChords: ["I"],
+      endChords: ["I"],
+    });
+    const unseeded = thrownBy(() =>
+      checkProgressionSettings(
+        progressionSettings(parseKey("C major"), level.progression),
+      ),
+    );
+    expect(unseeded).toBeInstanceOf(ProgressionSettingsError);
+    for (const seed of [0, 1, MAX_SEED]) {
+      const error = thrownBy(() => questionForLevel(level, seed));
+      expect(error).toBeInstanceOf(ProgressionSettingsError);
+      expect(error).toMatchObject({ problem: "no-complete-progression" });
+    }
   });
 
   it("include an unknown level id, which throws an UnknownLevelError", () => {

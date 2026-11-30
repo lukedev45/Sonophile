@@ -1,10 +1,11 @@
-import type { CurrentQuestion, MelodyQuestion } from "@/exercises";
+import type { CurrentQuestion, Question } from "@/exercises";
+import type { MelodyNote } from "@/theory";
 import type { ExerciseAction } from "./exercise-controller";
 import { formatAnswer } from "./format-answer";
 import { secondaryButton } from "./styles";
 
 type Props = Readonly<{
-  question: MelodyQuestion;
+  question: Question<MelodyNote, string>;
   current: CurrentQuestion<string>;
   total: number;
   vocabulary: readonly string[];

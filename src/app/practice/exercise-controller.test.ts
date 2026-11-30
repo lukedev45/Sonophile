@@ -4,7 +4,8 @@ import {
   DICTATION_BPM,
   dictationTimeline,
   levelById,
-  type MelodyQuestion,
+  type MelodyLevel,
+  type Question,
   questionSeeds,
 } from "@/exercises";
 import {
@@ -15,6 +16,7 @@ import {
 import {
   cadenceTimeline,
   elementAt,
+  type MelodyNote,
   parseScaleDegree,
   pitchAtPosition,
   pitchOfDegreeNear,
@@ -53,15 +55,23 @@ type Harness = {
   clock: { now: number };
   /** The current playback ends, and the controller hears of it. */
   finish: () => Promise<void>;
-  question: (index: number) => MelodyQuestion;
+  question: (index: number) => Question<MelodyNote, string>;
 };
+
+function melodyLevel(id: string): MelodyLevel {
+  const level = levelById(id);
+  if (level.exercise !== "melody") {
+    throw new Error(`Expected ${id} to be a melody level`);
+  }
+  return level;
+}
 
 function harness(levelId = "melody-major-5", seed = SESSION_SEED): Harness {
   const player = createFakePlayer();
   const store = memoryStore();
   const clock = { now: 0 };
   let ids = 0;
-  const controller = createExerciseController(levelById(levelId), seed, {
+  const controller = createExerciseController(melodyLevel(levelId), seed, {
     player,
     store,
     now: () => clock.now,
@@ -108,7 +118,7 @@ async function started(h: Harness): Promise<void> {
 
 describe("dictationSession", () => {
   it("makes the level's questions from the session seed's question seeds", () => {
-    const level = levelById("melody-major-3");
+    const level = melodyLevel("melody-major-3");
     const session = dictationSession(level, SESSION_SEED);
     expect(session.questions.map((question) => question.seed)).toEqual(
       questionSeeds(SESSION_SEED, level.sessionLength),
@@ -119,7 +129,7 @@ describe("dictationSession", () => {
   });
 
   it("uses the minor degree vocabulary for minor-key levels", () => {
-    const level = levelById("melody-minor-3");
+    const level = melodyLevel("melody-minor-3");
     const session = dictationSession(level, SESSION_SEED);
     expect(session.vocabulary).toEqual(["1", "2", "b3", "4", "5", "b6", "b7"]);
   });
@@ -286,9 +296,9 @@ describe("sounds", () => {
   // notes from position 4 up, the lower one (position 0) otherwise.
   it("plays my answer in the octave nearest each asked note", async () => {
     // The first session seed whose first question has notes on both sides.
-    const level = levelById("melody-major-8");
+    const level = melodyLevel("melody-major-8");
     let seed = 0;
-    const bothSides = (question: MelodyQuestion | undefined) =>
+    const bothSides = (question: Question<MelodyNote, string> | undefined) =>
       question !== undefined &&
       question.items.some((note) => note.position >= 4) &&
       question.items.some((note) => note.position < 4);
@@ -393,7 +403,7 @@ function controllerWith(
   player: Player,
   extra: Partial<{ isVisible: () => boolean }> = {},
 ): ExerciseController {
-  return createExerciseController(levelById("melody-major-1"), SESSION_SEED, {
+  return createExerciseController(melodyLevel("melody-major-1"), SESSION_SEED, {
     player,
     store: memoryStore(),
     now: () => 0,
