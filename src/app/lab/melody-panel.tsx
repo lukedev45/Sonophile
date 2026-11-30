@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LEVELS } from "@/exercises";
+import { SKILLS } from "@/exercises";
 import { randomSeed } from "@/lib/random-seed";
 import {
   cadenceTimeline,
@@ -32,6 +32,9 @@ import {
   recipeFromForm,
   toggleDegree,
 } from "./melody-form";
+
+const MELODY_LADDER_LEVELS =
+  SKILLS.find((skill) => skill.id === "melody-major")?.levels ?? [];
 
 const PRESET_NAMES: readonly MelodyPresetName[] = ["A", "B", "C"];
 
@@ -203,7 +206,7 @@ export function MelodyPanel({ musicalKey, play }: Props) {
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
         Levels:
-        {LEVELS.map((level, index) => (
+        {MELODY_LADDER_LEVELS.map((level, index) => (
           <button
             key={level.id}
             type="button"
