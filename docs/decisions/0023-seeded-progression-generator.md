@@ -1,6 +1,6 @@
 # 0023. Generate progressions with a feasibility table and even draws, locked by versioned goldens
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Decided by:** Luke, approving the agent's Phase 3 plan
 - **Phase / brief:** Phase 3, PR 3 (progression generator and timeline)
