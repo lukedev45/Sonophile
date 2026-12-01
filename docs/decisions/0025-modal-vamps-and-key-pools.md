@@ -1,6 +1,6 @@
 # 0025. Establish dorian, mixolydian, lydian and phrygian with three-chord modal vamps and minimal-accidental key pools
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Decided by:** Luke, approving the agent's Phase 3 plan
 - **Phase / brief:** Phase 3, PR 8 (modes)
