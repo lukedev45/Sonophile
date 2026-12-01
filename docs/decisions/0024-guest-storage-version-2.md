@@ -1,6 +1,6 @@
 # 0024. Bump guest storage to version 2 with a discriminated attempt union and 1-to-2 migration
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Decided by:** Luke, approving the agent's Phase 3 plan
 - **Phase / brief:** Phase 3, PR 5 (guest storage version 2)
