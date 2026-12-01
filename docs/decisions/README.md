@@ -35,6 +35,6 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0020](0020-exercise-engine-state-machine.md)           | Run a session as a pure state machine that returns effects for the UI             | 2     | Accepted           |
 | [0021](0021-guest-progress-in-one-versioned-key.md)     | Store guest progress under one versioned key, read only through Zod               | 2     | Accepted           |
 | [0022](0022-playwright-smoke-test-with-a-test-build.md) | Smoke-test a guest session with Playwright against a test build                   | 2     | Accepted           |
-| [0023](0023-seeded-progression-generator.md)            | Generate progressions with a feasibility table and even draws, locked by goldens  | 3     | Proposed           |
-| [0024](0024-guest-storage-version-2.md)                 | Bump guest storage to version 2 with a discriminated attempt union and migration  | 3     | Proposed           |
-| [0025](0025-modal-vamps-and-key-pools.md)               | Establish four diatonic modes with three-chord vamps and minimal-accidental pools | 3     | Proposed           |
+| [0023](0023-seeded-progression-generator.md)            | Generate progressions with a feasibility table and even draws, locked by goldens  | 3     | Accepted           |
+| [0024](0024-guest-storage-version-2.md)                 | Bump guest storage to version 2 with a discriminated attempt union and migration  | 3     | Accepted           |
+| [0025](0025-modal-vamps-and-key-pools.md)               | Establish four diatonic modes with three-chord vamps and minimal-accidental pools | 3     | Accepted           |
