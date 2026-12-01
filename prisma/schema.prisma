@@ -1,0 +1,76 @@
+// Sonophile's PostgreSQL schema (Phase 4).
+//
+// Levels stay in versioned TypeScript (src/exercises/levels.ts), so there are
+// no skills or lessons tables and level_id has no foreign key. Progress and
+// stats are computed from attempts by pure functions rather than cached tables.
+//
+// PR 1 creates attempts and attempt_items. PR 4 adds Better Auth's user,
+// session, account and verification tables along with the foreign key from
+// attempts.user_id to user.id (ON DELETE CASCADE).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/server/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Attempt {
+  /// Browser-generated UUID v4 so retries are idempotent.
+  id               String        @id @db.Uuid
+  /// Owner's user id. Foreign key to user(id) ON DELETE CASCADE is added in PR 4.
+  userId           String        @map("user_id")
+  /// UUID v4 shared by the questions of one session; null for migrated v1 guest attempts.
+  sessionId        String?       @map("session_id") @db.Uuid
+  /// "melody" or "harmony" (enforced by CHECK constraint in SQL migration).
+  exercise         String
+  /// Level id from src/exercises/levels.ts; plain text so retired levels stay readable.
+  levelId          String        @map("level_id")
+  /// Non-negative 31-bit integer seed (0..2147483647, CHECK constraint in SQL).
+  seed             Int
+  /// QUESTION_GENERATOR_VERSION used to generate this question (>= 1, CHECK in SQL).
+  generatorVersion Int           @map("generator_version")
+  /// Canonical key text, e.g. "D major" or "F# minor".
+  key              String
+  /// Instrument id, e.g. "piano".
+  instrument       String
+  /// Server-computed mark: true iff every item was answered correctly.
+  fullyCorrect     Boolean       @map("fully_correct")
+  /// Milliseconds from first question playback end to final answer (>= 0, CHECK in SQL).
+  responseTimeMs   Int           @map("response_time_ms")
+  /// Number of cadence replays (>= 0, CHECK in SQL).
+  cadenceReplays   Int           @map("cadence_replays")
+  /// Number of question replays (>= 0, CHECK in SQL).
+  questionReplays  Int           @map("question_replays")
+  /// Client timestamp if within [received_at - 1 year, received_at + 5 minutes], else received_at.
+  answeredAt       DateTime      @map("answered_at") @db.Timestamptz(3)
+  /// Server ingestion timestamp.
+  receivedAt       DateTime      @default(now()) @map("received_at") @db.Timestamptz(3)
+  /// "live" or "import" (enforced by CHECK constraint in SQL migration).
+  source           String
+  items            AttemptItem[]
+
+  @@index([userId, answeredAt])
+  @@index([userId, levelId])
+  @@map("attempts")
+}
+
+model AttemptItem {
+  attemptId     String  @map("attempt_id") @db.Uuid
+  attempt       Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  /// Zero-based position of the item inside the question (>= 0, CHECK in SQL).
+  position      Int
+  /// Expected answer text: scale degree ("1", "b3") or roman numeral ("I", "vi").
+  asked         String
+  /// Melody scale position (0 = tonic, 7 = octave up); null for harmony attempts.
+  askedPosition Int?    @map("asked_position")
+  /// Answer text submitted by the user.
+  given         String
+  /// Server-computed mark for this item.
+  correct       Boolean
+
+  @@id([attemptId, position])
+  @@map("attempt_items")
+}
