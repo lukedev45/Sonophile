@@ -39,6 +39,7 @@ const serverOnlyPackages = [
   { name: "@prisma/adapter-pg", message: serverOnlyPackageMessage },
   { name: "prisma", message: serverOnlyPackageMessage },
   { name: "server-only", message: serverOnlyPackageMessage },
+  { name: "better-auth", message: serverOnlyPackageMessage },
 ];
 
 const serverOnlyPackagePatterns = [
@@ -46,6 +47,20 @@ const serverOnlyPackagePatterns = [
   { group: ["@prisma/*"], message: serverOnlyPackageMessage },
   { group: ["prisma/*"], message: serverOnlyPackageMessage },
   { group: ["@aws-sdk/*"], message: serverOnlyPackageMessage },
+  {
+    group: [
+      "better-auth/adapters/*",
+      "better-auth/plugins",
+      "better-auth/plugins/*",
+      "better-auth/next-js",
+      "better-auth/db",
+      "better-auth/db/*",
+      "better-auth/node",
+      "better-auth/cookies",
+      "better-auth/cookies/*",
+    ],
+    message: serverOnlyPackageMessage,
+  },
 ];
 
 const serverModulePatterns = [
