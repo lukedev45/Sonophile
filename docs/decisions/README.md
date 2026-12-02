@@ -42,3 +42,4 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0027](0027-server-side-answer-rechecking.md)           | Re-check submitted answers by regenerating questions in `src/exercises/`                 | 4     | Proposed           |
 | [0028](0028-rds-parameter-store-and-migrations.md)      | Run PostgreSQL 18 on RDS with Parameter Store secrets and migration-first deploys        | 4     | Proposed           |
 | [0029](0029-better-auth-accounts-and-privacy.md)        | Use Better Auth with Google, SES magic links, `CF-Connecting-IP` limits and zero avatars | 4     | Proposed           |
+| [0030](0030-attempts-api-and-progress.md)               | Add idempotent `POST /api/attempts`, `GET /api/progress` and pure shared progress        | 4     | Proposed           |
