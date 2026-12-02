@@ -22,7 +22,7 @@ import {
  * stored shape means bumping this and adding a migration from the old
  * version (migrate.ts).
  */
-export const GUEST_SCHEMA_VERSION = 2;
+export const GUEST_SCHEMA_VERSION = 3;
 
 // Text the theory module reads and writes back exactly, so Phase 4 can parse
 // every stored key, degree and numeral, and each has only one spelling. The
@@ -146,8 +146,30 @@ export const attemptSchema = z.discriminatedUnion("exercise", [
 
 export const guestProgressSchema = z.strictObject({
   schemaVersion: z.literal(GUEST_SCHEMA_VERSION),
+  /** Attempts practised while signed out (never uploaded without user consent). */
   attempts: z.array(attemptSchema),
+  /** Signed-in attempts saved locally first until confirmed by POST /api/attempts. */
+  pendingUploads: z.array(attemptSchema),
+  /** Guest attempt ids the user chose not to import on this device. */
+  declinedImportIds: z.array(z.uuidv4()),
 });
+
+export const attemptUploadResultSchema = z.discriminatedUnion("status", [
+  z.strictObject({ id: z.uuidv4(), status: z.literal("stored") }),
+  z.strictObject({ id: z.uuidv4(), status: z.literal("duplicate") }),
+  z.strictObject({
+    id: z.uuidv4(),
+    status: z.literal("rejected"),
+    reason: z.string(),
+  }),
+]);
+
+export const postAttemptsResponseSchema = z.strictObject({
+  results: z.array(attemptUploadResultSchema),
+});
+
+/** Per-attempt result returned by `POST /api/attempts`. */
+export type AttemptUploadResult = z.infer<typeof attemptUploadResultSchema>;
 
 /** One answered melody question. */
 export type MelodyAttempt = z.infer<typeof melodyAttemptSchema>;
