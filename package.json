@@ -18,8 +18,10 @@
     "db:deploy": "prisma migrate deploy"
   },
   "dependencies": {
+    "@aws-sdk/client-sesv2": "3.1181.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "better-auth": "1.7.29",
     "next": "16.4.6",
     "pg": "8.23.1",
     "react": "19.3.1",
