@@ -4,9 +4,9 @@
 // no skills or lessons tables and level_id has no foreign key. Progress and
 // stats are computed from attempts by pure functions rather than cached tables.
 //
-// PR 1 creates attempts and attempt_items. PR 4 adds Better Auth's user,
-// session, account and verification tables along with the foreign key from
-// attempts.user_id to user.id (ON DELETE CASCADE).
+// Better Auth manages user, session, account and verification. User.image is
+// forced null at three layers (Google mapProfileToUser, Better Auth database
+// hooks, and SQL CHECK (image IS NULL)) so profile pictures are never stored.
 
 generator client {
   provider = "prisma-client"
@@ -17,11 +17,76 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @map("email_verified")
+  /// Always null (enforced by hooks and SQL CHECK (image IS NULL)).
+  image         String?
+  createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  sessions Session[]
+  accounts Account[]
+  attempts Attempt[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verification")
+}
+
 model Attempt {
   /// Browser-generated UUID v4 so retries are idempotent.
   id               String        @id @db.Uuid
-  /// Owner's user id. Foreign key to user(id) ON DELETE CASCADE is added in PR 4.
+  /// Owner's user id; deleted automatically when the user deletes their account.
   userId           String        @map("user_id")
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// UUID v4 shared by the questions of one session; null for migrated v1 guest attempts.
   sessionId        String?       @map("session_id") @db.Uuid
   /// "melody" or "harmony" (enforced by CHECK constraint in SQL migration).
