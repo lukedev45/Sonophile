@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   // actually uses, so the Docker runtime image needs no install step.
   output: "standalone",
 
+  // Keep node-postgres and Prisma's pg driver adapter external on the server
+  // rather than letting Turbopack bundle Node TCP/TLS internals.
+  serverExternalPackages: ["pg", "@prisma/adapter-pg"],
+
   // By default `next dev` writes a managed block into AGENTS.md when it detects
   // an AI coding agent. AGENTS.md is owned by Luke and agents must not edit it,
   // so the dev server must not edit it on their behalf either.

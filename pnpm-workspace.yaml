@@ -1,7 +1,9 @@
-# pnpm blocks dependency install scripts unless they are listed here. Both of
-# these ship prebuilt native binaries as separate packages, so their install
-# scripts are not needed; denying them explicitly keeps installs quiet and
-# means no third-party script runs during `pnpm install`.
+# pnpm blocks dependency install scripts unless they are listed here.
+# - @prisma/engines downloads the schema-engine binary required by `prisma migrate`.
+# - prisma's preinstall script only prints a Node version warning, so it is skipped.
+# - sharp and unrs-resolver ship prebuilt native binaries as separate packages.
 allowBuilds:
+  "@prisma/engines": true
+  prisma: false
   sharp: false
   unrs-resolver: false

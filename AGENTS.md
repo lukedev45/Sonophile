@@ -40,6 +40,11 @@ Package manager: pnpm.
 | Format check | `pnpm format:check` |
 | Type-check | `pnpm typecheck` |
 | Unit tests | `pnpm test` |
+| Integration tests | `pnpm test:integration` |
+| End-to-end tests | `pnpm test:e2e` |
+| Generate Prisma client | `pnpm db:generate` |
+| Create migration | `pnpm db:migrate` |
+| Apply migrations | `pnpm db:deploy` |
 | Build | `pnpm build` |
 
 Before saying a task is finished, run lint, type-check, tests and build, and report the actual results. If something fails and you cannot fix it, say so; do not describe failing work as done.
@@ -51,10 +56,14 @@ src/app/         Next.js routes and pages
 src/theory/      Music theory: pure TypeScript only
 src/audio/       Tone.js playback
 src/exercises/   Exercise engine and exercise types
+src/progress/    Guest progress storage and shared progress calculations
+src/server/      Server-only database, auth and API logic
 src/lib/         Shared utilities
 ```
 
 `src/theory/` must not import React, Next.js, Tone.js, or any browser or Node API. It runs unchanged on client and server and is tested exhaustively.
+
+`src/server/` may only be imported by route handlers (`route.ts`) and Server Components (`page.tsx`, `layout.tsx`). Client components and pure modules must never import it (enforced by `server-only` and ESLint).
 
 ## Code conventions
 
@@ -75,6 +84,7 @@ These hold across the codebase. Do not work around them.
 - **The server re-checks answers** before awarding XP. Never trust a client's claim that an answer was correct.
 - **Playback takes the instrument as a parameter.** Only piano exists for now; nothing outside `src/audio/` may assume piano.
 - **Music-theory test cases written by Luke are the specification.** Never edit or delete them to make code pass. If one looks wrong, stop and ask.
+- **Database migrations must work with the app version already running.** Deploys run `prisma migrate deploy` before replacing the app container, so every schema change follows expand-and-contract (add columns or tables in one deploy; remove old ones only in a later deploy).
 
 ## Music conventions
 

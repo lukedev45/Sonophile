@@ -42,6 +42,44 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  # Runs Prisma migrations against an empty PostgreSQL 18 container and executes
+  # the database integration test suite.
+  integration:
+    name: integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7-alpine3.24@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+        env:
+          POSTGRES_USER: sonophile
+          POSTGRES_PASSWORD: sonophile_ci_test_only
+          POSTGRES_DB: sonophile
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sonophile -d sonophile"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      DATABASE_URL: postgresql://sonophile:sonophile_ci_test_only@127.0.0.1:5432/sonophile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration
+
   # Builds the image on pull requests and never pushes it, then starts it and
   # checks what Brief 0.2's acceptance criteria check by hand.
   docker:

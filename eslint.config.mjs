@@ -24,6 +24,37 @@ const toneStaticImportMessage =
 const toneOutsideAudioMessage =
   "Only src/audio/ uses Tone.js. Play sound through a Player from @/audio.";
 
+const serverOnlyPackageMessage =
+  "Database drivers, Prisma and server-only SDKs belong in src/server/ only. Expose a focused function from src/server/ instead.";
+
+const serverImportOutsideBoundaryMessage =
+  "src/server/ may only be imported by Next.js route handlers (route.ts) and Server Components (page.tsx, layout.tsx), never by client components or shared/pure folders.";
+
+const clientComponentServerImportMessage =
+  'Client Components ("use client") cannot import from src/server/. Call an API route or pass data from a Server Component instead.';
+
+const serverOnlyPackages = [
+  { name: "pg", message: serverOnlyPackageMessage },
+  { name: "@prisma/client", message: serverOnlyPackageMessage },
+  { name: "@prisma/adapter-pg", message: serverOnlyPackageMessage },
+  { name: "prisma", message: serverOnlyPackageMessage },
+  { name: "server-only", message: serverOnlyPackageMessage },
+];
+
+const serverOnlyPackagePatterns = [
+  { group: ["pg/*"], message: serverOnlyPackageMessage },
+  { group: ["@prisma/*"], message: serverOnlyPackageMessage },
+  { group: ["prisma/*"], message: serverOnlyPackageMessage },
+  { group: ["@aws-sdk/*"], message: serverOnlyPackageMessage },
+];
+
+const serverModulePatterns = [
+  {
+    group: ["@/server", "@/server/*", "**/server", "**/server/*"],
+    message: serverImportOutsideBoundaryMessage,
+  },
+];
+
 const determinismMessage =
   "src/theory/ and src/exercises/ must give the same result in every browser and in Node: generated questions are regenerated on the server from their seed. Use integer arithmetic and createRandom(seed) instead, and take times as arguments.";
 
@@ -143,7 +174,9 @@ const eslintConfig = defineConfig([
   },
 
   // Even a dynamic import("tone") belongs in src/audio/ only. src/theory/ has
-  // its own, stricter rule below, which bans every import() anyway.
+  // its own, stricter rule below, which bans every import() anyway. Also block
+  // any "use client" module (including a page.tsx or layout.tsx marked as a
+  // client component) from importing src/server/.
   {
     files: ["src/**"],
     ignores: ["src/audio/**", "src/theory/**"],
@@ -153,6 +186,66 @@ const eslintConfig = defineConfig([
         {
           selector: "ImportExpression[source.value=/^tone(\\/|$)/]",
           message: toneOutsideAudioMessage,
+        },
+        {
+          selector:
+            'Program:has(ExpressionStatement[directive="use client"]) ImportDeclaration[source.value=/^(@\\/server|\\.{1,2}\\/.*server)(\\/|$)/]',
+          message: clientComponentServerImportMessage,
+        },
+        {
+          selector:
+            'Program:has(ExpressionStatement[directive="use client"]) ImportExpression[source.value=/^(@\\/server|\\.{1,2}\\/.*server)(\\/|$)/]',
+          message: clientComponentServerImportMessage,
+        },
+      ],
+    },
+  },
+
+  // Direct database drivers and Prisma stay inside src/server/ only, even for
+  // route handlers and Server Components.
+  {
+    files: ["src/**"],
+    ignores: ["src/server/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "tonal", message: tonalImportMessage },
+            ...serverOnlyPackages,
+          ],
+          patterns: [
+            { group: ["@tonaljs/*"], message: tonalImportMessage },
+            ...serverOnlyPackagePatterns,
+          ],
+        },
+      ],
+    },
+  },
+
+  // Only route handlers and Server Components (page.tsx, layout.tsx) may
+  // import src/server/. Client components and browser/shared folders cannot.
+  {
+    files: ["src/**"],
+    ignores: [
+      "src/server/**",
+      "src/app/**/route.ts",
+      "src/app/**/page.tsx",
+      "src/app/**/layout.tsx",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "tonal", message: tonalImportMessage },
+            ...serverOnlyPackages,
+          ],
+          patterns: [
+            { group: ["@tonaljs/*"], message: tonalImportMessage },
+            ...serverOnlyPackagePatterns,
+            ...serverModulePatterns,
+          ],
         },
       ],
     },
@@ -233,6 +326,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "coverage/**",
     "next-env.d.ts",
+    "src/server/generated/**",
   ]),
 ]);
 
