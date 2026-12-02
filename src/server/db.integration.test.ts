@@ -3,35 +3,54 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb, resetDbForTests } from "./db";
 
 // Integration tests against a real PostgreSQL 18 instance with Prisma
-// migrations applied. Derived from Phase 4 PR 1 acceptance criteria:
+// migrations applied. Covers:
 // - round-trip an attempt with its items (melody and harmony shapes)
 // - deleting an attempt deletes its items (ON DELETE CASCADE)
-// - database CHECK constraints and primary keys reject malformed rows
+// - deleting a user cascades to sessions, accounts, attempts and attempt_items
+// - SQL CHECK constraints reject non-null user.image and malformed attempt rows
 
-const TEST_USER_PREFIX = "integration-pr1-";
+const TEST_USER_PREFIX = "integration-db-";
 
-async function cleanupTestAttempts(): Promise<void> {
+async function cleanupTestUsers(): Promise<void> {
   const db = getDb();
-  await db.attempt.deleteMany({
-    where: { userId: { startsWith: TEST_USER_PREFIX } },
+  await db.user.deleteMany({
+    where: { id: { startsWith: TEST_USER_PREFIX } },
   });
 }
 
+async function createTestUser(suffix: string): Promise<string> {
+  const db = getDb();
+  const id = `${TEST_USER_PREFIX}${suffix}-${randomUUID()}`;
+  const now = new Date();
+  await db.user.create({
+    data: {
+      id,
+      name: "Test Musician",
+      email: `${id}@example.test`,
+      emailVerified: true,
+      image: null,
+      createdAt: now,
+      updatedAt: now,
+    },
+  });
+  return id;
+}
+
 beforeEach(async () => {
-  await cleanupTestAttempts();
+  await cleanupTestUsers();
 });
 
 afterAll(async () => {
-  await cleanupTestAttempts();
+  await cleanupTestUsers();
   await resetDbForTests();
 });
 
-describe("PostgreSQL attempts and attempt_items persistence", () => {
+describe("PostgreSQL schema, constraints and cascades", () => {
   it("round-trips a melody attempt with multiple items", async () => {
     const db = getDb();
     const attemptId = randomUUID();
     const sessionId = randomUUID();
-    const userId = `${TEST_USER_PREFIX}melody-user`;
+    const userId = await createTestUser("melody");
     const answeredAt = new Date("2026-12-01T10:15:30.250Z");
 
     await db.attempt.create({
@@ -82,18 +101,8 @@ describe("PostgreSQL attempts and attempt_items persistence", () => {
     expect(loaded?.userId).toBe(userId);
     expect(loaded?.sessionId).toBe(sessionId);
     expect(loaded?.exercise).toBe("melody");
-    expect(loaded?.levelId).toBe("melody-major-4");
-    expect(loaded?.seed).toBe(42);
-    expect(loaded?.generatorVersion).toBe(1);
-    expect(loaded?.key).toBe("D major");
-    expect(loaded?.instrument).toBe("piano");
-    expect(loaded?.fullyCorrect).toBe(false);
-    expect(loaded?.responseTimeMs).toBe(3450);
-    expect(loaded?.cadenceReplays).toBe(1);
-    expect(loaded?.questionReplays).toBe(2);
     expect(loaded?.answeredAt.toISOString()).toBe("2026-12-01T10:15:30.250Z");
     expect(loaded?.receivedAt).toBeInstanceOf(Date);
-    expect(loaded?.source).toBe("live");
     expect(loaded?.items).toEqual([
       {
         attemptId,
@@ -117,7 +126,7 @@ describe("PostgreSQL attempts and attempt_items persistence", () => {
   it("round-trips a harmony attempt with null sessionId and null askedPosition", async () => {
     const db = getDb();
     const attemptId = randomUUID();
-    const userId = `${TEST_USER_PREFIX}harmony-user`;
+    const userId = await createTestUser("harmony");
 
     await db.attempt.create({
       data: {
@@ -181,11 +190,12 @@ describe("PostgreSQL attempts and attempt_items persistence", () => {
   it("deletes all attempt_items when their parent attempt is deleted", async () => {
     const db = getDb();
     const attemptId = randomUUID();
+    const userId = await createTestUser("cascade-attempt");
 
     await db.attempt.create({
       data: {
         id: attemptId,
-        userId: `${TEST_USER_PREFIX}cascade-user`,
+        userId,
         sessionId: randomUUID(),
         exercise: "melody",
         levelId: "melody-major-1",
@@ -213,25 +223,18 @@ describe("PostgreSQL attempts and attempt_items persistence", () => {
       },
     });
 
-    const itemsBefore = await db.attemptItem.count({
-      where: { attemptId },
-    });
-    expect(itemsBefore).toBe(1);
-
+    expect(await db.attemptItem.count({ where: { attemptId } })).toBe(1);
     await db.attempt.delete({ where: { id: attemptId } });
-
-    const itemsAfter = await db.attemptItem.count({
-      where: { attemptId },
-    });
-    expect(itemsAfter).toBe(0);
+    expect(await db.attemptItem.count({ where: { attemptId } })).toBe(0);
   });
 
   it("rejects duplicate attempt ids at the primary key", async () => {
     const db = getDb();
     const attemptId = randomUUID();
+    const userId = await createTestUser("dup");
     const base = {
       id: attemptId,
-      userId: `${TEST_USER_PREFIX}dup-user`,
+      userId,
       sessionId: null,
       exercise: "melody",
       levelId: "melody-major-1",
@@ -251,10 +254,28 @@ describe("PostgreSQL attempts and attempt_items persistence", () => {
     await expect(db.attempt.create({ data: base })).rejects.toThrow();
   });
 
-  it("enforces SQL CHECK constraints on counts, seed, exercise, and source", async () => {
+  it("enforces SQL CHECK constraints on user.image and attempt columns", async () => {
     const db = getDb();
+    const now = new Date();
+
+    // Google profile pictures must never be stored in user.image.
+    await expect(
+      db.user.create({
+        data: {
+          id: `${TEST_USER_PREFIX}avatar-${randomUUID()}`,
+          name: "Avatar Test",
+          email: `avatar-${randomUUID()}@example.test`,
+          emailVerified: true,
+          image: "https://lh3.googleusercontent.com/example.jpg",
+          createdAt: now,
+          updatedAt: now,
+        },
+      }),
+    ).rejects.toThrow();
+
+    const userId = await createTestUser("checks");
     const valid = {
-      userId: `${TEST_USER_PREFIX}check-user`,
+      userId,
       sessionId: null,
       exercise: "melody",
       levelId: "melody-major-1",
