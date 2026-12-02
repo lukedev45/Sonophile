@@ -67,19 +67,75 @@ describe("Sonophile-Deploy document ImageTag pattern", () => {
   });
 });
 
-describe("Sonophile-Deploy command ordering", () => {
-  it("pulls the new image before rewriting .env", () => {
+describe("Sonophile-Deploy command ordering and safety", () => {
+  it("aborts immediately on any failed step (including a failed migration)", () => {
+    expect(runCommand[0]).toBe("set -eu");
+  });
+
+  it("fetches secrets from /sonophile/prod with decryption into a root-only temp file with cleanup", () => {
+    const fetchIndex = runCommand.findIndex(
+      (line) =>
+        line.includes("aws ssm get-parameters-by-path") &&
+        line.includes("--path /sonophile/prod") &&
+        line.includes("--with-decryption"),
+    );
+    const umaskIndex = runCommand.findIndex((line) => line === "umask 077");
+    const chmodIndex = runCommand.findIndex((line) =>
+      line.includes("chmod 600 /etc/sonophile/app.env.new"),
+    );
+    const trapIndex = runCommand.findIndex(
+      (line) =>
+        line.includes("trap") &&
+        line.includes("rm -f /etc/sonophile/app.env.new"),
+    );
+
+    expect(umaskIndex).toBeGreaterThanOrEqual(0);
+    expect(trapIndex).toBeGreaterThanOrEqual(0);
+    expect(fetchIndex).toBeGreaterThan(umaskIndex);
+    expect(chmodIndex).toBeGreaterThan(fetchIndex);
+  });
+
+  it("runs prisma migrate deploy from the new image before promoting env, rewriting .env or replacing the app container", () => {
     const pullIndex = runCommand.findIndex((line) =>
       line.includes("docker compose pull"),
     );
+    const fetchIndex = runCommand.findIndex((line) =>
+      line.includes("aws ssm get-parameters-by-path"),
+    );
+    const migrateIndex = runCommand.findIndex(
+      (line) =>
+        line.includes("IMAGE_TAG='{{ ImageTag }}'") &&
+        line.includes("docker compose run") &&
+        line.includes("--env-from-file /etc/sonophile/app.env.new") &&
+        line.includes("SSL_CERT_FILE=/app/certs/rds-eu-north-1-bundle.pem") &&
+        line.includes("migrate deploy"),
+    );
+    const promoteEnvIndex = runCommand.findIndex((line) =>
+      line.includes("mv /etc/sonophile/app.env.new /etc/sonophile/app.env"),
+    );
     const envDeleteIndex = runCommand.findIndex((line) =>
-      line.includes(".env"),
+      line.includes("sed -i '/^IMAGE_TAG=/d' .env"),
     );
     const upIndex = runCommand.findIndex((line) =>
       line.includes("docker compose up"),
     );
+
     expect(pullIndex).toBeGreaterThanOrEqual(0);
-    expect(envDeleteIndex).toBeGreaterThan(pullIndex);
+    expect(fetchIndex).toBeGreaterThan(pullIndex);
+    expect(migrateIndex).toBeGreaterThan(fetchIndex);
+    expect(promoteEnvIndex).toBeGreaterThan(migrateIndex);
+    expect(envDeleteIndex).toBeGreaterThan(promoteEnvIndex);
     expect(upIndex).toBeGreaterThan(envDeleteIndex);
+  });
+
+  it("verifies that DATABASE_URL was fetched before attempting migrations", () => {
+    const checkIndex = runCommand.findIndex((line) =>
+      line.includes("grep -q '^DATABASE_URL=' /etc/sonophile/app.env.new"),
+    );
+    const migrateIndex = runCommand.findIndex((line) =>
+      line.includes("migrate deploy"),
+    );
+    expect(checkIndex).toBeGreaterThanOrEqual(0);
+    expect(migrateIndex).toBeGreaterThan(checkIndex);
   });
 });
