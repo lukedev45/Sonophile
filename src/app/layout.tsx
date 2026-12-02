@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { siteMetadata } from "./site";
+import { SiteHeader } from "./site-header";
 import { TEST_MODE } from "./test-mode";
 
 export const metadata: Metadata = siteMetadata;
@@ -21,16 +23,22 @@ export default function RootLayout({
             Test build: the same questions every time, and no sound.
           </p>
         )}
+        <SiteHeader />
         {children}
-        <footer className="mx-auto max-w-2xl px-6 py-8 text-xs text-gray-500">
-          {/* CC BY 3.0 requires credit wherever the samples are used. */}
-          Piano samples: Salamander Grand Piano by Alexander Holm,{" "}
-          <a
-            className="underline"
-            href="https://creativecommons.org/licenses/by/3.0/"
-          >
-            CC BY 3.0
-          </a>
+        <footer className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-6 py-8 text-xs text-gray-500">
+          <p>
+            {/* CC BY 3.0 requires credit wherever the samples are used. */}
+            Piano samples: Salamander Grand Piano by Alexander Holm,{" "}
+            <a
+              className="underline"
+              href="https://creativecommons.org/licenses/by/3.0/"
+            >
+              CC BY 3.0
+            </a>
+          </p>
+          <Link href="/privacy" className="underline">
+            Privacy
+          </Link>
         </footer>
       </body>
     </html>
