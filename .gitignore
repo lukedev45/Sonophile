@@ -32,5 +32,7 @@ npm-debug.log*
 # misc
 .DS_Store
 *.pem
+# Public AWS RDS root CA bundle (contains public CA certificates only, no private keys).
+!deploy/certs/rds-eu-north-1-bundle.pem
 
 .claude
