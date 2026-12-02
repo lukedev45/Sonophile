@@ -58,6 +58,14 @@ export {
   QUESTION_GENERATOR_VERSION,
   questionForLevel,
 } from "./question";
+export {
+  type RecheckAccepted,
+  recheckAnswers,
+  type RecheckInput,
+  type RecheckRejected,
+  type RecheckRejectionReason,
+  type RecheckResult,
+} from "./recheck";
 export { questionSeeds } from "./session-seeds";
 export {
   type Confusion,
