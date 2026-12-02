@@ -263,25 +263,59 @@ describe("attemptSchema", () => {
 });
 
 describe("guestProgressSchema", () => {
-  it("accepts version 2 with empty, melody and harmony attempts", () => {
-    expect(GUEST_SCHEMA_VERSION).toBe(2);
-    const empty = { schemaVersion: GUEST_SCHEMA_VERSION, attempts: [] };
+  it("accepts version 3 with attempts, pendingUploads and declinedImportIds", () => {
+    expect(GUEST_SCHEMA_VERSION).toBe(3);
+    const empty = {
+      schemaVersion: GUEST_SCHEMA_VERSION,
+      attempts: [],
+      pendingUploads: [],
+      declinedImportIds: [],
+    };
     const full = {
-      schemaVersion: 2,
-      attempts: [exampleAttempt(), exampleHarmonyAttempt()],
+      schemaVersion: 3,
+      attempts: [exampleAttempt()],
+      pendingUploads: [exampleHarmonyAttempt()],
+      declinedImportIds: [exampleAttempt().id],
     };
     expect(guestProgressSchema.parse(empty)).toEqual(empty);
     expect(guestProgressSchema.parse(full)).toEqual(full);
   });
 
-  it("rejects any other version, unknown fields and bad attempts", () => {
+  it("rejects any other version, unknown fields, non-uuid decline ids and bad attempts", () => {
     for (const progress of [
-      { schemaVersion: 1, attempts: [] },
+      {
+        schemaVersion: 2,
+        attempts: [],
+        pendingUploads: [],
+        declinedImportIds: [],
+      },
+      {
+        schemaVersion: 4,
+        attempts: [],
+        pendingUploads: [],
+        declinedImportIds: [],
+      },
+      { attempts: [], pendingUploads: [], declinedImportIds: [] },
       { schemaVersion: 3, attempts: [] },
-      { attempts: [] },
-      { schemaVersion: 2 },
-      { schemaVersion: 2, attempts: [], extra: true },
-      { schemaVersion: 2, attempts: [{ id: 1 }] },
+      {
+        schemaVersion: 3,
+        attempts: [],
+        pendingUploads: [],
+        declinedImportIds: ["not-a-uuid"],
+      },
+      {
+        schemaVersion: 3,
+        attempts: [],
+        pendingUploads: [],
+        declinedImportIds: [],
+        extra: true,
+      },
+      {
+        schemaVersion: 3,
+        attempts: [{ id: 1 }],
+        pendingUploads: [],
+        declinedImportIds: [],
+      },
       [],
       null,
     ]) {
