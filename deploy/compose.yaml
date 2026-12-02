@@ -8,6 +8,16 @@ services:
   app:
     image: ${REGISTRY:?REGISTRY is not set}/sonophile:${IMAGE_TAG:?IMAGE_TAG is not set}
     restart: unless-stopped
+    # Written root-only (0600) from Parameter Store (/sonophile/prod/) by
+    # Sonophile-Deploy before running migrations and starting the container.
+    # Marked required: false so `docker compose pull` succeeds even on the very
+    # first deploy before the file exists.
+    env_file:
+      - path: /etc/sonophile/app.env
+        required: false
+    environment:
+      DATABASE_SSL_CA_PATH: /app/certs/rds-eu-north-1-bundle.pem
+      AWS_REGION: eu-north-1
     logging:
       driver: json-file
       options:
