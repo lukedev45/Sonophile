@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SendMagicLinksFromSonophileDomainOnly",
+      "Effect": "Allow",
+      "Action": "ses:SendEmail",
+      "Resource": "arn:aws:ses:eu-north-1:<ACCOUNT_ID>:identity/sonophile.co.uk",
+      "Condition": {
+        "StringLike": {
+          "ses:FromAddress": "*@sonophile.co.uk"
+        }
+      }
+    }
+  ]
+}

@@ -23,7 +23,8 @@ describe("buildPoolConfig", () => {
       "-----BEGIN CERTIFICATE-----\nTEST\n-----END CERTIFICATE-----";
     const config = buildPoolConfig(
       {
-        DATABASE_URL: "postgresql://app:pass@rds.internal:5432/sonophile",
+        DATABASE_URL:
+          "postgresql://app:pass@rds.internal:5432/sonophile?sslmode=verify-full&sslrootcert=/app/certs/rds-eu-north-1-bundle.pem",
         DATABASE_SSL_CA_PATH: "/app/certs/rds-eu-north-1-bundle.pem",
       },
       () => fakePem,
@@ -32,6 +33,11 @@ describe("buildPoolConfig", () => {
       ca: fakePem,
       rejectUnauthorized: true,
     });
+    // Query-string ssl flags are stripped so pg's ConnectionParameters does not
+    // overwrite the explicit CA bundle with an empty ssl object.
+    expect(config.connectionString).toBe(
+      "postgresql://app:pass@rds.internal:5432/sonophile",
+    );
   });
 });
 

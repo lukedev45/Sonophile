@@ -1,6 +1,6 @@
 {
   "schemaVersion": "2.2",
-  "description": "Deploy Sonophile: run the app image tagged with the given commit SHA. Pulls it from ECR, restarts the app container with it and waits until it is healthy.",
+  "description": "Deploy Sonophile: pull the app image tagged with the given commit SHA, fetch /sonophile/prod/ secrets into a root-only env file, run Prisma migrations from the new image, and only then replace the app container.",
   "parameters": {
     "ImageTag": {
       "type": "String",
@@ -13,12 +13,23 @@
       "action": "aws:runShellScript",
       "name": "deploy",
       "inputs": {
-        "timeoutSeconds": "300",
+        "timeoutSeconds": "420",
         "runCommand": [
           "set -eu",
           "cd /opt/sonophile",
           "export DOCKER_CONFIG=/root/.docker",
           "IMAGE_TAG='{{ ImageTag }}' docker compose pull --quiet app",
+          "umask 077",
+          "mkdir -p /etc/sonophile",
+          "chmod 700 /etc/sonophile",
+          "trap 'rm -f /etc/sonophile/app.env.new' EXIT",
+          "params_json=$(aws ssm get-parameters-by-path --region eu-north-1 --path /sonophile/prod --with-decryption --recursive --output json)",
+          "printf '%s' \"$params_json\" | jq -r '.Parameters[] | \"\\(.Name | sub(\"^/sonophile/prod/\"; \"\"))=\\(.Value | gsub(\"[\\\\r\\\\n]\"; \"\"))\"' > /etc/sonophile/app.env.new",
+          "unset params_json",
+          "chmod 600 /etc/sonophile/app.env.new",
+          "grep -q '^DATABASE_URL=' /etc/sonophile/app.env.new",
+          "IMAGE_TAG='{{ ImageTag }}' docker compose run --rm --no-deps -T --workdir /app/prisma-cli -e SSL_CERT_FILE=/app/certs/rds-eu-north-1-bundle.pem --env-from-file /etc/sonophile/app.env.new app node ./node_modules/prisma/build/index.js migrate deploy",
+          "mv /etc/sonophile/app.env.new /etc/sonophile/app.env",
           "sed -i '/^IMAGE_TAG=/d' .env",
           "echo 'IMAGE_TAG={{ ImageTag }}' >> .env",
           "docker compose up --detach --wait --wait-timeout 120",
