@@ -40,3 +40,4 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0025](0025-modal-vamps-and-key-pools.md)               | Establish four diatonic modes with three-chord vamps and minimal-accidental pools | 3     | Accepted           |
 | [0026](0026-postgresql-18-and-prisma-7.md)              | Use PostgreSQL 18 and Prisma 7 with `@prisma/adapter-pg` in `src/server/`         | 4     | Proposed           |
 | [0027](0027-server-side-answer-rechecking.md)           | Re-check submitted answers by regenerating questions in `src/exercises/`          | 4     | Proposed           |
+| [0028](0028-rds-parameter-store-and-migrations.md)      | Run PostgreSQL 18 on RDS with Parameter Store secrets and migration-first deploys | 4     | Proposed           |
