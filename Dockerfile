@@ -26,7 +26,14 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build
 
-# ---- runtime: only what `node server.js` needs ----
+# ---- prisma-cli: isolated Prisma 7 CLI for production migrations ----
+# Installed separately from devDependencies so the runtime image holds only
+# what `prisma migrate deploy` needs (no TypeScript, Vitest or Playwright).
+FROM ${NODE_IMAGE} AS prisma-cli
+WORKDIR /prisma-cli
+RUN npm install --no-save --no-package-lock prisma@7.10.1
+
+# ---- runtime: only what `node server.js` and `prisma migrate deploy` need ----
 # Starts again from plain Node: no pnpm, no source, no dev dependencies.
 FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
@@ -41,6 +48,14 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 # Standalone output leaves out public/ (the piano samples), so copy it too.
 COPY --from=build /app/public ./public
+# Prisma CLI, schema, migrations and RDS CA bundle for migration-first deploys
+# (docs/deploy.md). Keeping prisma.config.mjs inside /app/prisma-cli/ lets ESM
+# resolve `prisma/config` from /app/prisma-cli/node_modules without mixing CLI
+# packages into the Next.js standalone node_modules.
+COPY --from=prisma-cli /prisma-cli/node_modules ./prisma-cli/node_modules
+COPY --from=build /app/prisma ./prisma-cli/prisma
+COPY --from=build /app/prisma.config.mjs ./prisma-cli/prisma.config.mjs
+COPY --from=build /app/deploy/certs/rds-eu-north-1-bundle.pem ./certs/rds-eu-north-1-bundle.pem
 
 # Declared this late on purpose: the commit changes on every build, and only
 # the layers after this point are rebuilt when it does.
