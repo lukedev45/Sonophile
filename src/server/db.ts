@@ -27,17 +27,37 @@ function readUtf8File(filePath: string): string {
   return readFileSync(filePath, "utf8");
 }
 
+function stripSslQueryParams(databaseUrl: string): string {
+  const parsed = new URL(databaseUrl);
+  for (const param of [
+    "ssl",
+    "sslmode",
+    "sslrootcert",
+    "sslcert",
+    "sslkey",
+    "uselibpqcompat",
+  ]) {
+    parsed.searchParams.delete(param);
+  }
+  return parsed.toString();
+}
+
 /**
  * Builds the `pg.Pool` configuration from validated environment variables.
  * When `DATABASE_SSL_CA_PATH` is set (production RDS), strict TLS verification
- * is enabled explicitly with the shipped RDS CA bundle.
+ * is enabled explicitly with the shipped RDS CA bundle. Query-string SSL
+ * options are stripped from `connectionString` first because `pg`'s
+ * `ConnectionParameters` merges parsed URL parameters over `config.ssl`.
  */
 export function buildPoolConfig(
   env: DatabaseEnv,
   readFile: (filePath: string) => string = readUtf8File,
 ): PoolConfig {
   const config: PoolConfig = {
-    connectionString: env.DATABASE_URL,
+    connectionString:
+      env.DATABASE_SSL_CA_PATH === undefined
+        ? env.DATABASE_URL
+        : stripSslQueryParams(env.DATABASE_URL),
     max: DB_POOL_MAX,
     connectionTimeoutMillis: DB_CONNECTION_TIMEOUT_MS,
     idleTimeoutMillis: DB_IDLE_TIMEOUT_MS,
