@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { SKILLS } from "@/exercises";
-import type { LevelStatus } from "@/learning";
+import { type LevelStatus, REVIEW_MIN_ITEMS } from "@/learning";
 import { GuestImportBanner } from "../guest-import-banner";
 import { notifySummaryChanged, useLearningSummary } from "../learning-summary";
 import { formatLevelProgress } from "./format-progress";
@@ -202,6 +202,24 @@ export function PracticeBoard() {
                   );
                 })}
               </ol>
+
+              {skillSummary?.reviewAvailable ? (
+                <Link
+                  href={`/practice/review/${skill.id}`}
+                  aria-label={`Review ${skill.name}`}
+                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-gray-900 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50"
+                >
+                  Review weak spots
+                </Link>
+              ) : (
+                (skillSummary?.itemsAnsweredAllTime ?? 0) > 0 && (
+                  <p className="mt-3 text-xs text-gray-500">
+                    Review unlocks at {REVIEW_MIN_ITEMS} items (
+                    {skillSummary?.itemsAnsweredAllTime ?? 0}/{REVIEW_MIN_ITEMS}
+                    )
+                  </p>
+                )
+              )}
             </section>
           );
         })}

@@ -4,10 +4,13 @@ import {
   type DailyGoal,
   type LearningAttempt,
   type LearningSummary,
+  type ReviewQuestionSpec,
+  selectReviewQuestions,
   type SessionOutcome,
   summarizeLearning,
   summarizeSessionOutcome,
 } from "@/learning";
+import { MAX_SEED } from "@/theory";
 import type { GuestStore } from "./guest-store";
 import { browserTimeZone, localDateFor } from "./local-date";
 import { type Attempt, dailyGoalSchema, sessionKindSchema } from "./schema";
@@ -119,6 +122,26 @@ export const meSummaryResponseSchema = z.strictObject({
 
 export type MeSummaryResponse = z.infer<typeof meSummaryResponseSchema>;
 
+/** Strict Zod schema for one selected review question from `GET /api/me/review`. */
+export const reviewQuestionSpecSchema: z.ZodType<ReviewQuestionSpec> =
+  z.strictObject({
+    levelId: z.string().min(1),
+    seed: z.int().min(0).max(MAX_SEED),
+    target: z.string().min(1),
+  });
+
+/** Strict Zod schema for the `GET /api/me/review` JSON payload. */
+export const meReviewResponseSchema = z.strictObject({
+  skillId: z.enum(SKILL_IDS),
+  reviewAvailable: z.boolean(),
+  itemsAnswered: nonNegIntSchema,
+  itemsRequired: z.int().min(1),
+  seed: z.int().min(0).max(MAX_SEED),
+  questions: z.array(reviewQuestionSpecSchema),
+});
+
+export type MeReviewResponse = z.infer<typeof meReviewResponseSchema>;
+
 export type GuestSummaryOptions = Readonly<{
   now?: Date;
   timeZone?: string;
@@ -214,5 +237,36 @@ export function summarizeGuestSession(
     sessionId,
     today,
     dailyGoal: store.dailyGoal(),
+  });
+}
+
+/**
+ * Selects a guest's 10 deterministic review questions for `skillId` from
+ * `store.attempts()`, using the same pure algorithm as `GET /api/me/review`.
+ */
+export function selectGuestReviewQuestions(
+  store: GuestStore,
+  skillId: SkillId,
+  reviewSeed: number,
+  options: GuestSummaryOptions = {},
+): readonly ReviewQuestionSpec[] {
+  const tz = options.timeZone ?? browserTimeZone();
+  const today = localDateFor(options.now ?? new Date(), tz);
+  const attempts = store
+    .attempts()
+    .map((attempt) => attemptToLearningAttempt(attempt, tz));
+  const summary = summarizeLearning({
+    attempts,
+    today,
+    dailyGoal: store.dailyGoal(),
+  });
+  const openLevelIds = Object.values(summary.levels)
+    .filter((level) => level.skillId === skillId && level.status !== "locked")
+    .map((level) => level.levelId);
+  return selectReviewQuestions({
+    attempts,
+    skillId,
+    openLevelIds,
+    reviewSeed,
   });
 }

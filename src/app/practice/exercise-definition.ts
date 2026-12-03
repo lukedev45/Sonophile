@@ -62,6 +62,7 @@ export type ExerciseDefinition<
   L extends Level,
   Item extends ExerciseItem,
 > = Readonly<{
+  makeQuestion: (level: L, seed: number) => Question<Item, string>;
   makeQuestions: (
     level: L,
     sessionSeed: number,
@@ -81,6 +82,7 @@ export type ExerciseDefinition<
 }>;
 
 export const MELODY_EXERCISE: ExerciseDefinition<MelodyLevel, MelodyNote> = {
+  makeQuestion: (level, seed) => questionForLevel(level, seed),
   makeQuestions: (level, sessionSeed) =>
     questionSeeds(sessionSeed, level.sessionLength).map((seed) =>
       questionForLevel(level, seed),
@@ -106,6 +108,7 @@ export const MELODY_EXERCISE: ExerciseDefinition<MelodyLevel, MelodyNote> = {
 };
 
 export const HARMONY_EXERCISE: ExerciseDefinition<HarmonyLevel, Chord> = {
+  makeQuestion: (level, seed) => questionForLevel(level, seed),
   makeQuestions: (level, sessionSeed) =>
     questionSeeds(sessionSeed, level.sessionLength).map((seed) =>
       questionForLevel(level, seed),

@@ -9,6 +9,7 @@ export {
 } from "./dictation";
 export {
   type CurrentQuestion,
+  questionVocabulary,
   reduceSession,
   type ReplaySound,
   type Session,

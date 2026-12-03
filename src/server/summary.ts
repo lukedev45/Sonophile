@@ -30,6 +30,13 @@ export type UserSummaryPayload = Readonly<{
   sessionOutcome?: SessionOutcome;
 }>;
 
+export type UserLearningData = Readonly<{
+  attempts: readonly LearningAttempt[];
+  today: string;
+  dailyGoal: DailyGoal;
+  summary: LearningSummary;
+}>;
+
 function normalizeDailyGoal(value: number): DailyGoal {
   const parsed = dailyGoalSchema.safeParse(value);
   return parsed.success ? parsed.data : DEFAULT_DAILY_GOAL;
@@ -45,17 +52,16 @@ function normalizeSessionKind(value: string): SessionKind {
 
 /**
  * Loads a signed-in user's server-checked attempts, daily goal and time zone
- * from PostgreSQL and computes their Phase 5 `LearningSummary` (plus optional
- * `SessionOutcome` for `sessionId`) using the pure `src/learning/` module.
+ * from PostgreSQL and computes their Phase 5 `LearningSummary`. Shared by
+ * `GET /api/me/summary` and `GET /api/me/review`.
  */
-export async function loadUserSummary(
+export async function loadUserLearningData(
   userId: string,
   options: Readonly<{
     timeZone?: string;
-    sessionId?: string;
     now?: Date;
   }> = {},
-): Promise<UserSummaryPayload | null> {
+): Promise<UserLearningData | null> {
   const db = getDb();
   const user = await db.user.findUnique({
     where: { id: userId },
@@ -114,18 +120,37 @@ export async function loadUserSummary(
     dailyGoal,
   });
 
+  return { attempts, today, dailyGoal, summary };
+}
+
+/**
+ * Loads a signed-in user's server-checked attempts, daily goal and time zone
+ * from PostgreSQL and computes their Phase 5 `LearningSummary` (plus optional
+ * `SessionOutcome` for `sessionId`) using the pure `src/learning/` module.
+ */
+export async function loadUserSummary(
+  userId: string,
+  options: Readonly<{
+    timeZone?: string;
+    sessionId?: string;
+    now?: Date;
+  }> = {},
+): Promise<UserSummaryPayload | null> {
+  const data = await loadUserLearningData(userId, options);
+  if (data === null) return null;
+
   if (options.sessionId === undefined) {
-    return { summary };
+    return { summary: data.summary };
   }
 
   const sessionOutcome = summarizeSessionOutcome({
-    attempts,
+    attempts: data.attempts,
     sessionId: options.sessionId,
-    today,
-    dailyGoal,
+    today: data.today,
+    dailyGoal: data.dailyGoal,
   });
 
-  return { summary, sessionOutcome };
+  return { summary: data.summary, sessionOutcome };
 }
 
 function resolveSiteOrigin(explicit?: string): string {

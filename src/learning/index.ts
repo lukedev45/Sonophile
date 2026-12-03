@@ -30,6 +30,13 @@ export {
   parseLocalDate,
 } from "./local-date";
 export {
+  askableAnswersForLevel,
+  reviewAnswerWeight,
+  type ReviewQuestionSpec,
+  selectReviewQuestions,
+  type SelectReviewQuestionsInput,
+} from "./review";
+export {
   extractFinishedSessions,
   type ExtractedSessions,
   type FinishedSession,

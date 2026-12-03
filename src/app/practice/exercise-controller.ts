@@ -2,16 +2,23 @@ import type { Player } from "@/audio";
 import {
   type HarmonyLevel,
   type Level,
+  levelById,
   type MelodyLevel,
+  type Question,
   reduceSession,
   type ReplaySound,
   type Session,
   type SessionEffect,
   type SessionEvent,
+  type Skill,
   type Sound,
   startSession,
 } from "@/exercises";
-import type { SessionKind } from "@/learning";
+import {
+  type ReviewQuestionSpec,
+  type SessionKind,
+  skillVocabulary,
+} from "@/learning";
 import { browserTimeZone, type GuestStore } from "@/progress";
 import {
   type Chord,
@@ -94,6 +101,15 @@ export type ExerciseController<Item extends ExerciseItem = ExerciseItem> =
     dispose: () => void;
   }>;
 
+export type ReviewController<Item extends ExerciseItem = ExerciseItem> = Omit<
+  ExerciseController<Item>,
+  "restart"
+> &
+  Readonly<{
+    /** Starts a fresh review session from newly selected specs, immediately. */
+    restartWith: (nextSpecs: readonly ReviewQuestionSpec[]) => void;
+  }>;
+
 function makeSession<L extends Level, Item extends ExerciseItem>(
   level: L,
   definition: ExerciseDefinition<L, Item>,
@@ -103,6 +119,64 @@ function makeSession<L extends Level, Item extends ExerciseItem>(
     definition.makeQuestions(level, sessionSeed),
     definition.vocabulary(level),
   );
+}
+
+function makeReviewSessionFor<L extends Level, Item extends ExerciseItem>(
+  skill: Skill,
+  specs: readonly ReviewQuestionSpec[],
+  definition: ExerciseDefinition<L, Item>,
+  matchLevel: (level: Level) => level is L,
+): ExerciseSession<Item> {
+  const questions: Question<Item, string>[] = [];
+  const questionVocabularies: (readonly string[])[] = [];
+
+  for (const spec of specs) {
+    const level = levelById(spec.levelId);
+    if (level.skillId !== skill.id || !matchLevel(level)) {
+      throw new RangeError(
+        `Review question ${spec.levelId} does not belong to skill ${skill.id}`,
+      );
+    }
+    questions.push(definition.makeQuestion(level, spec.seed));
+    questionVocabularies.push(definition.vocabulary(level));
+  }
+
+  return startSession(questions, skillVocabulary(skill), questionVocabularies);
+}
+
+function isMelodyLevel(level: Level): level is MelodyLevel {
+  return level.exercise === "melody";
+}
+
+function isHarmonyLevel(level: Level): level is HarmonyLevel {
+  return level.exercise === "harmony";
+}
+
+/**
+ * A weighted review session for `skill` built from pre-selected `(levelId, seed)`
+ * pairs. Each question keeps its own level's allowed vocabulary so server-side
+ * re-checking never sees an out-of-vocabulary answer, while the session summary
+ * orders mix-ups by the full skill vocabulary.
+ */
+export function reviewSession(
+  skill: Skill,
+  specs: readonly ReviewQuestionSpec[],
+): ExerciseSession {
+  const firstLevel = skill.levels[0];
+  if (firstLevel === undefined) {
+    throw new RangeError(`Skill ${skill.id} has no levels`);
+  }
+  switch (firstLevel.exercise) {
+    case "melody":
+      return makeReviewSessionFor(skill, specs, MELODY_EXERCISE, isMelodyLevel);
+    case "harmony":
+      return makeReviewSessionFor(
+        skill,
+        specs,
+        HARMONY_EXERCISE,
+        isHarmonyLevel,
+      );
+  }
 }
 
 /**
@@ -160,10 +234,9 @@ function timelineFor<L extends Level, Item extends ExerciseItem>(
   }
 }
 
-function createControllerFor<L extends Level, Item extends ExerciseItem>(
-  level: L,
+function createSessionCore<L extends Level, Item extends ExerciseItem>(
+  initialSession: ExerciseSession<Item>,
   definition: ExerciseDefinition<L, Item>,
-  sessionSeed: number,
   {
     player,
     store,
@@ -175,8 +248,8 @@ function createControllerFor<L extends Level, Item extends ExerciseItem>(
     newSessionId,
     isVisible = () => true,
   }: ExerciseDependencies,
-): ExerciseController<Item> {
-  let session = makeSession(level, definition, sessionSeed);
+) {
+  let session = initialSession;
   // Set when a session starts (including on Again), shared by all its attempts.
   let sessionId: string | undefined;
   // Bumped by restart(), cancelOnLeave() (while loading) and dispose(), so
@@ -249,16 +322,16 @@ function createControllerFor<L extends Level, Item extends ExerciseItem>(
   return {
     getSession: () => session,
     getSessionId: () => sessionId ?? null,
-    subscribe: (listener) => {
+    subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
       };
     },
     send,
-    restart: (nextSeed) => {
+    replaceAndStart: (nextSession: ExerciseSession<Item>) => {
       run += 1;
-      session = makeSession(level, definition, nextSeed);
+      session = nextSession;
       send({ type: "start" });
     },
     cancelOnLeave: () => {
@@ -273,6 +346,90 @@ function createControllerFor<L extends Level, Item extends ExerciseItem>(
       player.stop();
     },
   };
+}
+
+function createControllerFor<L extends Level, Item extends ExerciseItem>(
+  level: L,
+  definition: ExerciseDefinition<L, Item>,
+  sessionSeed: number,
+  dependencies: ExerciseDependencies,
+): ExerciseController<Item> {
+  const core = createSessionCore(
+    makeSession(level, definition, sessionSeed),
+    definition,
+    dependencies,
+  );
+  return {
+    getSession: core.getSession,
+    getSessionId: core.getSessionId,
+    subscribe: core.subscribe,
+    send: core.send,
+    restart: (nextSeed) => {
+      core.replaceAndStart(makeSession(level, definition, nextSeed));
+    },
+    cancelOnLeave: core.cancelOnLeave,
+    dispose: core.dispose,
+  };
+}
+
+function createReviewControllerFor<L extends Level, Item extends ExerciseItem>(
+  skill: Skill,
+  specs: readonly ReviewQuestionSpec[],
+  definition: ExerciseDefinition<L, Item>,
+  matchLevel: (level: Level) => level is L,
+  dependencies: ExerciseDependencies,
+): ReviewController<Item> {
+  const core = createSessionCore(
+    makeReviewSessionFor(skill, specs, definition, matchLevel),
+    definition,
+    { ...dependencies, sessionKind: dependencies.sessionKind ?? "review" },
+  );
+  return {
+    getSession: core.getSession,
+    getSessionId: core.getSessionId,
+    subscribe: core.subscribe,
+    send: core.send,
+    restartWith: (nextSpecs) => {
+      core.replaceAndStart(
+        makeReviewSessionFor(skill, nextSpecs, definition, matchLevel),
+      );
+    },
+    cancelOnLeave: core.cancelOnLeave,
+    dispose: core.dispose,
+  };
+}
+
+/**
+ * Controller for a weighted skill review session. Defaults `sessionKind` to
+ * `"review"` and preserves each question's own level id, seed and vocabulary.
+ */
+export function createReviewController(
+  skill: Skill,
+  specs: readonly ReviewQuestionSpec[],
+  dependencies: ExerciseDependencies,
+): ReviewController {
+  const firstLevel = skill.levels[0];
+  if (firstLevel === undefined) {
+    throw new RangeError(`Skill ${skill.id} has no levels`);
+  }
+  switch (firstLevel.exercise) {
+    case "melody":
+      return createReviewControllerFor(
+        skill,
+        specs,
+        MELODY_EXERCISE,
+        isMelodyLevel,
+        dependencies,
+      );
+    case "harmony":
+      return createReviewControllerFor(
+        skill,
+        specs,
+        HARMONY_EXERCISE,
+        isHarmonyLevel,
+        dependencies,
+      );
+  }
 }
 
 export function createExerciseController(

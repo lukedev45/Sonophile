@@ -47,3 +47,4 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0032](0032-pure-learning-rules-module.md)               | Derive Phase 5 learning rules in a pure `src/learning/` module without cache tables      | 5     | Proposed           |
 | [0033](0033-timezone-session-kind-and-storage-v4.md)     | Add boundary `Intl` local dates, guest storage v4 and additive time-zone/goal schema     | 5     | Proposed           |
 | [0034](0034-unified-summary-api-and-server-authority.md) | Compute account summaries on demand via `GET /api/me/summary` with server authority      | 5     | Proposed           |
+| [0035](0035-weighted-review-sessions.md)                 | Weighted review sessions with per-question vocabularies and server selection             | 5     | Proposed           |
