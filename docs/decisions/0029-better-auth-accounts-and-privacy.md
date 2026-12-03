@@ -1,6 +1,6 @@
 # 0029. Use Better Auth with Google OAuth, SES magic links, strict cookies, `CF-Connecting-IP` rate limiting and zero-avatar storage
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-02
 - **Decided by:** Luke, approving the Phase 4 plan and `/privacy` contact address
 - **Phase / brief:** Phase 4, PR 4 (sign-in and accounts)
