@@ -93,4 +93,17 @@ describe("server code isolation (ESLint)", () => {
     expect(routeErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  it("blocks server better-auth imports outside src/server/ while allowing better-auth/react in client code", async () => {
+    const serverAuthErrors = await lintErrors(
+      'import { betterAuth } from "better-auth";\nexport const a = betterAuth;\n',
+      "src/app/sign-in/bad.tsx",
+    );
+    const clientAuthErrors = await lintErrors(
+      '"use client";\nimport { createAuthClient } from "better-auth/react";\nexport const client = createAuthClient();\n',
+      "src/app/auth-client.ts",
+    );
+    expect(serverAuthErrors.length).toBeGreaterThan(0);
+    expect(clientAuthErrors).toEqual([]);
+  });
 });
