@@ -1,4 +1,6 @@
+import type { LearningSummary, SessionOutcome } from "@/learning";
 import type { GuestStore } from "./guest-store";
+import { meSummaryResponseSchema } from "./guest-summary";
 import { type ProgressByLevel, progressResponseSchema } from "./level-progress";
 import {
   type Attempt,
@@ -24,6 +26,14 @@ export type SyncSummary = Readonly<{
 
 export type ServerProgressResult =
   Readonly<{ ok: true; levels: ProgressByLevel }> | Readonly<{ ok: false }>;
+
+export type ServerSummaryResult =
+  | Readonly<{
+      ok: true;
+      summary: LearningSummary;
+      sessionOutcome?: SessionOutcome;
+    }>
+  | Readonly<{ ok: false }>;
 
 type BatchUploadOutcome =
   | Readonly<{ ok: true; results: readonly AttemptUploadResult[] }>
@@ -174,4 +184,47 @@ export async function fetchServerProgress(
   const parsed = progressResponseSchema.safeParse(data);
   if (!parsed.success) return { ok: false };
   return { ok: true, levels: parsed.data.levels };
+}
+
+/**
+ * Fetches and validates the signed-in user's server-computed learning summary
+ * from `GET /api/me/summary`.
+ */
+export async function fetchServerSummary(
+  fetchFn: FetchLike,
+  options: Readonly<{ timeZone?: string; sessionId?: string }> = {},
+): Promise<ServerSummaryResult> {
+  const params = new URLSearchParams();
+  if (options.timeZone !== undefined) params.set("timeZone", options.timeZone);
+  if (options.sessionId !== undefined) {
+    params.set("sessionId", options.sessionId);
+  }
+  const query = params.toString();
+  const url = query.length > 0 ? `/api/me/summary?${query}` : "/api/me/summary";
+
+  let response: Response;
+  try {
+    response = await fetchFn(url, { method: "GET" });
+  } catch {
+    return { ok: false };
+  }
+
+  if (!response.ok) return { ok: false };
+
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    return { ok: false };
+  }
+
+  const parsed = meSummaryResponseSchema.safeParse(data);
+  if (!parsed.success) return { ok: false };
+  return {
+    ok: true,
+    summary: parsed.data.summary,
+    ...(parsed.data.sessionOutcome !== undefined
+      ? { sessionOutcome: parsed.data.sessionOutcome }
+      : {}),
+  };
 }

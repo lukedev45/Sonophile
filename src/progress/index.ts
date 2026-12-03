@@ -10,6 +10,17 @@ export {
   openGuestStore,
   UNREADABLE_PROGRESS_KEY,
 } from "./guest-store";
+export {
+  attemptToLearningAttempt,
+  type GuestSummaryOptions,
+  learningSummarySchema,
+  type MeSummaryResponse,
+  meSummaryResponseSchema,
+  sessionOutcomeSchema,
+  summarizeGuestAttempts,
+  summarizeGuestProgress,
+  summarizeGuestSession,
+} from "./guest-summary";
 export { harmonyAttempt } from "./harmony-attempt";
 export {
   computeLevelProgress,
@@ -58,9 +69,11 @@ export {
 export {
   type FetchLike,
   fetchServerProgress,
+  fetchServerSummary,
   flushPendingUploads,
   importGuestAttempts,
   type ServerProgressResult,
+  type ServerSummaryResult,
   SYNC_BATCH_SIZE,
   type SyncSummary,
 } from "./sync";
