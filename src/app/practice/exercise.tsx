@@ -8,16 +8,18 @@ import {
   useSyncExternalStore,
 } from "react";
 import { instrumentLabel } from "@/audio";
+import { PASS_SCORE_PERCENT, type SessionOutcome } from "@/learning";
 import {
   browserTimeZone,
+  fetchServerSummary,
   flushPendingUploads,
   type GuestStore,
   newAttemptId,
   newSessionId,
   openGuestStore,
+  summarizeGuestSession,
 } from "@/progress";
 import { elementAt } from "@/theory";
-import { PASS_SCORE_PERCENT } from "@/learning";
 import { authClient } from "../auth-client";
 import { notifySummaryChanged, useLearningSummary } from "../learning-summary";
 import { stopWhenPageIsLeft } from "../stop-on-leave";
@@ -57,6 +59,18 @@ function createSyncingStore(): GuestStore & {
   };
 }
 
+type ServerOutcomeState =
+  | Readonly<{
+      sessionId: string;
+      status: "waiting";
+    }>
+  | Readonly<{
+      sessionId: string;
+      status: "ready";
+      outcome: SessionOutcome;
+    }>
+  | null;
+
 /** A practice session at one level, from the Start tap to the summary. */
 export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
   const player = usePlayer();
@@ -64,6 +78,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
   const { data: authSession } = authClient.useSession();
   const isSignedIn = Boolean(authSession?.user);
   const { summary: learningSummary } = useLearningSummary();
+  const [serverOutcome, setServerOutcome] = useState<ServerOutcomeState>(null);
 
   // Creating the controller plays and stores nothing, so it is safe during
   // server rendering. When signed in, each finished question is saved locally
@@ -90,17 +105,79 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
     if (!isSignedIn) return;
     const store = openGuestStore(() => window.localStorage);
     const flush = () => {
-      void flushPendingUploads(store, (url, init) => fetch(url, init));
+      void flushPendingUploads(store, (url, init) => fetch(url, init)).then(
+        () => notifySummaryChanged(),
+      );
     };
     flush();
     window.addEventListener("online", flush);
     return () => window.removeEventListener("online", flush);
   }, [isSignedIn, setSignedIn]);
+
   const session = useSyncExternalStore(
     controller.subscribe,
     controller.getSession,
     controller.getSession,
   );
+
+  const { phase } = session;
+  const activeSessionId = controller.getSessionId();
+
+  // Load the server-computed session XP breakdown and streak notice for
+  // signed-in users once the session enters the summary phase.
+  useEffect(() => {
+    if (!isSignedIn || phase.name !== "summary" || activeSessionId === null) {
+      return;
+    }
+
+    let cancelled = false;
+    const store = openGuestStore(() => window.localStorage);
+    const timeZone = browserTimeZone();
+
+    const loadSignedInOutcome = async () => {
+      const flushed = await flushPendingUploads(store, (url, init) =>
+        fetch(url, init),
+      );
+      if (cancelled) return;
+      if (flushed.remaining > 0) {
+        setServerOutcome({ sessionId: activeSessionId, status: "waiting" });
+        notifySummaryChanged();
+        return;
+      }
+
+      const server = await fetchServerSummary((url, init) => fetch(url, init), {
+        timeZone,
+        sessionId: activeSessionId,
+      });
+      if (cancelled) return;
+      if (server.ok && server.sessionOutcome !== undefined) {
+        setServerOutcome({
+          sessionId: activeSessionId,
+          status: "ready",
+          outcome: server.sessionOutcome,
+        });
+        notifySummaryChanged();
+      } else {
+        setServerOutcome({ sessionId: activeSessionId, status: "waiting" });
+      }
+    };
+
+    void loadSignedInOutcome();
+
+    const onOnline = () => {
+      void loadSignedInOutcome();
+    };
+    window.addEventListener("online", onOnline);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("online", onOnline);
+    };
+  }, [
+    phase.name,
+    activeSessionId,
+    isSignedIn,
+    learningSummary?.dailyGoal.target,
+  ]);
 
   // Desktop shortcuts. The session is read when the key is pressed, not
   // when the listener was added, so it is never out of date.
@@ -130,7 +207,6 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
     };
   }, [controller]);
 
-  const { phase } = session;
   const total = session.questions.length;
   let screen: ReactNode;
   switch (phase.name) {
@@ -181,10 +257,37 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
         (nextStatus === "open" ||
           nextStatus === "passed" ||
           phase.summary.percentCorrect >= PASS_SCORE_PERCENT);
+
+      let resolvedOutcome: SessionOutcome | undefined;
+      let waitingToSync = false;
+      if (
+        !isSignedIn &&
+        activeSessionId !== null &&
+        typeof window !== "undefined"
+      ) {
+        // Re-computed from guest storage on render so changing the guest daily
+        // goal in the header updates today's goal progress on screen at once.
+        const store = openGuestStore(() => window.localStorage);
+        resolvedOutcome = summarizeGuestSession(store, activeSessionId, {
+          timeZone: browserTimeZone(),
+        });
+      } else if (
+        serverOutcome !== null &&
+        serverOutcome.sessionId === activeSessionId
+      ) {
+        if (serverOutcome.status === "ready") {
+          resolvedOutcome = serverOutcome.outcome;
+        } else {
+          waitingToSync = true;
+        }
+      }
+
       screen = (
         <SummaryScreen
           summary={phase.summary}
           copy={copy}
+          outcome={resolvedOutcome}
+          waitingToSync={waitingToSync}
           nextLevelId={nextLevelUnlocked ? entry.nextId : undefined}
           lockedNextHint={
             entry.nextId !== undefined && !nextLevelUnlocked

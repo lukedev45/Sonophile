@@ -228,8 +228,12 @@ describe("exerciseSession", () => {
 describe("a full session with the keyboard only", () => {
   it("plays ten questions, then shows the summary", async () => {
     const h = harness();
+    expect(h.controller.getSessionId()).toBeNull();
     // Enter or Space on the focused Start button.
     await started(h);
+    expect(h.controller.getSessionId()).toBe(
+      "11111111-1111-4111-8111-000000000001",
+    );
     expect(phase(h.controller)).toBe("listening");
 
     for (let index = 0; index < 10; index += 1) {

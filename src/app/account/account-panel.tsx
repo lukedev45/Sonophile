@@ -2,18 +2,33 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { flushPendingUploads, openGuestStore } from "@/progress";
+import { DAILY_GOAL_OPTIONS, type DailyGoal } from "@/learning";
+import {
+  browserTimeZone,
+  flushPendingUploads,
+  openGuestStore,
+  updateServerDailyGoal,
+} from "@/progress";
 import { authClient } from "../auth-client";
 import { GuestImportBanner } from "../guest-import-banner";
+import { notifySummaryChanged, useLearningSummary } from "../learning-summary";
 
 export type AccountPanelProps = Readonly<{
   name: string;
   email: string;
+  initialDailyGoal: DailyGoal;
 }>;
 
-export function AccountPanel({ name, email }: AccountPanelProps) {
+export function AccountPanel({
+  name,
+  email,
+  initialDailyGoal,
+}: AccountPanelProps) {
   const router = useRouter();
   const { refetch } = authClient.useSession();
+  const { summary, refresh } = useLearningSummary();
+  const [dailyGoal, setDailyGoal] = useState<DailyGoal>(initialDailyGoal);
+  const [savingGoal, setSavingGoal] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [unsentWarningCount, setUnsentWarningCount] = useState<number | null>(
     null,
@@ -21,6 +36,28 @@ export function AccountPanel({ name, email }: AccountPanelProps) {
   const [confirmation, setConfirmation] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const activeGoal = summary?.dailyGoal.target ?? dailyGoal;
+  const sessionsToday = summary?.dailyGoal.sessionsToday ?? 0;
+
+  async function handleGoalChange(nextGoal: DailyGoal): Promise<void> {
+    if (nextGoal === activeGoal || savingGoal) return;
+    setSavingGoal(true);
+    setError(null);
+    const result = await updateServerDailyGoal(
+      (url, init) => fetch(url, init),
+      nextGoal,
+      browserTimeZone(),
+    );
+    setSavingGoal(false);
+    if (!result.ok) {
+      setError("Could not update your daily goal right now.");
+      return;
+    }
+    setDailyGoal(nextGoal);
+    notifySummaryChanged();
+    await refresh();
+  }
 
   async function completeSignOut(): Promise<void> {
     setSigningOut(true);
@@ -84,7 +121,51 @@ export function AccountPanel({ name, email }: AccountPanelProps) {
 
   return (
     <div className="grid gap-8">
-      <GuestImportBanner />
+      <GuestImportBanner
+        onImported={() => {
+          notifySummaryChanged();
+          void refresh();
+        }}
+      />
+
+      <section aria-labelledby="goal-heading" className="grid gap-3">
+        <h2 id="goal-heading" className="text-lg font-semibold">
+          Daily goal
+        </h2>
+        <p className="text-sm text-gray-700">
+          Choose how many finished sessions you aim for each day. Today:{" "}
+          <strong>
+            {sessionsToday} of {activeGoal}{" "}
+            {activeGoal === 1 ? "session" : "sessions"}
+          </strong>
+          .
+        </p>
+        <div
+          role="group"
+          aria-label="Daily session target"
+          className="grid grid-cols-3 gap-2"
+        >
+          {DAILY_GOAL_OPTIONS.map((option) => {
+            const selected = option === activeGoal;
+            return (
+              <button
+                key={option}
+                type="button"
+                disabled={savingGoal}
+                aria-pressed={selected}
+                onClick={() => void handleGoalChange(option)}
+                className={
+                  selected
+                    ? "min-h-11 rounded-lg bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                    : "min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 disabled:opacity-50"
+                }
+              >
+                {option} {option === 1 ? "session" : "sessions"}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <section aria-labelledby="profile-heading" className="grid gap-3">
         <h2 id="profile-heading" className="text-lg font-semibold">
