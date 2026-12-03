@@ -1,6 +1,6 @@
 # 0030. Idempotent attempts API and pure shared per-level progress
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-02
 - **Decided by:** Luke, approving the Phase 4 plan
 - **Phase / brief:** Phase 4, PR 5 (attempts API and progress)
