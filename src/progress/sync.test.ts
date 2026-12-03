@@ -13,6 +13,7 @@ import {
   flushPendingUploads,
   importGuestAttempts,
   SYNC_BATCH_SIZE,
+  updateServerDailyGoal,
 } from "./sync";
 import { summarizeGuestProgress } from "./guest-summary";
 
@@ -309,6 +310,56 @@ describe("fetchServerSummary", () => {
       await fetchServerSummary(async () => {
         throw new Error("network");
       }),
+    ).toEqual({ ok: false });
+  });
+});
+
+describe("updateServerDailyGoal", () => {
+  it("sends PUT /api/me/goal and validates the updated summary or handles errors cleanly", async () => {
+    const emptyStore = openGuestStore(() => createFakeStorage());
+    emptyStore.setDailyGoal(3);
+    const summary = summarizeGuestProgress(emptyStore, {
+      now: new Date("2026-12-03T12:00:00.000Z"),
+      timeZone: "UTC",
+    });
+
+    const bodies: unknown[] = [];
+    const okWithTz = await updateServerDailyGoal(
+      async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return jsonResponse({ summary });
+      },
+      3,
+      "Europe/London",
+    );
+    expect(okWithTz).toEqual({ ok: true, summary });
+
+    const okNoTz = await updateServerDailyGoal(async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return jsonResponse({ summary });
+    }, 2);
+    expect(okNoTz).toEqual({ ok: true, summary });
+    expect(bodies).toEqual([
+      { dailyGoal: 3, timeZone: "Europe/London" },
+      { dailyGoal: 2 },
+    ]);
+
+    expect(
+      await updateServerDailyGoal(async () => jsonResponse({}, 500), 1),
+    ).toEqual({ ok: false });
+    expect(
+      await updateServerDailyGoal(
+        async () => new Response("bad", { status: 200 }),
+        1,
+      ),
+    ).toEqual({ ok: false });
+    expect(
+      await updateServerDailyGoal(async () => jsonResponse({ bad: true }), 1),
+    ).toEqual({ ok: false });
+    expect(
+      await updateServerDailyGoal(async () => {
+        throw new Error("offline");
+      }, 1),
     ).toEqual({ ok: false });
   });
 });

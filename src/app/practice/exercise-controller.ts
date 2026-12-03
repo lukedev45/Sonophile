@@ -71,6 +71,8 @@ export type ExerciseDependencies = Readonly<{
 export type ExerciseController<Item extends ExerciseItem = ExerciseItem> =
   Readonly<{
     getSession: () => ExerciseSession<Item>;
+    /** Active session id once started (updated on restart), or null before Start. */
+    getSessionId: () => string | null;
     /** Calls `listener` after every change; returns an unsubscribe function. */
     subscribe: (listener: () => void) => () => void;
     /**
@@ -246,6 +248,7 @@ function createControllerFor<L extends Level, Item extends ExerciseItem>(
 
   return {
     getSession: () => session,
+    getSessionId: () => sessionId ?? null,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {

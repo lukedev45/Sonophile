@@ -24,6 +24,7 @@ import {
 } from "./auth";
 import { getDb, resetDbForTests } from "./db";
 import type { AuthEnv } from "./env";
+import { getUserDailyGoal, handlePutMeGoal } from "./goal";
 import { handleGetMeSummary, loadUserSummary } from "./summary";
 
 // Integration tests for GET /api/me/summary against real PostgreSQL 18:
@@ -467,4 +468,71 @@ describe("GET /api/me/summary", () => {
     // Sanity check that recomputing 10k attempts stays well within practical bounds.
     expect(elapsedMs).toBeLessThan(5_000);
   }, 30_000);
+
+  it("updates a signed-in user's dailyGoal via PUT /api/me/goal and returns updated goal progress immediately", async () => {
+    const auth = createAuthInstance(AUTH_ENV);
+    const fixedNow = new Date("2026-12-03T12:00:00.000Z");
+    const deps = { auth, siteOrigin: SITE_ORIGIN, now: () => fixedNow };
+    const alice = await createSignedInUser("goal-alice", 1);
+
+    // Finish 1 session today.
+    const sessionId = randomUUID();
+    const attempts = questionSeeds(500, SESSION_LENGTH).map((seed, index) =>
+      makeClientAttempt("melody-major-1", seed, {
+        sessionId,
+        answeredAt: new Date(Date.UTC(2026, 11, 3, 10, index, 0)).toISOString(),
+        timeZone: "Europe/London",
+      }),
+    );
+    await handlePostAttempts(
+      new Request(`${SITE_ORIGIN}/api/attempts`, {
+        method: "POST",
+        headers: {
+          Origin: SITE_ORIGIN,
+          "Content-Type": "application/json",
+          Cookie: alice.cookie,
+        },
+        body: JSON.stringify({ source: "live", attempts }),
+      }),
+      deps,
+    );
+
+    // Invalid goal -> 400
+    const badGoal = await handlePutMeGoal(
+      new Request(`${SITE_ORIGIN}/api/me/goal`, {
+        method: "PUT",
+        headers: {
+          Origin: SITE_ORIGIN,
+          "Content-Type": "application/json",
+          Cookie: alice.cookie,
+        },
+        body: JSON.stringify({ dailyGoal: 5 }),
+      }),
+      deps,
+    );
+    expect(badGoal.status).toBe(400);
+
+    // Update goal to 2 -> met flips to false immediately with sessionsToday === 1.
+    const ok = await handlePutMeGoal(
+      new Request(`${SITE_ORIGIN}/api/me/goal`, {
+        method: "PUT",
+        headers: {
+          Origin: SITE_ORIGIN,
+          "Content-Type": "application/json",
+          Cookie: alice.cookie,
+        },
+        body: JSON.stringify({ dailyGoal: 2, timeZone: "Europe/London" }),
+      }),
+      deps,
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("cache-control")).toBe("no-store");
+    const body = meSummaryResponseSchema.parse(await ok.json());
+    expect(body.summary.dailyGoal).toEqual({
+      target: 2,
+      sessionsToday: 1,
+      met: false,
+    });
+    expect(await getUserDailyGoal(alice.userId)).toBe(2);
+  });
 });

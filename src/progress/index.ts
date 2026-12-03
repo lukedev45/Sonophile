@@ -76,4 +76,5 @@ export {
   type ServerSummaryResult,
   SYNC_BATCH_SIZE,
   type SyncSummary,
+  updateServerDailyGoal,
 } from "./sync";

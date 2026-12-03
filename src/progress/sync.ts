@@ -1,4 +1,4 @@
-import type { LearningSummary, SessionOutcome } from "@/learning";
+import type { DailyGoal, LearningSummary, SessionOutcome } from "@/learning";
 import type { GuestStore } from "./guest-store";
 import { meSummaryResponseSchema } from "./guest-summary";
 import { type ProgressByLevel, progressResponseSchema } from "./level-progress";
@@ -227,4 +227,37 @@ export async function fetchServerSummary(
       ? { sessionOutcome: parsed.data.sessionOutcome }
       : {}),
   };
+}
+
+/** Updates a signed-in user's daily session goal via `PUT /api/me/goal`. */
+export async function updateServerDailyGoal(
+  fetchFn: FetchLike,
+  dailyGoal: DailyGoal,
+  timeZone?: string,
+): Promise<ServerSummaryResult> {
+  let response: Response;
+  try {
+    response = await fetchFn("/api/me/goal", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        timeZone !== undefined ? { dailyGoal, timeZone } : { dailyGoal },
+      ),
+    });
+  } catch {
+    return { ok: false };
+  }
+
+  if (!response.ok) return { ok: false };
+
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    return { ok: false };
+  }
+
+  const parsed = meSummaryResponseSchema.safeParse(data);
+  if (!parsed.success) return { ok: false };
+  return { ok: true, summary: parsed.data.summary };
 }
