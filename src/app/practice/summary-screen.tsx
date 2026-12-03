@@ -7,13 +7,21 @@ import { primaryButton, secondaryButton } from "./styles";
 type Props = Readonly<{
   summary: SessionSummary<string>;
   copy: ExerciseCopy;
-  /** The level after this one; none after the last level. */
+  /** The level after this one, when unlocked; none after the last level or while locked. */
   nextLevelId: string | undefined;
+  /** Shown when a next level exists but is still locked. */
+  lockedNextHint?: string;
   onAgain: () => void;
 }>;
 
 /** The end of a session: how it went, and where to go next. */
-export function SummaryScreen({ summary, copy, nextLevelId, onAgain }: Props) {
+export function SummaryScreen({
+  summary,
+  copy,
+  nextLevelId,
+  lockedNextHint,
+  onAgain,
+}: Props) {
   return (
     <section>
       <h2 className="text-lg font-semibold">Session complete</h2>
@@ -58,6 +66,12 @@ export function SummaryScreen({ summary, copy, nextLevelId, onAgain }: Props) {
             </li>
           ))}
         </ul>
+      )}
+
+      {lockedNextHint !== undefined && (
+        <p className="mt-6 rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+          {lockedNextHint}
+        </p>
       )}
 
       <div className="mt-8 grid gap-2">

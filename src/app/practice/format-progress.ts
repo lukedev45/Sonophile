@@ -1,12 +1,17 @@
-import type { LevelProgress } from "@/progress";
+export type LevelProgressDisplay = Readonly<{
+  questionsAnswered: number;
+  sessionsFinished: number;
+  bestSessionScore: number | null;
+  lastPractisedAt?: string | null;
+}>;
 
 /**
  * Formats one level's progress line for `/practice`. Shared by both guest
- * progress (computed locally) and account progress (returned by
- * `GET /api/progress`) so both modes display identical numbers.
+ * progress (computed locally) and account progress (returned by the server)
+ * so both modes display identical numbers.
  */
 export function formatLevelProgress(
-  progress: LevelProgress | undefined,
+  progress: LevelProgressDisplay | undefined,
 ): string | null {
   if (progress === undefined || progress.questionsAnswered === 0) {
     return null;

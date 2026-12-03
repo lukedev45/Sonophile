@@ -13,6 +13,8 @@ export type LevelEntry = Readonly<{
   level: Level;
   /** 1 for the first level in the skill. */
   number: number;
+  /** The id of the level before it in the same skill, if there is one. */
+  previousId: string | undefined;
   /** The id of the level after it in the same skill, if there is one. */
   nextId: string | undefined;
 }>;
@@ -27,6 +29,7 @@ export function levelEntry(levelId: string): LevelEntry | undefined {
         skill,
         level,
         number: index + 1,
+        previousId: index > 0 ? skill.levels[index - 1]?.id : undefined,
         nextId: skill.levels[index + 1]?.id,
       };
     }

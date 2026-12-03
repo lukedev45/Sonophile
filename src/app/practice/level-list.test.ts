@@ -12,11 +12,13 @@ describe("levelEntry", () => {
   it("numbers levels from 1 within each skill and links each to the next in that skill", () => {
     expect(levelEntry("melody-major-1")).toMatchObject({
       number: 1,
+      previousId: undefined,
       nextId: "melody-major-2",
       skill: { id: "melody-major", name: "Melody: major" },
     });
     expect(levelEntry("melody-major-7")).toMatchObject({
       number: 7,
+      previousId: "melody-major-6",
       nextId: "melody-major-8",
     });
     expect(levelEntry("melody-minor-1")).toMatchObject({
