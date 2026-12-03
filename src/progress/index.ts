@@ -12,6 +12,15 @@ export {
 } from "./guest-store";
 export { harmonyAttempt } from "./harmony-attempt";
 export {
+  computeLevelProgress,
+  type LevelProgress,
+  levelProgressSchema,
+  type ProgressAttempt,
+  type ProgressAttemptItem,
+  type ProgressByLevel,
+  progressResponseSchema,
+} from "./level-progress";
+export {
   type Migration,
   MIGRATIONS,
   migrateGuestProgress,
