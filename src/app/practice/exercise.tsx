@@ -9,6 +9,7 @@ import {
 } from "react";
 import { instrumentLabel } from "@/audio";
 import {
+  browserTimeZone,
   flushPendingUploads,
   type GuestStore,
   newAttemptId,
@@ -70,6 +71,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
         store: syncingStore,
         now: () => performance.now(),
         today: () => new Date(),
+        timeZone: () => browserTimeZone(),
         newAttemptId: () => newAttemptId(),
         newSessionId: () => newSessionId(),
         isVisible: () => document.visibilityState === "visible",

@@ -156,6 +156,7 @@ test("a forged 'correct' attempt sent through the API is stored as wrong", async
         attempt: {
           id: attemptId,
           sessionId: randomUUID(),
+          sessionKind: "level",
           exercise: "melody",
           levelId: "melody-major-1",
           seed: 42,
@@ -168,6 +169,7 @@ test("a forged 'correct' attempt sent through the API is stored as wrong", async
           cadenceReplays: 0,
           questionReplays: 0,
           answeredAt: new Date().toISOString(),
+          timeZone: "UTC",
           items: [
             {
               position: 0,
@@ -236,6 +238,7 @@ test("deleting an account removes the user, sessions and attempts from PostgreSQ
         attempt: {
           id: randomUUID(),
           sessionId: randomUUID(),
+          sessionKind: "level",
           exercise: "melody",
           levelId: "melody-major-1",
           seed: 7,
@@ -247,6 +250,7 @@ test("deleting an account removes the user, sessions and attempts from PostgreSQ
           cadenceReplays: 0,
           questionReplays: 0,
           answeredAt: new Date().toISOString(),
+          timeZone: "UTC",
           items: [
             {
               position: 0,

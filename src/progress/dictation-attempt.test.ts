@@ -57,8 +57,10 @@ const ANSWERED_AT = new Date(Date.UTC(2026, 10, 25, 9, 30));
 const METADATA = {
   id: exampleAttempt().id,
   sessionId: SESSION_IDS[0],
+  sessionKind: "level" as const,
   instrument: DEFAULT_INSTRUMENT,
   answeredAt: ANSWERED_AT,
+  timeZone: "Europe/London",
 };
 
 describe("dictationAttempt", () => {
@@ -72,13 +74,20 @@ describe("dictationAttempt", () => {
     expect(JSON.stringify(attempt)).toBe(JSON.stringify(exampleAttempt()));
   });
 
-  it("records questionReplays, sessionId and instrument", () => {
+  it("records questionReplays, sessionId, sessionKind, timeZone and instrument (defaulting optional fields)", () => {
     const attempt = dictationAttempt(
       { ...result(QUESTION, ["3", "2", "1"]), questionReplays: 7 },
-      { ...METADATA, sessionId: SESSION_IDS[1] },
+      {
+        id: METADATA.id,
+        sessionId: SESSION_IDS[1],
+        instrument: DEFAULT_INSTRUMENT,
+        answeredAt: ANSWERED_AT,
+      },
     );
     expect(attempt.exercise).toBe("melody");
     expect(attempt.sessionId).toBe(SESSION_IDS[1]);
+    expect(attempt.sessionKind).toBe("level");
+    expect(attempt.timeZone).toBeNull();
     expect(attempt.instrument).toBe(DEFAULT_INSTRUMENT);
     expect(attempt.questionReplays).toBe(7);
     expect(attempt.fullyCorrect).toBe(true);

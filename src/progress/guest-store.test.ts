@@ -20,6 +20,7 @@ import {
   exampleAttempt,
   exampleHarmonyAttempt,
   exampleV1Attempt,
+  exampleV23Attempt,
   SESSION_IDS,
 } from "./example-attempt.testutil";
 import { createFakeStorage, type FakeStorage } from "./fake-storage.testutil";
@@ -160,8 +161,8 @@ function playHarmonySession(save: (attempt: Attempt) => void): Attempt[] {
   return attempts;
 }
 
-describe("the guest store's format (version 3)", () => {
-  it("stores version 3 under one key with attempts, pendingUploads and declinedImportIds", () => {
+describe("the guest store's format (version 4)", () => {
+  it("stores version 4 under one key with dailyGoal, attempts, pendingUploads and declinedImportIds", () => {
     const storage = createFakeStorage();
     const store = storeOn(storage);
     store.save(attempt(ID_A));
@@ -170,12 +171,30 @@ describe("the guest store's format (version 3)", () => {
     expect([...storage.items.keys()]).toEqual([GUEST_PROGRESS_KEY]);
     expect(JSON.parse(storage.items.get(GUEST_PROGRESS_KEY) ?? "null")).toEqual(
       {
-        schemaVersion: 3,
+        schemaVersion: 4,
+        dailyGoal: 1,
         attempts: [attempt(ID_A), harmony(ID_B)],
         pendingUploads: [],
         declinedImportIds: [],
       },
     );
+  });
+
+  it("defaults dailyGoal to 1, persists updates, and keeps updates in memory if writes fail", () => {
+    const storage = createFakeStorage();
+    const store = storeOn(storage);
+    expect(store.dailyGoal()).toBe(1);
+
+    store.setDailyGoal(3);
+    expect(store.dailyGoal()).toBe(3);
+    expect(storeOn(storage).dailyGoal()).toBe(3);
+
+    storage.writesFail = () => true;
+    store.setDailyGoal(2);
+    expect(store.dailyGoal()).toBe(2);
+    storage.writesFail = () => false;
+    store.setDailyGoal(2);
+    expect(storeOn(storage).dailyGoal()).toBe(2);
   });
 
   it("keeps attempts in the order they were saved and starts empty", () => {
@@ -206,18 +225,25 @@ describe("round trip", () => {
     ]);
   });
 
-  it("adds to attempts already stored at version 2 and upgrades to version 3", () => {
+  it("adds to attempts already stored at version 2 and upgrades to version 4", () => {
     const storage = createFakeStorage({
       [GUEST_PROGRESS_KEY]: stored({
         schemaVersion: 2,
-        attempts: [attempt(ID_A)],
+        attempts: [exampleV23Attempt(ID_A)],
       }),
     });
     storeOn(storage).save(harmony(ID_B));
     expect(JSON.parse(storage.items.get(GUEST_PROGRESS_KEY) ?? "null")).toEqual(
       {
-        schemaVersion: 3,
-        attempts: [attempt(ID_A), harmony(ID_B)],
+        schemaVersion: 4,
+        dailyGoal: 1,
+        attempts: [
+          exampleAttempt(ID_A, undefined, {
+            sessionKind: "level",
+            timeZone: null,
+          }),
+          harmony(ID_B),
+        ],
         pendingUploads: [],
         declinedImportIds: [],
       },
@@ -318,7 +344,7 @@ describe("pendingUploads outbox and guest import tracking", () => {
     for (const initial of [
       undefined,
       "{oops",
-      stored({ schemaVersion: 4, attempts: [] }),
+      stored({ schemaVersion: 5, attempts: [] }),
     ]) {
       const storage = createFakeStorage(
         initial === undefined ? {} : { [GUEST_PROGRESS_KEY]: initial },
@@ -339,19 +365,21 @@ describe("pendingUploads outbox and guest import tracking", () => {
   });
 });
 
-describe("migrating older data (version 1 -> version 3)", () => {
-  it("reads version 1 attempts as migrated version 3 without writing", () => {
+describe("migrating older data (version 1 -> version 4)", () => {
+  it("reads version 1 attempts as migrated version 4 without writing", () => {
     const v1 = stored({
       schemaVersion: 1,
       attempts: [exampleV1Attempt(ID_A)],
     });
     const storage = createFakeStorage({ [GUEST_PROGRESS_KEY]: v1 });
-    expect(storeOn(storage).attempts()).toEqual([exampleAttempt(ID_A, null)]);
+    expect(storeOn(storage).attempts()).toEqual([
+      exampleAttempt(ID_A, null, { sessionKind: "level", timeZone: null }),
+    ]);
     expect(storage.writes).toEqual([]);
     expect(storage.items.get(GUEST_PROGRESS_KEY)).toBe(v1);
   });
 
-  it("rewrites migrated version 1 data at version 3 alongside the new attempt on save", () => {
+  it("rewrites migrated version 1 data at version 4 alongside the new attempt on save", () => {
     const v1 = stored({
       schemaVersion: 1,
       attempts: [exampleV1Attempt(ID_A)],
@@ -362,8 +390,12 @@ describe("migrating older data (version 1 -> version 3)", () => {
     expect(storage.items.has(UNREADABLE_PROGRESS_KEY)).toBe(false);
     expect(JSON.parse(storage.items.get(GUEST_PROGRESS_KEY) ?? "null")).toEqual(
       {
-        schemaVersion: 3,
-        attempts: [exampleAttempt(ID_A, null), harmony(ID_B)],
+        schemaVersion: 4,
+        dailyGoal: 1,
+        attempts: [
+          exampleAttempt(ID_A, null, { sessionKind: "level", timeZone: null }),
+          harmony(ID_B),
+        ],
         pendingUploads: [],
         declinedImportIds: [],
       },
@@ -378,9 +410,10 @@ describe("unreadable data and storage failures", () => {
     ["no schema version", stored({ attempts: [attempt(ID_A)] })],
     ["an older version with no migration", stored({ schemaVersion: 0 })],
     [
-      "a version 3 attempt that fails validation",
+      "a version 4 attempt that fails validation",
       stored({
-        schemaVersion: 3,
+        schemaVersion: 4,
+        dailyGoal: 1,
         attempts: [{ ...attempt(ID_A), seed: -1 }],
         pendingUploads: [],
         declinedImportIds: [],
@@ -443,8 +476,8 @@ describe("unreadable data and storage failures", () => {
     ).toEqual([ID_A, ID_B, ID_C]);
   });
 
-  it("leaves a newer schema version (4+) untouched", () => {
-    const newer = stored({ schemaVersion: 4, attempts: [], streak: 3 });
+  it("leaves a newer schema version (5+) untouched", () => {
+    const newer = stored({ schemaVersion: 5, attempts: [], streak: 3 });
     const storage = createFakeStorage({ [GUEST_PROGRESS_KEY]: newer });
     const store = storeOn(storage);
     store.save(attempt(ID_A));

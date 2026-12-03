@@ -1,11 +1,14 @@
 import { z } from "zod";
+import { DEFAULT_DAILY_GOAL } from "@/learning";
 import { MAX_SEED } from "@/theory";
 import {
-  attemptSchema,
+  type Attempt,
   countSchema,
   GUEST_SCHEMA_VERSION,
   type GuestProgress,
   guestProgressSchema,
+  harmonyAttemptItemSchema,
+  instrumentIdSchema,
   keyTextSchema,
   melodyAttemptItemSchema,
 } from "./schema";
@@ -41,11 +44,78 @@ const v1GuestProgressSchema = z.strictObject({
   attempts: z.array(v1AttemptSchema),
 });
 
+// Frozen Phase 3 & 4 attempt shape (versions 2 and 3), before `sessionKind`
+// and `timeZone` were introduced in version 4.
+const v23AttemptCommon = {
+  id: z.uuidv4(),
+  sessionId: z.uuidv4().nullable(),
+  levelId: z.string().min(1),
+  seed: z.int().min(0).max(MAX_SEED),
+  generatorVersion: z.int().min(1),
+  key: keyTextSchema,
+  instrument: instrumentIdSchema,
+  fullyCorrect: z.boolean(),
+  responseTimeMs: countSchema,
+  cadenceReplays: countSchema,
+  questionReplays: countSchema,
+  answeredAt: z.iso.datetime(),
+};
+
+const v23MelodyAttemptSchema = z.strictObject({
+  ...v23AttemptCommon,
+  exercise: z.literal("melody"),
+  items: z.array(melodyAttemptItemSchema).min(1),
+});
+
+const v23HarmonyAttemptSchema = z.strictObject({
+  ...v23AttemptCommon,
+  exercise: z.literal("harmony"),
+  items: z.array(harmonyAttemptItemSchema).min(1),
+});
+
+const v23AttemptSchema = z.discriminatedUnion("exercise", [
+  v23MelodyAttemptSchema,
+  v23HarmonyAttemptSchema,
+]);
+
+type V23Attempt = z.infer<typeof v23AttemptSchema>;
+
 // Strict schema for Phase 3's version 2 format.
 const v2GuestProgressSchema = z.strictObject({
   schemaVersion: z.literal(2),
-  attempts: z.array(attemptSchema),
+  attempts: z.array(v23AttemptSchema),
 });
+
+// Strict schema for Phase 4's version 3 format.
+const v3GuestProgressSchema = z.strictObject({
+  schemaVersion: z.literal(3),
+  attempts: z.array(v23AttemptSchema),
+  pendingUploads: z.array(v23AttemptSchema),
+  declinedImportIds: z.array(z.uuidv4()),
+});
+
+function upgradeAttemptToV4(attempt: V23Attempt): Attempt {
+  const base = {
+    id: attempt.id,
+    sessionId: attempt.sessionId,
+    sessionKind: "level" as const,
+    levelId: attempt.levelId,
+    seed: attempt.seed,
+    generatorVersion: attempt.generatorVersion,
+    key: attempt.key,
+    instrument: attempt.instrument,
+    fullyCorrect: attempt.fullyCorrect,
+    responseTimeMs: attempt.responseTimeMs,
+    cadenceReplays: attempt.cadenceReplays,
+    questionReplays: attempt.questionReplays,
+    answeredAt: attempt.answeredAt,
+    timeZone: null,
+  };
+  if (attempt.exercise === "melody") {
+    return { ...base, exercise: "melody", items: attempt.items };
+  }
+  return { ...base, exercise: "harmony", items: attempt.items };
+}
 
 const FROM_1_TO_2: Migration = {
   from: 1,
@@ -77,7 +147,7 @@ const FROM_1_TO_2: Migration = {
 
 const FROM_2_TO_3: Migration = {
   from: 2,
-  migrate: (data): GuestProgress => {
+  migrate: (data) => {
     const v2 = v2GuestProgressSchema.parse(data);
     return {
       schemaVersion: 3,
@@ -88,11 +158,29 @@ const FROM_2_TO_3: Migration = {
   },
 };
 
+const FROM_3_TO_4: Migration = {
+  from: 3,
+  migrate: (data): GuestProgress => {
+    const v3 = v3GuestProgressSchema.parse(data);
+    return {
+      schemaVersion: 4,
+      dailyGoal: DEFAULT_DAILY_GOAL,
+      attempts: v3.attempts.map(upgradeAttemptToV4),
+      pendingUploads: v3.pendingUploads.map(upgradeAttemptToV4),
+      declinedImportIds: v3.declinedImportIds,
+    };
+  },
+};
+
 /**
  * The steps from every older stored version to the current one. When
  * GUEST_SCHEMA_VERSION goes up, add the step from the version before it here.
  */
-export const MIGRATIONS: readonly Migration[] = [FROM_1_TO_2, FROM_2_TO_3];
+export const MIGRATIONS: readonly Migration[] = [
+  FROM_1_TO_2,
+  FROM_2_TO_3,
+  FROM_3_TO_4,
+];
 
 export type MigrationResult =
   /** Readable, at the current version (migrated if it was older). */

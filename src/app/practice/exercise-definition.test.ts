@@ -24,8 +24,10 @@ const SEED = 2026;
 const CONTEXT = {
   id: "00000000-0000-4000-8000-000000000001",
   sessionId: "11111111-1111-4111-8111-000000000001",
+  sessionKind: "level" as const,
   instrument: "piano" as const,
   answeredAt: new Date(Date.UTC(2026, 10, 30, 12, 0, 0)),
+  timeZone: "Europe/London",
 };
 
 function melodyLevel(id: string): MelodyLevel {

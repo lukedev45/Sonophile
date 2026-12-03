@@ -5,12 +5,14 @@ import {
   exampleAttempt,
   exampleHarmonyAttempt,
   exampleV1Attempt,
+  exampleV23Attempt,
+  exampleV23HarmonyAttempt,
 } from "./example-attempt.testutil";
 import { type Migration, MIGRATIONS, migrateGuestProgress } from "./migrate";
 import { GUEST_SCHEMA_VERSION } from "./schema";
 
 // A made-up version 0 that stored version 1 attempts under another name, used
-// to prove multi-step chaining (0 -> 1 -> 2 -> 3).
+// to prove multi-step chaining (0 -> 1 -> 2 -> 3 -> 4).
 const FROM_0: Migration = {
   from: 0,
   migrate: (data) => {
@@ -22,14 +24,15 @@ const FROM_0: Migration = {
 const [ID_A, ID_B] = ATTEMPT_IDS;
 
 describe("migrateGuestProgress", () => {
-  it("is at version 3 with the 1 -> 2 -> 3 migration chain", () => {
-    expect(GUEST_SCHEMA_VERSION).toBe(3);
-    expect(MIGRATIONS.map((step) => step.from)).toEqual([1, 2]);
+  it("is at version 4 with the 1 -> 2 -> 3 -> 4 migration chain", () => {
+    expect(GUEST_SCHEMA_VERSION).toBe(4);
+    expect(MIGRATIONS.map((step) => step.from)).toEqual([1, 2, 3]);
   });
 
   it("returns data at the current version unchanged", () => {
     const progress = {
-      schemaVersion: 3,
+      schemaVersion: 4,
+      dailyGoal: 2 as const,
       attempts: [exampleAttempt()],
       pendingUploads: [exampleHarmonyAttempt()],
       declinedImportIds: [exampleAttempt().id],
@@ -40,23 +43,62 @@ describe("migrateGuestProgress", () => {
     });
   });
 
-  it("migrates version 2 data to version 3 preserving all attempts", () => {
+  it("migrates version 3 data to version 4 adding sessionKind='level', timeZone=null and dailyGoal=1", () => {
+    const v3 = {
+      schemaVersion: 3,
+      attempts: [exampleV23Attempt(ID_A)],
+      pendingUploads: [exampleV23HarmonyAttempt(ID_B)],
+      declinedImportIds: [ID_A],
+    };
+    expect(migrateGuestProgress(v3)).toEqual({
+      status: "current",
+      progress: {
+        schemaVersion: 4,
+        dailyGoal: 1,
+        attempts: [
+          exampleAttempt(ID_A, undefined, {
+            sessionKind: "level",
+            timeZone: null,
+          }),
+        ],
+        pendingUploads: [
+          exampleHarmonyAttempt(ID_B, undefined, {
+            sessionKind: "level",
+            timeZone: null,
+          }),
+        ],
+        declinedImportIds: [ID_A],
+      },
+    });
+  });
+
+  it("migrates version 2 data through version 3 to version 4 preserving all attempts", () => {
     const v2 = {
       schemaVersion: 2,
-      attempts: [exampleAttempt(ID_A), exampleHarmonyAttempt(ID_B)],
+      attempts: [exampleV23Attempt(ID_A), exampleV23HarmonyAttempt(ID_B)],
     };
     expect(migrateGuestProgress(v2)).toEqual({
       status: "current",
       progress: {
-        schemaVersion: 3,
-        attempts: [exampleAttempt(ID_A), exampleHarmonyAttempt(ID_B)],
+        schemaVersion: 4,
+        dailyGoal: 1,
+        attempts: [
+          exampleAttempt(ID_A, undefined, {
+            sessionKind: "level",
+            timeZone: null,
+          }),
+          exampleHarmonyAttempt(ID_B, undefined, {
+            sessionKind: "level",
+            timeZone: null,
+          }),
+        ],
         pendingUploads: [],
         declinedImportIds: [],
       },
     });
   });
 
-  it("migrates version 1 data through version 2 to version 3, keeping every existing field and item", () => {
+  it("migrates version 1 data through versions 2 and 3 to version 4, keeping every existing field and item", () => {
     const v1 = {
       schemaVersion: 1,
       attempts: [
@@ -82,11 +124,15 @@ describe("migrateGuestProgress", () => {
     expect(migrateGuestProgress(v1)).toEqual({
       status: "current",
       progress: {
-        schemaVersion: 3,
+        schemaVersion: 4,
+        dailyGoal: 1,
         attempts: [
-          exampleAttempt(ID_A, null),
+          exampleAttempt(ID_A, null, { sessionKind: "level", timeZone: null }),
           {
-            ...exampleAttempt(ID_B, null),
+            ...exampleAttempt(ID_B, null, {
+              sessionKind: "level",
+              timeZone: null,
+            }),
             levelId: "melody-minor-5",
             key: "Eb minor",
             fullyCorrect: true,
@@ -107,11 +153,12 @@ describe("migrateGuestProgress", () => {
     });
   });
 
-  it("migrates empty version 1 data to version 3", () => {
+  it("migrates empty version 1 data to version 4", () => {
     expect(migrateGuestProgress({ schemaVersion: 1, attempts: [] })).toEqual({
       status: "current",
       progress: {
-        schemaVersion: 3,
+        schemaVersion: 4,
+        dailyGoal: 1,
         attempts: [],
         pendingUploads: [],
         declinedImportIds: [],
@@ -124,8 +171,11 @@ describe("migrateGuestProgress", () => {
     expect(migrateGuestProgress(old, [FROM_0, ...MIGRATIONS])).toEqual({
       status: "current",
       progress: {
-        schemaVersion: 3,
-        attempts: [exampleAttempt(ID_A, null)],
+        schemaVersion: 4,
+        dailyGoal: 1,
+        attempts: [
+          exampleAttempt(ID_A, null, { sessionKind: "level", timeZone: null }),
+        ],
         pendingUploads: [],
         declinedImportIds: [],
       },
@@ -197,22 +247,41 @@ describe("migrateGuestProgress", () => {
       "malformed version 2 with unknown field",
       { schemaVersion: 2, attempts: [], extra: true },
     ],
+    [
+      "malformed version 3 with unknown field",
+      {
+        schemaVersion: 3,
+        attempts: [],
+        pendingUploads: [],
+        declinedImportIds: [],
+        extra: true,
+      },
+    ],
   ])("finds malformed older data invalid (%s)", (_, data) => {
     expect(migrateGuestProgress(data)).toEqual({ status: "invalid" });
   });
 
   it("finds data invalid when a migration throws or gives bad data", () => {
     const badResult: Migration = {
-      from: 2,
+      from: 3,
       migrate: () => ({
-        schemaVersion: 3,
+        schemaVersion: 4,
+        dailyGoal: 1,
         attempts: [{ id: 1 }],
         pendingUploads: [],
         declinedImportIds: [],
       }),
     };
     expect(
-      migrateGuestProgress({ schemaVersion: 2, attempts: [] }, [badResult]),
+      migrateGuestProgress(
+        {
+          schemaVersion: 3,
+          attempts: [],
+          pendingUploads: [],
+          declinedImportIds: [],
+        },
+        [badResult],
+      ),
     ).toEqual({ status: "invalid" });
     // FROM_0 throws: version 0 data without its history.
     expect(
@@ -221,20 +290,20 @@ describe("migrateGuestProgress", () => {
   });
 
   it("reports a newer version without touching the data", () => {
-    const newer = { schemaVersion: 4, attempts: [], streak: 3 };
+    const newer = { schemaVersion: 5, attempts: [], streak: 3 };
     expect(migrateGuestProgress(newer)).toEqual({
       status: "newer",
-      schemaVersion: 4,
+      schemaVersion: 5,
     });
-    expect(newer).toEqual({ schemaVersion: 4, attempts: [], streak: 3 });
+    expect(newer).toEqual({ schemaVersion: 5, attempts: [], streak: 3 });
   });
 
   it.each([
     ["no version", { attempts: [] }],
-    ["a version that is text", { schemaVersion: "3", attempts: [] }],
-    ["a version that is not whole", { schemaVersion: 3.5, attempts: [] }],
+    ["a version that is text", { schemaVersion: "4", attempts: [] }],
+    ["a version that is not whole", { schemaVersion: 4.5, attempts: [] }],
     ["an array", []],
-    ["a number", 3],
+    ["a number", 4],
     ["null", null],
   ])("finds %s invalid", (_, data) => {
     expect(migrateGuestProgress(data)).toEqual({ status: "invalid" });
@@ -243,7 +312,8 @@ describe("migrateGuestProgress", () => {
   it("finds current-version data that fails validation invalid", () => {
     expect(
       migrateGuestProgress({
-        schemaVersion: 3,
+        schemaVersion: 4,
+        dailyGoal: 1,
         attempts: [{ id: 1 }],
         pendingUploads: [],
         declinedImportIds: [],

@@ -44,8 +44,10 @@ const ANSWERED_AT = new Date(Date.UTC(2026, 10, 30, 14, 15));
 const METADATA = {
   id: exampleHarmonyAttempt().id,
   sessionId: SESSION_IDS[1],
+  sessionKind: "level" as const,
   instrument: DEFAULT_INSTRUMENT,
   answeredAt: ANSWERED_AT,
+  timeZone: "Europe/London",
 };
 
 describe("harmonyAttempt", () => {
@@ -58,13 +60,20 @@ describe("harmonyAttempt", () => {
     );
   });
 
-  it("records questionReplays, sessionId, instrument and fullyCorrect", () => {
+  it("records questionReplays, sessionId, sessionKind, timeZone, instrument and fullyCorrect", () => {
     const attempt = harmonyAttempt(
       { ...result(QUESTION, ["I", "IV", "V"]), questionReplays: 4 },
-      { ...METADATA, sessionId: SESSION_IDS[0] },
+      {
+        id: METADATA.id,
+        sessionId: SESSION_IDS[0],
+        instrument: DEFAULT_INSTRUMENT,
+        answeredAt: ANSWERED_AT,
+      },
     );
     expect(attempt.exercise).toBe("harmony");
     expect(attempt.sessionId).toBe(SESSION_IDS[0]);
+    expect(attempt.sessionKind).toBe("level");
+    expect(attempt.timeZone).toBeNull();
     expect(attempt.instrument).toBe(DEFAULT_INSTRUMENT);
     expect(attempt.questionReplays).toBe(4);
     expect(attempt.fullyCorrect).toBe(true);

@@ -63,7 +63,7 @@ describe("attemptSchema", () => {
     );
   });
 
-  it("accepts null sessionId (for attempts migrated from version 1)", () => {
+  it("accepts null sessionId and null timeZone (for migrated attempts) and review sessionKind", () => {
     expect(
       attemptSchema.parse({ ...exampleAttempt(), sessionId: null }).sessionId,
     ).toBeNull();
@@ -71,6 +71,13 @@ describe("attemptSchema", () => {
       attemptSchema.parse({ ...exampleHarmonyAttempt(), sessionId: null })
         .sessionId,
     ).toBeNull();
+    expect(
+      attemptSchema.parse({
+        ...exampleAttempt(),
+        timeZone: null,
+        sessionKind: "review",
+      }),
+    ).toMatchObject({ timeZone: null, sessionKind: "review" });
   });
 
   it("accepts the limits of each number", () => {
@@ -135,6 +142,8 @@ describe("attemptSchema", () => {
     ["sessionId", "not-a-uuid"],
     ["sessionId", "123e4567-e89b-12d3-a456-426614174000"], // version 1, not 4
     ["sessionId", ""],
+    ["sessionKind", "drill"],
+    ["sessionKind", ""],
     ["exercise", "intervals"],
     ["levelId", ""],
     ["seed", -1],
@@ -154,6 +163,9 @@ describe("attemptSchema", () => {
     ["questionReplays", 0.5],
     ["answeredAt", "25/11/2026"],
     ["answeredAt", "2026-11-25T09:30:00.000+01:00"],
+    ["timeZone", ""],
+    ["timeZone", "Mars/Olympus"],
+    ["timeZone", " Europe/London"],
     ["items", []],
   ])("rejects a melody attempt with %s set to %j", (field, value) => {
     expect(attemptSchema.safeParse(withField(field, value)).success).toBe(
@@ -230,10 +242,12 @@ describe("attemptSchema", () => {
   it.each([
     "id",
     "sessionId",
+    "sessionKind",
     "exercise",
     "key",
     "instrument",
     "questionReplays",
+    "timeZone",
     "items",
   ])("rejects an attempt without %s", (field) => {
     const attempt: Record<string, unknown> = exampleAttempt();
@@ -263,16 +277,18 @@ describe("attemptSchema", () => {
 });
 
 describe("guestProgressSchema", () => {
-  it("accepts version 3 with attempts, pendingUploads and declinedImportIds", () => {
-    expect(GUEST_SCHEMA_VERSION).toBe(3);
+  it("accepts version 4 with dailyGoal, attempts, pendingUploads and declinedImportIds", () => {
+    expect(GUEST_SCHEMA_VERSION).toBe(4);
     const empty = {
       schemaVersion: GUEST_SCHEMA_VERSION,
+      dailyGoal: 1,
       attempts: [],
       pendingUploads: [],
       declinedImportIds: [],
     };
     const full = {
-      schemaVersion: 3,
+      schemaVersion: 4,
+      dailyGoal: 3,
       attempts: [exampleAttempt()],
       pendingUploads: [exampleHarmonyAttempt()],
       declinedImportIds: [exampleAttempt().id],
@@ -281,37 +297,56 @@ describe("guestProgressSchema", () => {
     expect(guestProgressSchema.parse(full)).toEqual(full);
   });
 
-  it("rejects any other version, unknown fields, non-uuid decline ids and bad attempts", () => {
+  it("rejects any other version, bad dailyGoal, unknown fields, non-uuid decline ids and bad attempts", () => {
     for (const progress of [
       {
-        schemaVersion: 2,
+        schemaVersion: 3,
+        dailyGoal: 1,
+        attempts: [],
+        pendingUploads: [],
+        declinedImportIds: [],
+      },
+      {
+        schemaVersion: 5,
+        dailyGoal: 1,
         attempts: [],
         pendingUploads: [],
         declinedImportIds: [],
       },
       {
         schemaVersion: 4,
+        dailyGoal: 0,
         attempts: [],
         pendingUploads: [],
         declinedImportIds: [],
       },
-      { attempts: [], pendingUploads: [], declinedImportIds: [] },
-      { schemaVersion: 3, attempts: [] },
       {
-        schemaVersion: 3,
+        schemaVersion: 4,
+        dailyGoal: 4,
+        attempts: [],
+        pendingUploads: [],
+        declinedImportIds: [],
+      },
+      { dailyGoal: 1, attempts: [], pendingUploads: [], declinedImportIds: [] },
+      { schemaVersion: 4, attempts: [] },
+      {
+        schemaVersion: 4,
+        dailyGoal: 1,
         attempts: [],
         pendingUploads: [],
         declinedImportIds: ["not-a-uuid"],
       },
       {
-        schemaVersion: 3,
+        schemaVersion: 4,
+        dailyGoal: 1,
         attempts: [],
         pendingUploads: [],
         declinedImportIds: [],
         extra: true,
       },
       {
-        schemaVersion: 3,
+        schemaVersion: 4,
+        dailyGoal: 1,
         attempts: [{ id: 1 }],
         pendingUploads: [],
         declinedImportIds: [],
