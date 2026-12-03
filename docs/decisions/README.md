@@ -38,9 +38,9 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0023](0023-seeded-progression-generator.md)            | Generate progressions with a feasibility table and even draws, locked by goldens         | 3     | Accepted           |
 | [0024](0024-guest-storage-version-2.md)                 | Bump guest storage to version 2 with a discriminated attempt union and migration         | 3     | Accepted           |
 | [0025](0025-modal-vamps-and-key-pools.md)               | Establish four diatonic modes with three-chord vamps and minimal-accidental pools        | 3     | Accepted           |
-| [0026](0026-postgresql-18-and-prisma-7.md)              | Use PostgreSQL 18 and Prisma 7 with `@prisma/adapter-pg` in `src/server/`                | 4     | Proposed           |
-| [0027](0027-server-side-answer-rechecking.md)           | Re-check submitted answers by regenerating questions in `src/exercises/`                 | 4     | Proposed           |
-| [0028](0028-rds-parameter-store-and-migrations.md)      | Run PostgreSQL 18 on RDS with Parameter Store secrets and migration-first deploys        | 4     | Proposed           |
-| [0029](0029-better-auth-accounts-and-privacy.md)        | Use Better Auth with Google, SES magic links, `CF-Connecting-IP` limits and zero avatars | 4     | Proposed           |
-| [0030](0030-attempts-api-and-progress.md)               | Add idempotent `POST /api/attempts`, `GET /api/progress` and pure shared progress        | 4     | Proposed           |
-| [0031](0031-client-outbox-and-guest-import.md)          | Add local-first client outbox and opt-in guest import (storage version 3)                | 4     | Proposed           |
+| [0026](0026-postgresql-18-and-prisma-7.md)              | Use PostgreSQL 18 and Prisma 7 with `@prisma/adapter-pg` in `src/server/`                | 4     | Accepted           |
+| [0027](0027-server-side-answer-rechecking.md)           | Re-check submitted answers by regenerating questions in `src/exercises/`                 | 4     | Accepted           |
+| [0028](0028-rds-parameter-store-and-migrations.md)      | Run PostgreSQL 18 on RDS with Parameter Store secrets and migration-first deploys        | 4     | Accepted           |
+| [0029](0029-better-auth-accounts-and-privacy.md)        | Use Better Auth with Google, SES magic links, `CF-Connecting-IP` limits and zero avatars | 4     | Accepted           |
+| [0030](0030-attempts-api-and-progress.md)               | Add idempotent `POST /api/attempts`, `GET /api/progress` and pure shared progress        | 4     | Accepted           |
+| [0031](0031-client-outbox-and-guest-import.md)          | Add local-first client outbox and opt-in guest import (storage version 3)                | 4     | Accepted           |
