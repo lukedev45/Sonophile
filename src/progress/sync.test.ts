@@ -9,10 +9,12 @@ import { openGuestStore } from "./guest-store";
 import {
   type FetchLike,
   fetchServerProgress,
+  fetchServerSummary,
   flushPendingUploads,
   importGuestAttempts,
   SYNC_BATCH_SIZE,
 } from "./sync";
+import { summarizeGuestProgress } from "./guest-summary";
 
 const [ID_A, ID_B, ID_C, ID_D] = ATTEMPT_IDS;
 
@@ -242,6 +244,69 @@ describe("fetchServerProgress", () => {
     ).toEqual({ ok: false });
     expect(
       await fetchServerProgress(async () => {
+        throw new Error("network");
+      }),
+    ).toEqual({ ok: false });
+  });
+});
+
+describe("fetchServerSummary", () => {
+  it("fetches and validates GET /api/me/summary with optional query params and handles failures cleanly", async () => {
+    const emptyStore = openGuestStore(() => createFakeStorage());
+    const summary = summarizeGuestProgress(emptyStore, {
+      now: new Date("2026-12-03T12:00:00.000Z"),
+      timeZone: "UTC",
+    });
+
+    const requestedUrls: string[] = [];
+    const okPlain = await fetchServerSummary(async (url) => {
+      requestedUrls.push(url);
+      return jsonResponse({ summary });
+    });
+    expect(okPlain).toEqual({ ok: true, summary });
+
+    const sessionOutcome = {
+      sessionId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      sessionKind: "level" as const,
+      finished: true,
+      itemXp: 8,
+      sessionXp: 5,
+      firstPassXp: 10,
+      totalXp: 23,
+      newlyPassed: true,
+      countedStreakDay: true,
+      currentStreak: 1,
+      dailyGoal: { target: 1 as const, sessionsToday: 1, met: true },
+    };
+    const okWithParams = await fetchServerSummary(
+      async (url) => {
+        requestedUrls.push(url);
+        return jsonResponse({ summary, sessionOutcome });
+      },
+      {
+        timeZone: "Europe/London",
+        sessionId: sessionOutcome.sessionId,
+      },
+    );
+    expect(okWithParams).toEqual({ ok: true, summary, sessionOutcome });
+    expect(requestedUrls).toEqual([
+      "/api/me/summary",
+      `/api/me/summary?timeZone=Europe%2FLondon&sessionId=${sessionOutcome.sessionId}`,
+    ]);
+
+    expect(await fetchServerSummary(async () => jsonResponse({}, 401))).toEqual(
+      { ok: false },
+    );
+    expect(
+      await fetchServerSummary(
+        async () => new Response("bad", { status: 200 }),
+      ),
+    ).toEqual({ ok: false });
+    expect(
+      await fetchServerSummary(async () => jsonResponse({ bad: true })),
+    ).toEqual({ ok: false });
+    expect(
+      await fetchServerSummary(async () => {
         throw new Error("network");
       }),
     ).toEqual({ ok: false });
