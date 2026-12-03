@@ -1,6 +1,6 @@
 # 0026. Use PostgreSQL 18 and Prisma 7 with `@prisma/adapter-pg` in an isolated `src/server/` layer
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
 - **Decided by:** Luke, approving the Phase 4 implementation plan
 - **Phase / brief:** Phase 4, PR 1 (database foundations)
