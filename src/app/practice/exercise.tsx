@@ -17,7 +17,9 @@ import {
   openGuestStore,
 } from "@/progress";
 import { elementAt } from "@/theory";
+import { PASS_SCORE_PERCENT } from "@/learning";
 import { authClient } from "../auth-client";
+import { notifySummaryChanged, useLearningSummary } from "../learning-summary";
 import { stopWhenPageIsLeft } from "../stop-on-leave";
 import { sessionSeed } from "../test-mode";
 import { createExerciseController } from "./exercise-controller";
@@ -44,9 +46,12 @@ function createSyncingStore(): GuestStore & {
     save: (attempt) => {
       if (signedIn) {
         guestStore.enqueuePending(attempt);
-        void flushPendingUploads(guestStore, (url, init) => fetch(url, init));
+        void flushPendingUploads(guestStore, (url, init) =>
+          fetch(url, init),
+        ).then(() => notifySummaryChanged());
       } else {
         guestStore.save(attempt);
+        notifySummaryChanged();
       }
     },
   };
@@ -58,6 +63,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
   const copy = exerciseCopy(entry.level);
   const { data: authSession } = authClient.useSession();
   const isSignedIn = Boolean(authSession?.user);
+  const { summary: learningSummary } = useLearningSummary();
 
   // Creating the controller plays and stores nothing, so it is safe during
   // server rendering. When signed in, each finished question is saved locally
@@ -165,16 +171,31 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
         />
       );
       break;
-    case "summary":
+    case "summary": {
+      const nextStatus =
+        entry.nextId !== undefined
+          ? learningSummary?.levels[entry.nextId]?.status
+          : undefined;
+      const nextLevelUnlocked =
+        entry.nextId !== undefined &&
+        (nextStatus === "open" ||
+          nextStatus === "passed" ||
+          phase.summary.percentCorrect >= PASS_SCORE_PERCENT);
       screen = (
         <SummaryScreen
           summary={phase.summary}
           copy={copy}
-          nextLevelId={entry.nextId}
+          nextLevelId={nextLevelUnlocked ? entry.nextId : undefined}
+          lockedNextHint={
+            entry.nextId !== undefined && !nextLevelUnlocked
+              ? `Score ${PASS_SCORE_PERCENT}% or more to unlock Level ${entry.number + 1}.`
+              : undefined
+          }
           onAgain={() => controller.restart(sessionSeed())}
         />
       );
       break;
+    }
   }
 
   return (

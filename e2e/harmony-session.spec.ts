@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { TEST_SESSION_SEED } from "@/app/test-mode";
 import { levelById, makeQuestion, questionSeeds } from "@/exercises";
 import {
+  type Attempt,
   GUEST_PROGRESS_KEY,
   GUEST_SCHEMA_VERSION,
   guestProgressSchema,
@@ -44,13 +46,74 @@ function expectedMixUps(): Map<string, number> {
   return counts;
 }
 
+// Builds passing level sessions for harmony-major-1..4 so level 5 is unlocked
+// on the Phase 5 path before exercising three-chord progressions.
+function seededPrerequisiteAttempts(): Attempt[] {
+  const attempts: Attempt[] = [];
+  for (let levelNumber = 1; levelNumber <= 4; levelNumber += 1) {
+    const levelId = `harmony-major-${levelNumber}`;
+    const sessionId = randomUUID();
+    const seeds = questionSeeds(1000 + levelNumber, 10);
+    seeds.forEach((seed, index) => {
+      const q = makeQuestion(levelId, seed);
+      if (q.exercise !== "harmony") {
+        throw new Error(`Expected harmony question for ${levelId}`);
+      }
+      attempts.push({
+        id: randomUUID(),
+        sessionId,
+        sessionKind: "level",
+        exercise: "harmony",
+        levelId,
+        seed,
+        generatorVersion: q.generatorVersion,
+        key: formatKey(q.key),
+        instrument: "piano",
+        fullyCorrect: true,
+        responseTimeMs: 1200,
+        cadenceReplays: 0,
+        questionReplays: 0,
+        answeredAt: new Date(
+          Date.UTC(2026, 11, 1, 9, levelNumber * 10 + index),
+        ).toISOString(),
+        timeZone: "UTC",
+        items: q.answers.map((numeral, position) => ({
+          position,
+          asked: { numeral },
+          given: numeral,
+          correct: true,
+        })),
+      });
+    });
+  }
+  return attempts;
+}
+
 test("a guest finishes a harmony level 5 session, and the attempts are kept", async ({
   page,
 }) => {
+  const prerequisites = seededPrerequisiteAttempts();
   await page.goto("/");
   await expect(page.getByText("Test build")).toBeVisible();
 
-  await page.getByRole("link", { name: "Start practising" }).click();
+  await page.evaluate(
+    ({ key, progress }) => {
+      localStorage.setItem(key, JSON.stringify(progress));
+    },
+    {
+      key: GUEST_PROGRESS_KEY,
+      progress: {
+        schemaVersion: GUEST_SCHEMA_VERSION,
+        dailyGoal: 1,
+        attempts: prerequisites,
+        pendingUploads: [],
+        declinedImportIds: [],
+      },
+    },
+  );
+  await page.reload();
+
+  await page.getByRole("link", { name: "See path" }).click();
   await expect(page).toHaveURL("/practice");
   await page
     .getByRole("region", { name: "Chords and progressions" })
@@ -123,13 +186,16 @@ test("a guest finishes a harmony level 5 session, and the attempts are kept", as
   );
   const progress = guestProgressSchema.parse(JSON.parse(stored ?? "null"));
   expect(progress.schemaVersion).toBe(GUEST_SCHEMA_VERSION);
+  const level5Attempts = progress.attempts.filter(
+    (attempt) => attempt.levelId === LEVEL.id,
+  );
   const sessionIds = new Set(
-    progress.attempts.map((attempt) => attempt.sessionId),
+    level5Attempts.map((attempt) => attempt.sessionId),
   );
   expect(sessionIds.size).toBe(1);
-  expect(progress.attempts[0]?.sessionId).not.toBeNull();
+  expect(level5Attempts[0]?.sessionId).not.toBeNull();
   expect(
-    progress.attempts.map((attempt) => ({
+    level5Attempts.map((attempt) => ({
       exercise: attempt.exercise,
       levelId: attempt.levelId,
       seed: attempt.seed,

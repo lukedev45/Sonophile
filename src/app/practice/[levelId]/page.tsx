@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LEVELS } from "@/exercises";
-import { Exercise } from "../exercise";
+import { LevelGate } from "../level-gate";
 import { levelEntry, levelTitle } from "../level-list";
 
 type Params = { levelId: string };
@@ -28,5 +28,5 @@ export default async function LevelPage({ params }: Props) {
   if (entry === undefined) notFound();
   // The key gives each level a fresh exercise, so moving to the next level
   // never carries over the last one's session.
-  return <Exercise key={levelId} entry={entry} />;
+  return <LevelGate key={levelId} entry={entry} />;
 }
