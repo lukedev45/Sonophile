@@ -10,6 +10,10 @@
     "types": [],
     "incremental": false
   },
-  "include": ["src/theory/**/*.ts", "src/exercises/**/*.ts"],
+  "include": [
+    "src/theory/**/*.ts",
+    "src/exercises/**/*.ts",
+    "src/learning/**/*.ts"
+  ],
   "exclude": ["**/*.test.ts", "**/*.testutil.ts"]
 }

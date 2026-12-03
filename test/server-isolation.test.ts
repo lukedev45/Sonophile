@@ -59,7 +59,7 @@ describe("server code isolation (ESLint)", () => {
     expect(pgErrors.length).toBeGreaterThan(0);
   });
 
-  it("blocks pure folders (src/theory/ and src/exercises/) from importing @/server/db", async () => {
+  it("blocks pure folders (src/theory/, src/exercises/ and src/learning/) from importing @/server/db", async () => {
     const theoryErrors = await lintErrors(
       'import { getDb } from "@/server/db";\nexport const fn = getDb;\n',
       "src/theory/bad.ts",
@@ -68,8 +68,31 @@ describe("server code isolation (ESLint)", () => {
       'import { getDb } from "@/server/db";\nexport const fn = getDb;\n',
       "src/exercises/bad.ts",
     );
+    const learningErrors = await lintErrors(
+      'import { getDb } from "@/server/db";\nexport const fn = getDb;\n',
+      "src/learning/bad.ts",
+    );
     expect(theoryErrors.length).toBeGreaterThan(0);
     expect(exerciseErrors.length).toBeGreaterThan(0);
+    expect(learningErrors.length).toBeGreaterThan(0);
+  });
+
+  it("enforces pure-module import and determinism rules in src/learning/", async () => {
+    const bannedImports = await lintErrors(
+      'import React from "react";\nimport { openGuestStore } from "@/progress";\nimport { createTonePlayer } from "@/audio";\nimport { LEVELS } from "@/exercises/levels";\nexport const x = [React, openGuestStore, createTonePlayer, LEVELS];\n',
+      "src/learning/bad-imports.ts",
+    );
+    const bannedGlobals = await lintErrors(
+      "export const now = () => new Date().toISOString();\nexport const tz = () => Intl.DateTimeFormat().resolvedOptions().timeZone;\nexport const r = () => Math.random();\n",
+      "src/learning/bad-globals.ts",
+    );
+    const allowedImports = await lintErrors(
+      'import { SKILLS } from "@/exercises";\nimport { createRandom } from "@/theory";\nexport const ok = [SKILLS.length, createRandom(1).next()];\n',
+      "src/learning/good.ts",
+    );
+    expect(bannedImports.length).toBeGreaterThanOrEqual(4);
+    expect(bannedGlobals.length).toBeGreaterThanOrEqual(3);
+    expect(allowedImports).toEqual([]);
   });
 
   it("blocks direct pg or Prisma imports in route handlers (must go through src/server/)", async () => {
