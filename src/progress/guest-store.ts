@@ -1,3 +1,4 @@
+import { type DailyGoal, DEFAULT_DAILY_GOAL } from "@/learning";
 import { migrateGuestProgress } from "./migrate";
 import {
   type Attempt,
@@ -35,6 +36,10 @@ export type GuestStore = Readonly<{
   save: (attempt: Attempt) => void;
   /** Every guest attempt, oldest first: those stored, then those kept in memory. */
   attempts: () => Attempt[];
+  /** Guest's daily session goal (1, 2 or 3 finished sessions per local day). */
+  dailyGoal: () => DailyGoal;
+  /** Updates the guest's daily session goal locally (or in memory if storage fails). */
+  setDailyGoal: (goal: DailyGoal) => void;
   /**
    * Saves a finished signed-in question's attempt into the local outbox before
    * uploading to the server, so nothing is lost if the network drops.
@@ -64,6 +69,7 @@ type Stored =
 function emptyProgress(): GuestProgress {
   return {
     schemaVersion: GUEST_SCHEMA_VERSION,
+    dailyGoal: DEFAULT_DAILY_GOAL,
     attempts: [],
     pendingUploads: [],
     declinedImportIds: [],
@@ -76,9 +82,10 @@ function emptyProgress(): GuestProgress {
  * `window.localStorage` itself throws in browsers with blocked storage.
  */
 export function openGuestStore(getStorage: () => KeyValueStorage): GuestStore {
-  // Attempts that could not be persisted yet, oldest first.
+  // Attempts and goal updates that could not be persisted yet.
   let unsavedGuest: Attempt[] = [];
   let unsavedPending: Attempt[] = [];
+  let unsavedDailyGoal: DailyGoal | null = null;
 
   function read(): Stored {
     let raw: string | null;
@@ -165,6 +172,22 @@ export function openGuestStore(getStorage: () => KeyValueStorage): GuestStore {
       const saved =
         stored.status === "readable" ? stored.progress.attempts : [];
       return [...saved, ...unsavedGuest];
+    },
+
+    dailyGoal() {
+      if (unsavedDailyGoal !== null) return unsavedDailyGoal;
+      const stored = read();
+      return stored.status === "readable"
+        ? stored.progress.dailyGoal
+        : DEFAULT_DAILY_GOAL;
+    },
+
+    setDailyGoal(goal) {
+      const ok = mutateAdditive((current) => ({
+        ...current,
+        dailyGoal: goal,
+      }));
+      unsavedDailyGoal = ok ? null : goal;
     },
 
     enqueuePending(attempt) {

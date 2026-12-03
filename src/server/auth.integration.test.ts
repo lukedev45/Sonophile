@@ -332,13 +332,28 @@ describe("Better Auth integration", () => {
     expect(okRes.headers.get("cache-control")).toBe("no-store");
 
     const body = (await okRes.json()) as {
-      user: { id: string; email: string; image?: unknown };
-      attempts: Array<{ id: string; items: unknown[] }>;
+      user: {
+        id: string;
+        email: string;
+        dailyGoal: number;
+        timeZone: string | null;
+        image?: unknown;
+      };
+      attempts: Array<{
+        id: string;
+        sessionKind: string;
+        timeZone: string | null;
+        items: unknown[];
+      }>;
     };
     expect(body.user.id).toBe(alice.userId);
     expect(body.user.email).toBe(alice.email);
+    expect(body.user.dailyGoal).toBe(1);
+    expect(body.user.timeZone).toBeNull();
     expect("image" in body.user).toBe(false);
     expect(body.attempts.map((a) => a.id)).toEqual([aliceAttemptId]);
+    expect(body.attempts[0]?.sessionKind).toBe("level");
+    expect(body.attempts[0]?.timeZone).toBeNull();
     expect(body.attempts[0]?.items).toHaveLength(1);
   });
 

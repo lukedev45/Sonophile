@@ -24,6 +24,10 @@ model User {
   emailVerified Boolean   @map("email_verified")
   /// Always null (enforced by hooks and SQL CHECK (image IS NULL)).
   image         String?
+  /// Daily session target: 1, 2 or 3 finished sessions per local day (CHECK in SQL).
+  dailyGoal     Int       @default(1) @map("daily_goal")
+  /// Latest IANA time zone observed from this user's browser; null until seen.
+  timeZone      String?   @map("time_zone")
   createdAt     DateTime  @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime  @map("updated_at") @db.Timestamptz(3)
 
@@ -89,6 +93,8 @@ model Attempt {
   user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// UUID v4 shared by the questions of one session; null for migrated v1 guest attempts.
   sessionId        String?       @map("session_id") @db.Uuid
+  /// "level" or "review" (enforced by CHECK constraint in SQL migration).
+  sessionKind      String        @default("level") @map("session_kind")
   /// "melody" or "harmony" (enforced by CHECK constraint in SQL migration).
   exercise         String
   /// Level id from src/exercises/levels.ts; plain text so retired levels stay readable.
@@ -111,6 +117,8 @@ model Attempt {
   questionReplays  Int           @map("question_replays")
   /// Client timestamp if within [received_at - 1 year, received_at + 5 minutes], else received_at.
   answeredAt       DateTime      @map("answered_at") @db.Timestamptz(3)
+  /// Browser IANA time zone when answered; null for pre-Phase-5 attempts.
+  timeZone         String?       @map("time_zone")
   /// Server ingestion timestamp.
   receivedAt       DateTime      @default(now()) @map("received_at") @db.Timestamptz(3)
   /// "live" or "import" (enforced by CHECK constraint in SQL migration).

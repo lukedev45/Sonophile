@@ -46,6 +46,8 @@ export async function exportUserData(userId: string) {
       name: true,
       email: true,
       emailVerified: true,
+      dailyGoal: true,
+      timeZone: true,
       createdAt: true,
     },
   });
@@ -69,11 +71,14 @@ export async function exportUserData(userId: string) {
       name: user.name,
       email: user.email,
       emailVerified: user.emailVerified,
+      dailyGoal: user.dailyGoal,
+      timeZone: user.timeZone,
       createdAt: user.createdAt.toISOString(),
     },
     attempts: attempts.map((attempt) => ({
       id: attempt.id,
       sessionId: attempt.sessionId,
+      sessionKind: attempt.sessionKind,
       exercise: attempt.exercise,
       levelId: attempt.levelId,
       seed: attempt.seed,
@@ -85,6 +90,7 @@ export async function exportUserData(userId: string) {
       cadenceReplays: attempt.cadenceReplays,
       questionReplays: attempt.questionReplays,
       answeredAt: attempt.answeredAt.toISOString(),
+      timeZone: attempt.timeZone,
       receivedAt: attempt.receivedAt.toISOString(),
       source: attempt.source,
       items: attempt.items.map((item) => ({

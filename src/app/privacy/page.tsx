@@ -10,7 +10,7 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-2xl px-4 py-12">
       <h1 className="text-3xl font-bold">Privacy notice</h1>
       <p className="mt-3 text-sm text-gray-600">
-        Last updated: 2 December 2026
+        Last updated: 3 December 2026
       </p>
       <p className="mt-4 text-gray-800">
         Sonophile is an ear-training web app run by Luke Devlin. Signing in is
@@ -32,7 +32,13 @@ export default function PrivacyPage() {
           </li>
           <li>
             Your ear-training practice attempts (level, question seed, key,
-            answers, replay counts, response time and timestamps).
+            answers, replay counts, response time, session kind, timestamps and
+            your browser&apos;s IANA time zone so daily streaks match your local
+            day).
+          </li>
+          <li>
+            Your chosen daily session goal (1, 2 or 3 sessions) and latest time
+            zone.
           </li>
         </ul>
         <p className="mt-2 text-gray-800">

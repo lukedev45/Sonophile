@@ -15,6 +15,7 @@ import {
   questionSeeds,
   type Sound,
 } from "@/exercises";
+import type { SessionKind } from "@/learning";
 import { type Attempt, dictationAttempt, harmonyAttempt } from "@/progress";
 import type { Chord, MelodyNote, Timeline } from "@/theory";
 import { describeChords, describeDegrees } from "./level-list";
@@ -30,8 +31,10 @@ export type ExerciseItem = MelodyNote | Chord;
 export type AttemptContext = Readonly<{
   id: string;
   sessionId: string;
+  sessionKind: SessionKind;
   instrument: InstrumentId;
   answeredAt: Date;
+  timeZone: string | null;
 }>;
 
 /** Exercise-specific wording rendered by the practice screens. */

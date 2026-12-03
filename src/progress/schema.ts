@@ -9,24 +9,22 @@ import {
   parseRomanNumeral,
   parseScaleDegree,
 } from "@/theory";
+import { isValidTimeZone } from "./local-date";
 
-// The format of a guest's progress in browser storage. It is shaped like the
-// attempts and attempt_items tables Phase 4 will add, so that a guest's
-// progress can be uploaded when they make an account: one attempt per
-// question, each holding its items. Stored data is untrusted input (another
-// version of the app, a browser extension or a person may have changed it),
-// so it is read only through these schemas.
+// The format of a guest's progress in browser storage. It mirrors the
+// attempts and attempt_items tables so a guest's progress can be uploaded when
+// they make an account: one attempt per question, each holding its items.
+// Stored data is untrusted input, so it is read only through these schemas.
 
 /**
  * The version of the stored format this code reads and writes. Changing the
  * stored shape means bumping this and adding a migration from the old
  * version (migrate.ts).
  */
-export const GUEST_SCHEMA_VERSION = 3;
+export const GUEST_SCHEMA_VERSION = 4;
 
-// Text the theory module reads and writes back exactly, so Phase 4 can parse
-// every stored key, degree and numeral, and each has only one spelling. The
-// theory parsers throw on text they cannot read.
+// Text the theory module reads and writes back exactly, so the server can parse
+// every stored key, degree and numeral, and each has only one spelling.
 function writtenAs<T>(
   parse: (text: string) => T,
   format: (value: T) => string,
@@ -40,7 +38,7 @@ function writtenAs<T>(
   };
 }
 
-/** Strict canonical key text, shared with the version 1 migration schema. */
+/** Strict canonical key text, shared with migration schemas. */
 export const keyTextSchema = z
   .string()
   .refine(writtenAs(parseKey, formatKey), 'must be a key, as in "D major"');
@@ -60,10 +58,28 @@ const numeralText = z
     'must be a roman numeral, as in "I", "vi" or "bVII"',
   );
 
-const instrumentIdSchema = z.enum(INSTRUMENT_IDS);
+export const instrumentIdSchema = z.enum(INSTRUMENT_IDS);
 
-/** Non-negative integer count, shared with the version 1 migration schema. */
+/** Non-negative integer count, shared with migration schemas. */
 export const countSchema = z.int().min(0);
+
+/** Whether an attempt belongs to a level run or a weighted skill review. */
+export const sessionKindSchema = z.enum(["level", "review"]);
+
+/** An IANA time zone recognised by the runtime's `Intl` API. */
+export const timeZoneSchema = z
+  .string()
+  .refine(
+    isValidTimeZone,
+    'must be an IANA time zone, as in "Europe/London" or "Pacific/Auckland"',
+  );
+
+/** Daily session goal: 1, 2 or 3 finished sessions per local day. */
+export const dailyGoalSchema = z.union([
+  z.literal(1),
+  z.literal(2),
+  z.literal(3),
+]);
 
 // Objects are strict: an unknown field fails validation rather than being
 // dropped, because the store writes back what it reads.
@@ -106,6 +122,8 @@ const attemptIdentityFields = {
    * null for attempts migrated from version 1.
    */
   sessionId: z.uuidv4().nullable(),
+  /** "level" for ordinary level sessions, "review" for weighted reviews. */
+  sessionKind: sessionKindSchema,
 };
 
 const attemptBodyFields = {
@@ -123,6 +141,8 @@ const attemptBodyFields = {
   questionReplays: countSchema,
   /** ISO 8601 in UTC, as Date.prototype.toISOString writes it. */
   answeredAt: z.iso.datetime(),
+  /** Browser IANA time zone when answered; null for pre-Phase-5 attempts. */
+  timeZone: timeZoneSchema.nullable(),
 };
 
 export const melodyAttemptSchema = z.strictObject({
@@ -146,6 +166,8 @@ export const attemptSchema = z.discriminatedUnion("exercise", [
 
 export const guestProgressSchema = z.strictObject({
   schemaVersion: z.literal(GUEST_SCHEMA_VERSION),
+  /** Guest's daily session goal (1, 2 or 3 finished sessions per local day). */
+  dailyGoal: dailyGoalSchema,
   /** Attempts practised while signed out (never uploaded without user consent). */
   attempts: z.array(attemptSchema),
   /** Signed-in attempts saved locally first until confirmed by POST /api/attempts. */
@@ -177,7 +199,7 @@ export type MelodyAttempt = z.infer<typeof melodyAttemptSchema>;
 /** One answered harmony question. */
 export type HarmonyAttempt = z.infer<typeof harmonyAttemptSchema>;
 
-/** One question answered: a row of the future attempts table. */
+/** One question answered: mirrors a row of the attempts table. */
 export type Attempt = z.infer<typeof attemptSchema>;
 
 /** One item of a melody attempt. */
@@ -186,7 +208,7 @@ export type MelodyAttemptItem = z.infer<typeof melodyAttemptItemSchema>;
 /** One item of a harmony attempt. */
 export type HarmonyAttemptItem = z.infer<typeof harmonyAttemptItemSchema>;
 
-/** One item of an attempt: a row of the future attempt_items table. */
+/** One item of an attempt: mirrors a row of the attempt_items table. */
 export type AttemptItem = z.infer<typeof attemptItemSchema>;
 
 /** Everything stored for a guest, at the current version. */

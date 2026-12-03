@@ -299,10 +299,20 @@ describe("PostgreSQL schema, constraints and cascades", () => {
       { ...valid, id: randomUUID(), cadenceReplays: -1 },
       { ...valid, id: randomUUID(), questionReplays: -1 },
       { ...valid, id: randomUUID(), source: "forged" },
+      { ...valid, id: randomUUID(), sessionKind: "drill" },
+      { ...valid, id: randomUUID(), timeZone: "" },
     ];
 
     for (const invalid of invalidCases) {
       await expect(db.attempt.create({ data: invalid })).rejects.toThrow();
     }
+
+    // User CHECK constraints on daily_goal (1..3) and non-empty time_zone.
+    await expect(
+      db.user.update({ where: { id: userId }, data: { dailyGoal: 4 } }),
+    ).rejects.toThrow();
+    await expect(
+      db.user.update({ where: { id: userId }, data: { timeZone: "" } }),
+    ).rejects.toThrow();
   });
 });

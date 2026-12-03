@@ -85,7 +85,9 @@ function makeClientAttempt(
   options: Readonly<{
     id?: string;
     sessionId?: string | null;
+    sessionKind?: "level" | "review";
     answeredAt?: string;
+    timeZone?: string | null;
     wrongAt?: readonly number[];
     forgeAllCorrect?: boolean;
   }> = {},
@@ -104,6 +106,7 @@ function makeClientAttempt(
     id: options.id ?? randomUUID(),
     sessionId:
       options.sessionId === undefined ? randomUUID() : options.sessionId,
+    sessionKind: options.sessionKind ?? ("level" as const),
     levelId,
     seed,
     generatorVersion: question.generatorVersion,
@@ -113,6 +116,8 @@ function makeClientAttempt(
     cadenceReplays: 0,
     questionReplays: 1,
     answeredAt: options.answeredAt ?? new Date().toISOString(),
+    timeZone:
+      options.timeZone === undefined ? "Europe/London" : options.timeZone,
   };
 
   if (question.exercise === "melody") {
@@ -447,5 +452,82 @@ describe("POST /api/attempts and GET /api/progress", () => {
     );
     expect(bobProgressRes.status).toBe(200);
     expect(await bobProgressRes.json()).toEqual({ levels: {} });
+  });
+
+  it("persists sessionKind and timeZone, updates user.timeZone to the latest seen, accepts legacy omitted fields, and rejects unknown time zones", async () => {
+    const auth = createAuthInstance(AUTH_ENV);
+    const deps = { auth, siteOrigin: SITE_ORIGIN };
+    const alice = await createSignedInUser("tz-alice");
+    const db = getDb();
+
+    // Unknown timeZone -> 400
+    const badTzAttempt = {
+      ...makeClientAttempt("melody-major-1", 10),
+      timeZone: "Mars/Olympus",
+    };
+    const badRes = await handlePostAttempts(
+      postReq({ source: "live", attempts: [badTzAttempt] }, alice.cookie),
+      deps,
+    );
+    expect(badRes.status).toBe(400);
+
+    // Valid review attempt in Pacific/Auckland + earlier attempt in Europe/London + legacy migrated null timeZone.
+    const olderLondon = makeClientAttempt("melody-major-1", 11, {
+      sessionKind: "level",
+      timeZone: "Europe/London",
+      answeredAt: new Date(Date.now() - 120_000).toISOString(),
+    });
+    const newerAuckland = makeClientAttempt("melody-major-1", 12, {
+      sessionKind: "review",
+      timeZone: "Pacific/Auckland",
+      answeredAt: new Date(Date.now() - 10_000).toISOString(),
+    });
+    const legacyNull = makeClientAttempt("melody-major-1", 13, {
+      sessionKind: "level",
+      timeZone: null,
+      answeredAt: new Date(Date.now() - 5_000).toISOString(),
+    });
+    // Also accept a rolling-deploy payload that omits sessionKind and timeZone.
+    const {
+      sessionKind: _sk,
+      timeZone: _tz,
+      ...omittedLegacy
+    } = makeClientAttempt("melody-major-1", 14);
+    void _sk;
+    void _tz;
+
+    const okRes = await handlePostAttempts(
+      postReq(
+        {
+          source: "live",
+          attempts: [olderLondon, newerAuckland, legacyNull, omittedLegacy],
+        },
+        alice.cookie,
+      ),
+      deps,
+    );
+    expect(okRes.status).toBe(200);
+
+    const savedReview = await db.attempt.findUnique({
+      where: { id: newerAuckland.id },
+    });
+    expect(savedReview?.sessionKind).toBe("review");
+    expect(savedReview?.timeZone).toBe("Pacific/Auckland");
+
+    const savedOmitted = await db.attempt.findUnique({
+      where: { id: omittedLegacy.id },
+    });
+    expect(savedOmitted?.sessionKind).toBe("level");
+    expect(savedOmitted?.timeZone).toBeNull();
+
+    // User's latest seen non-null timeZone is Pacific/Auckland (not clobbered by null).
+    const updatedUser = await db.user.findUnique({
+      where: { id: alice.userId },
+      select: { dailyGoal: true, timeZone: true },
+    });
+    expect(updatedUser).toEqual({
+      dailyGoal: 1,
+      timeZone: "Pacific/Auckland",
+    });
   });
 });

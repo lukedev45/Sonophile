@@ -11,7 +11,8 @@ import {
   type Sound,
   startSession,
 } from "@/exercises";
-import type { GuestStore } from "@/progress";
+import type { SessionKind } from "@/learning";
+import { browserTimeZone, type GuestStore } from "@/progress";
 import {
   type Chord,
   elementAt,
@@ -57,6 +58,10 @@ export type ExerciseDependencies = Readonly<{
   now: () => number;
   /** The date and time an attempt is answered at: new Date(). */
   today: () => Date;
+  /** Browser IANA time zone when an attempt is answered (defaults to runtime zone). */
+  timeZone?: () => string | null;
+  /** Whether attempts are recorded as a level session or a skill review. */
+  sessionKind?: SessionKind;
   newAttemptId: () => string;
   newSessionId: () => string;
   /** Whether the exercise is currently visible to the person. */
@@ -162,6 +167,8 @@ function createControllerFor<L extends Level, Item extends ExerciseItem>(
     store,
     now,
     today,
+    timeZone = browserTimeZone,
+    sessionKind = "level",
     newAttemptId,
     newSessionId,
     isVisible = () => true,
@@ -223,8 +230,10 @@ function createControllerFor<L extends Level, Item extends ExerciseItem>(
           definition.attempt(effect.result, {
             id: newAttemptId(),
             sessionId: (sessionId ??= newSessionId()),
+            sessionKind,
             instrument: player.instrument,
             answeredAt: today(),
+            timeZone: timeZone(),
           }),
         );
         return;

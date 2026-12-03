@@ -100,6 +100,7 @@ function harness(
     store,
     now: () => clock.now,
     today: () => new Date(Date.UTC(2026, 10, 25, 12, 0, 0)),
+    timeZone: () => "Europe/London",
     newAttemptId: () => {
       ids += 1;
       return `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`;
@@ -137,6 +138,7 @@ function harmonyHarness(
     store,
     now: () => clock.now,
     today: () => new Date(Date.UTC(2026, 10, 30, 12, 0, 0)),
+    timeZone: () => "Europe/London",
     newAttemptId: () => {
       ids += 1;
       return `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`;
@@ -456,11 +458,13 @@ describe("harmony sessions", () => {
     const stored = guestProgressSchema.parse(
       JSON.parse(h.raw.get(GUEST_PROGRESS_KEY) ?? "null"),
     );
-    expect(stored.schemaVersion).toBe(3);
+    expect(stored.schemaVersion).toBe(4);
+    expect(stored.dailyGoal).toBe(1);
     expect(stored.attempts).toEqual([
       {
         id: "00000000-0000-4000-8000-000000000001",
         sessionId: "22222222-2222-4222-8222-000000000001",
+        sessionKind: "level",
         exercise: "harmony",
         levelId: "harmony-major-5",
         seed: question.seed,
@@ -472,6 +476,7 @@ describe("harmony sessions", () => {
         cadenceReplays: 1,
         questionReplays: 2,
         answeredAt: "2026-11-30T12:00:00.000Z",
+        timeZone: "Europe/London",
         items: question.answers.map((asked, position) => ({
           position,
           asked: { numeral: asked },
@@ -661,6 +666,7 @@ describe("stored attempts", () => {
       expect.objectContaining({
         id: "00000000-0000-4000-8000-000000000001",
         sessionId: "11111111-1111-4111-8111-000000000001",
+        sessionKind: "level",
         exercise: "melody",
         levelId: "melody-major-5",
         seed: question.seed,
@@ -671,6 +677,7 @@ describe("stored attempts", () => {
         cadenceReplays: 2,
         questionReplays: 1,
         answeredAt: "2026-11-25T12:00:00.000Z",
+        timeZone: "Europe/London",
       }),
     ]);
   });
