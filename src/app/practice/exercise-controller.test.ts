@@ -456,7 +456,7 @@ describe("harmony sessions", () => {
     const stored = guestProgressSchema.parse(
       JSON.parse(h.raw.get(GUEST_PROGRESS_KEY) ?? "null"),
     );
-    expect(stored.schemaVersion).toBe(2);
+    expect(stored.schemaVersion).toBe(3);
     expect(stored.attempts).toEqual([
       {
         id: "00000000-0000-4000-8000-000000000001",

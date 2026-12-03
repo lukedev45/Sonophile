@@ -8,8 +8,15 @@ import {
   useSyncExternalStore,
 } from "react";
 import { instrumentLabel } from "@/audio";
-import { newAttemptId, newSessionId, openGuestStore } from "@/progress";
+import {
+  flushPendingUploads,
+  type GuestStore,
+  newAttemptId,
+  newSessionId,
+  openGuestStore,
+} from "@/progress";
 import { elementAt } from "@/theory";
+import { authClient } from "../auth-client";
 import { stopWhenPageIsLeft } from "../stop-on-leave";
 import { sessionSeed } from "../test-mode";
 import { createExerciseController } from "./exercise-controller";
@@ -23,24 +30,64 @@ import { SilentSwitchHint } from "./silent-switch-hint";
 import { StartScreen } from "./start-screen";
 import { SummaryScreen } from "./summary-screen";
 
+function createSyncingStore(): GuestStore & {
+  setSignedIn: (value: boolean) => void;
+} {
+  const guestStore = openGuestStore(() => window.localStorage);
+  let signedIn = false;
+  return {
+    ...guestStore,
+    setSignedIn: (value) => {
+      signedIn = value;
+    },
+    save: (attempt) => {
+      if (signedIn) {
+        guestStore.enqueuePending(attempt);
+        void flushPendingUploads(guestStore, (url, init) => fetch(url, init));
+      } else {
+        guestStore.save(attempt);
+      }
+    },
+  };
+}
+
 /** A practice session at one level, from the Start tap to the summary. */
 export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
   const player = usePlayer();
   const copy = exerciseCopy(entry.level);
+  const { data: authSession } = authClient.useSession();
+  const isSignedIn = Boolean(authSession?.user);
+
   // Creating the controller plays and stores nothing, so it is safe during
-  // server rendering. The seed made there is thrown away; the browser makes
-  // its own, and nothing the start screen shows depends on it.
-  const [controller] = useState(() =>
-    createExerciseController(entry.level, sessionSeed(), {
-      player,
-      store: openGuestStore(() => window.localStorage),
-      now: () => performance.now(),
-      today: () => new Date(),
-      newAttemptId: () => newAttemptId(),
-      newSessionId: () => newSessionId(),
-      isVisible: () => document.visibilityState === "visible",
-    }),
-  );
+  // server rendering. When signed in, each finished question is saved locally
+  // to the outbox first and immediately flushed to POST /api/attempts.
+  const [{ controller, setSignedIn }] = useState(() => {
+    const syncingStore = createSyncingStore();
+    return {
+      setSignedIn: syncingStore.setSignedIn,
+      controller: createExerciseController(entry.level, sessionSeed(), {
+        player,
+        store: syncingStore,
+        now: () => performance.now(),
+        today: () => new Date(),
+        newAttemptId: () => newAttemptId(),
+        newSessionId: () => newSessionId(),
+        isVisible: () => document.visibilityState === "visible",
+      }),
+    };
+  });
+
+  useEffect(() => {
+    setSignedIn(isSignedIn);
+    if (!isSignedIn) return;
+    const store = openGuestStore(() => window.localStorage);
+    const flush = () => {
+      void flushPendingUploads(store, (url, init) => fetch(url, init));
+    };
+    flush();
+    window.addEventListener("online", flush);
+    return () => window.removeEventListener("online", flush);
+  }, [isSignedIn, setSignedIn]);
   const session = useSyncExternalStore(
     controller.subscribe,
     controller.getSession,

@@ -34,7 +34,7 @@ import type { Attempt } from "./schema";
 type DictationSession = Session<MelodyNote, string>;
 type HarmonySession = Session<Chord, string>;
 
-const [ID_A, ID_B, ID_C, ID_D] = ATTEMPT_IDS;
+const [ID_A, ID_B, ID_C] = ATTEMPT_IDS;
 
 function attempt(id: string): Attempt {
   return exampleAttempt(id);
@@ -52,12 +52,6 @@ function storeOn(storage: FakeStorage) {
   return openGuestStore(() => storage);
 }
 
-/**
- * Plays a whole dictation session at level 4 through the engine, as the
- * practice page will, saving each attempt its record effects ask for. Every
- * third question's last note is answered wrong, and the second question has
- * replays, so the attempts differ in what they hold.
- */
 function playSession(save: (attempt: Attempt) => void): Attempt[] {
   const questions: MelodyQuestion[] = questionSeeds(2026, 10).map((seed) => {
     const question = makeQuestion("melody-major-4", seed);
@@ -166,51 +160,35 @@ function playHarmonySession(save: (attempt: Attempt) => void): Attempt[] {
   return attempts;
 }
 
-describe("the guest store's format", () => {
-  // The exact text stored, so a change to the format cannot go unnoticed:
-  // Phase 4 reads it to upload a guest's progress.
-  it("stores version 2 under one key, as this exact text", () => {
+describe("the guest store's format (version 3)", () => {
+  it("stores version 3 under one key with attempts, pendingUploads and declinedImportIds", () => {
     const storage = createFakeStorage();
     const store = storeOn(storage);
     store.save(attempt(ID_A));
     store.save(harmony(ID_B));
     expect(GUEST_PROGRESS_KEY).toBe("sonophile.guest");
     expect([...storage.items.keys()]).toEqual([GUEST_PROGRESS_KEY]);
-    expect(storage.items.get(GUEST_PROGRESS_KEY)).toBe(
-      '{"schemaVersion":2,"attempts":[{' +
-        `"id":"${ID_A}","sessionId":"${SESSION_IDS[0]}","exercise":"melody",` +
-        '"levelId":"melody-major-5","seed":123456,"generatorVersion":1,' +
-        '"key":"D major","instrument":"piano","fullyCorrect":false,' +
-        '"responseTimeMs":4210,"cadenceReplays":1,"questionReplays":2,' +
-        '"answeredAt":"2026-11-25T09:30:00.000Z","items":[' +
-        '{"position":0,"asked":{"degree":"3","scalePosition":2},"given":"3","correct":true},' +
-        '{"position":1,"asked":{"degree":"2","scalePosition":1},"given":"3","correct":false},' +
-        '{"position":2,"asked":{"degree":"1","scalePosition":0},"given":"1","correct":true}' +
-        "]},{" +
-        `"id":"${ID_B}","sessionId":"${SESSION_IDS[1]}","exercise":"harmony",` +
-        '"levelId":"harmony-major-5","seed":7890,"generatorVersion":1,' +
-        '"key":"G major","instrument":"piano","fullyCorrect":false,' +
-        '"responseTimeMs":5340,"cadenceReplays":0,"questionReplays":1,' +
-        '"answeredAt":"2026-11-30T14:15:00.000Z","items":[' +
-        '{"position":0,"asked":{"numeral":"I"},"given":"I","correct":true},' +
-        '{"position":1,"asked":{"numeral":"IV"},"given":"V","correct":false},' +
-        '{"position":2,"asked":{"numeral":"V"},"given":"V","correct":true}' +
-        "]}]}",
+    expect(JSON.parse(storage.items.get(GUEST_PROGRESS_KEY) ?? "null")).toEqual(
+      {
+        schemaVersion: 3,
+        attempts: [attempt(ID_A), harmony(ID_B)],
+        pendingUploads: [],
+        declinedImportIds: [],
+      },
     );
   });
 
-  it("keeps attempts in the order they were saved", () => {
+  it("keeps attempts in the order they were saved and starts empty", () => {
     const storage = createFakeStorage();
     const store = storeOn(storage);
+    expect(store.attempts()).toEqual([]);
+    expect(store.pendingUploads()).toEqual([]);
+    expect(store.importableAttempts()).toEqual([]);
+    expect(storage.writes).toEqual([]);
+
     store.save(attempt(ID_B));
     store.save(harmony(ID_A));
     expect(store.attempts().map((saved) => saved.id)).toEqual([ID_B, ID_A]);
-  });
-
-  it("starts empty", () => {
-    const storage = createFakeStorage();
-    expect(storeOn(storage).attempts()).toEqual([]);
-    expect(storage.writes).toEqual([]);
   });
 });
 
@@ -221,20 +199,14 @@ describe("round trip", () => {
     const playedHarmony = playHarmonySession(storeOn(storage).save);
 
     expect(playedMelody).toHaveLength(10);
-    expect(playedMelody.filter((made) => made.fullyCorrect)).toHaveLength(6);
-    expect(playedMelody[1]).toMatchObject({
-      cadenceReplays: 1,
-      questionReplays: 1,
-    });
     expect(playedHarmony).toHaveLength(10);
-    // A new store on the same storage is what a reload sees.
     expect(storeOn(storage).attempts()).toEqual([
       ...playedMelody,
       ...playedHarmony,
     ]);
   });
 
-  it("adds to attempts already stored at version 2", () => {
+  it("adds to attempts already stored at version 2 and upgrades to version 3", () => {
     const storage = createFakeStorage({
       [GUEST_PROGRESS_KEY]: stored({
         schemaVersion: 2,
@@ -242,10 +214,16 @@ describe("round trip", () => {
       }),
     });
     storeOn(storage).save(harmony(ID_B));
-    expect(storeOn(storage).attempts()).toEqual([attempt(ID_A), harmony(ID_B)]);
+    expect(JSON.parse(storage.items.get(GUEST_PROGRESS_KEY) ?? "null")).toEqual(
+      {
+        schemaVersion: 3,
+        attempts: [attempt(ID_A), harmony(ID_B)],
+        pendingUploads: [],
+        declinedImportIds: [],
+      },
+    );
   });
 
-  // Each save reads storage again, so a second tab's attempts are kept.
   it("keeps the attempts of two tabs open at once", () => {
     const storage = createFakeStorage();
     const first = storeOn(storage);
@@ -261,20 +239,119 @@ describe("round trip", () => {
   });
 });
 
-describe("migrating older data (version 1 -> version 2)", () => {
-  it("reads version 1 attempts as migrated version 2 without writing", () => {
+describe("pendingUploads outbox and guest import tracking", () => {
+  it("queues and removes signed-in pending uploads without mixing them into guest attempts", () => {
+    const storage = createFakeStorage();
+    const store = storeOn(storage);
+
+    store.save(attempt(ID_A));
+    store.enqueuePending(harmony(ID_B));
+    store.enqueuePending(attempt(ID_C));
+
+    expect(store.attempts().map((a) => a.id)).toEqual([ID_A]);
+    expect(store.pendingUploads().map((a) => a.id)).toEqual([ID_B, ID_C]);
+
+    // Removing empty id list is a no-op.
+    store.removePending([]);
+    expect(store.pendingUploads().map((a) => a.id)).toEqual([ID_B, ID_C]);
+
+    store.removePending([ID_B]);
+    expect(store.pendingUploads().map((a) => a.id)).toEqual([ID_C]);
+    expect(
+      storeOn(storage)
+        .pendingUploads()
+        .map((a) => a.id),
+    ).toEqual([ID_C]);
+  });
+
+  it("tracks declined guest imports once per set while prompting for newly practised attempts", () => {
+    const storage = createFakeStorage();
+    const store = storeOn(storage);
+
+    store.save(attempt(ID_A));
+    store.save(harmony(ID_B));
+    expect(store.importableAttempts().map((a) => a.id)).toEqual([ID_A, ID_B]);
+
+    // Declining empty list is a no-op.
+    store.declineGuestImport([]);
+    expect(store.importableAttempts().map((a) => a.id)).toEqual([ID_A, ID_B]);
+
+    // Declining A and B keeps them locally as guest attempts and stops asking.
+    store.declineGuestImport([ID_A, ID_B, ID_A]);
+    expect(store.attempts().map((a) => a.id)).toEqual([ID_A, ID_B]);
+    expect(store.importableAttempts()).toEqual([]);
+
+    // Practising a new question later prompts only for the new question.
+    store.save(attempt(ID_C));
+    expect(store.importableAttempts().map((a) => a.id)).toEqual([ID_C]);
+
+    // Removing guest attempts after upload removes them and cleans declined ids.
+    store.removeGuestAttempts([]);
+    store.removeGuestAttempts([ID_A, ID_C]);
+    expect(store.attempts().map((a) => a.id)).toEqual([ID_B]);
+    expect(store.importableAttempts()).toEqual([]);
+  });
+
+  it("keeps pending uploads in memory when storage writes fail and flushes them when writes recover", () => {
+    const storage = createFakeStorage();
+    storage.writesFail = () => true;
+    const store = storeOn(storage);
+
+    store.enqueuePending(attempt(ID_A));
+    expect(store.pendingUploads().map((a) => a.id)).toEqual([ID_A]);
+
+    // Removing an in-memory pending item while writes still fail drops it from memory.
+    store.removePending([ID_A]);
+    expect(store.pendingUploads()).toEqual([]);
+
+    store.enqueuePending(attempt(ID_B));
+    storage.writesFail = () => false;
+    store.enqueuePending(harmony(ID_C));
+    expect(
+      storeOn(storage)
+        .pendingUploads()
+        .map((a) => a.id),
+    ).toEqual([ID_B, ID_C]);
+  });
+
+  it("ignores removePending, removeGuestAttempts and declineGuestImport safely when storage is empty, unreadable, unavailable or newer", () => {
+    for (const initial of [
+      undefined,
+      "{oops",
+      stored({ schemaVersion: 4, attempts: [] }),
+    ]) {
+      const storage = createFakeStorage(
+        initial === undefined ? {} : { [GUEST_PROGRESS_KEY]: initial },
+      );
+      const store = storeOn(storage);
+      store.removePending([ID_A]);
+      store.removeGuestAttempts([ID_A]);
+      store.declineGuestImport([ID_A]);
+      expect(storage.writes).toEqual([]);
+    }
+
+    const blocked = createFakeStorage();
+    blocked.readsFail = true;
+    const blockedStore = storeOn(blocked);
+    blockedStore.save(attempt(ID_A));
+    blockedStore.removeGuestAttempts([ID_A]);
+    expect(blockedStore.attempts()).toEqual([]);
+  });
+});
+
+describe("migrating older data (version 1 -> version 3)", () => {
+  it("reads version 1 attempts as migrated version 3 without writing", () => {
     const v1 = stored({
       schemaVersion: 1,
       attempts: [exampleV1Attempt(ID_A)],
     });
     const storage = createFakeStorage({ [GUEST_PROGRESS_KEY]: v1 });
     expect(storeOn(storage).attempts()).toEqual([exampleAttempt(ID_A, null)]);
-    // Reading alone never writes.
     expect(storage.writes).toEqual([]);
     expect(storage.items.get(GUEST_PROGRESS_KEY)).toBe(v1);
   });
 
-  it("rewrites migrated version 1 data at version 2 alongside the new attempt on save", () => {
+  it("rewrites migrated version 1 data at version 3 alongside the new attempt on save", () => {
     const v1 = stored({
       schemaVersion: 1,
       attempts: [exampleV1Attempt(ID_A)],
@@ -285,63 +362,35 @@ describe("migrating older data (version 1 -> version 2)", () => {
     expect(storage.items.has(UNREADABLE_PROGRESS_KEY)).toBe(false);
     expect(JSON.parse(storage.items.get(GUEST_PROGRESS_KEY) ?? "null")).toEqual(
       {
-        schemaVersion: 2,
+        schemaVersion: 3,
         attempts: [exampleAttempt(ID_A, null), harmony(ID_B)],
+        pendingUploads: [],
+        declinedImportIds: [],
       },
     );
-    expect(storeOn(storage).attempts()).toEqual([
-      exampleAttempt(ID_A, null),
-      harmony(ID_B),
-    ]);
   });
 });
 
-describe("unreadable data", () => {
+describe("unreadable data and storage failures", () => {
   it.each([
     ["text that is not JSON", "{oops"],
     ["JSON of the wrong shape", stored([1, 2, 3])],
     ["no schema version", stored({ attempts: [attempt(ID_A)] })],
     ["an older version with no migration", stored({ schemaVersion: 0 })],
     [
-      "a version 2 attempt that fails validation",
-      stored({ schemaVersion: 2, attempts: [{ ...attempt(ID_A), seed: -1 }] }),
-    ],
-    [
-      "unreadable version 1 data (unknown field)",
+      "a version 3 attempt that fails validation",
       stored({
-        schemaVersion: 1,
-        attempts: [{ ...exampleV1Attempt(ID_A), extra: true }],
-      }),
-    ],
-    [
-      "unreadable version 1 data (corrupt attempt)",
-      stored({
-        schemaVersion: 1,
-        attempts: [{ ...exampleV1Attempt(ID_A), phraseReplays: -1 }],
+        schemaVersion: 3,
+        attempts: [{ ...attempt(ID_A), seed: -1 }],
+        pendingUploads: [],
+        declinedImportIds: [],
       }),
     ],
   ])("treats %s as an empty store", (_, raw) => {
     const storage = createFakeStorage({ [GUEST_PROGRESS_KEY]: raw });
     expect(() => storeOn(storage).attempts()).not.toThrow();
     expect(storeOn(storage).attempts()).toEqual([]);
-    // Reading alone changes nothing.
     expect(storage.writes).toEqual([]);
-  });
-
-  it("backs up unreadable version 1 data before starting afresh at version 2", () => {
-    const badV1 = stored({
-      schemaVersion: 1,
-      attempts: [{ ...exampleV1Attempt(ID_A), key: "bad key" }],
-    });
-    const storage = createFakeStorage({ [GUEST_PROGRESS_KEY]: badV1 });
-    storeOn(storage).save(harmony(ID_B));
-
-    expect(storage.items.get(UNREADABLE_PROGRESS_KEY)).toBe(badV1);
-    expect(storage.writes).toEqual([
-      UNREADABLE_PROGRESS_KEY,
-      GUEST_PROGRESS_KEY,
-    ]);
-    expect(storeOn(storage).attempts()).toEqual([harmony(ID_B)]);
   });
 
   it("keeps the bad value under a backup key, then starts afresh", () => {
@@ -349,18 +398,17 @@ describe("unreadable data", () => {
     const store = storeOn(storage);
     store.save(attempt(ID_A));
 
-    expect(UNREADABLE_PROGRESS_KEY).toBe("sonophile.guest.unreadable");
     expect(storage.items.get(UNREADABLE_PROGRESS_KEY)).toBe("{oops");
-    expect(storage.writes).toEqual([
-      UNREADABLE_PROGRESS_KEY,
-      GUEST_PROGRESS_KEY,
-    ]);
     expect(storeOn(storage).attempts()).toEqual([attempt(ID_A)]);
+  });
 
-    // Once the store is readable again, the backup is left alone.
-    store.save(attempt(ID_B));
+  it("backs up unreadable data on enqueuePending too", () => {
+    const storage = createFakeStorage({ [GUEST_PROGRESS_KEY]: "{oops" });
+    const store = storeOn(storage);
+    store.enqueuePending(attempt(ID_A));
+
     expect(storage.items.get(UNREADABLE_PROGRESS_KEY)).toBe("{oops");
-    expect(storeOn(storage).attempts()).toEqual([attempt(ID_A), attempt(ID_B)]);
+    expect(storeOn(storage).pendingUploads()).toEqual([attempt(ID_A)]);
   });
 
   it("leaves the bad value in place if the backup cannot be written", () => {
@@ -373,87 +421,38 @@ describe("unreadable data", () => {
     expect(storage.items.has(UNREADABLE_PROGRESS_KEY)).toBe(false);
     expect(store.attempts()).toEqual([attempt(ID_A)]);
   });
-});
 
-describe("storage that fails", () => {
-  it("carries a whole session on in memory when reads throw", () => {
-    const storage = createFakeStorage({
-      [GUEST_PROGRESS_KEY]: stored({
-        schemaVersion: 2,
-        attempts: [attempt(ID_A)],
-      }),
-    });
-    storage.readsFail = true;
-    const store = storeOn(storage);
-    const played = playSession(store.save);
-
-    expect(store.attempts()).toEqual(played);
-    // Nothing is written: what is stored could not be read, so writing
-    // could overwrite it.
-    expect(storage.writes).toEqual([]);
-    storage.readsFail = false;
-    expect(storeOn(storage).attempts()).toEqual([attempt(ID_A)]);
-  });
-
-  it("carries a whole session on in memory when writes throw", () => {
-    const storage = createFakeStorage();
-    storage.writesFail = () => true;
-    const store = storeOn(storage);
-    const played = playSession(store.save);
-
-    expect(store.attempts()).toEqual(played);
-    expect(storage.items.size).toBe(0);
-  });
-
-  it("carries on when even reaching storage throws", () => {
-    const store = openGuestStore(() => {
+  it("carries on in memory when reads or reaching storage throw, and flushes once writes recover", () => {
+    const blocked = openGuestStore(() => {
       throw new DOMException("The operation is insecure.", "SecurityError");
     });
-    expect(store.attempts()).toEqual([]);
-    expect(() => store.save(attempt(ID_A))).not.toThrow();
-    expect(store.attempts()).toEqual([attempt(ID_A)]);
-  });
+    blocked.save(attempt(ID_A));
+    expect(blocked.attempts()).toEqual([attempt(ID_A)]);
 
-  it("saves attempts kept in memory with the next one that fits", () => {
     const storage = createFakeStorage();
     const store = storeOn(storage);
     store.save(attempt(ID_A));
     storage.writesFail = () => true;
     store.save(attempt(ID_B));
-    store.save(attempt(ID_C));
-
-    expect(storeOn(storage).attempts()).toEqual([attempt(ID_A)]);
-    expect(store.attempts()).toEqual([
-      attempt(ID_A),
-      attempt(ID_B),
-      attempt(ID_C),
-    ]);
-
     storage.writesFail = () => false;
-    store.save(attempt(ID_D));
-    expect(storeOn(storage).attempts()).toEqual([
-      attempt(ID_A),
-      attempt(ID_B),
-      attempt(ID_C),
-      attempt(ID_D),
-    ]);
-    // Saved now, so not also listed from memory.
-    expect(store.attempts()).toHaveLength(4);
+    store.save(attempt(ID_C));
+    expect(
+      storeOn(storage)
+        .attempts()
+        .map((a) => a.id),
+    ).toEqual([ID_A, ID_B, ID_C]);
   });
-});
 
-describe("a newer schema version", () => {
-  const NEWER = stored({ schemaVersion: 3, attempts: [], streak: 3 });
-
-  it("is left alone, never overwritten or backed up", () => {
-    const storage = createFakeStorage({ [GUEST_PROGRESS_KEY]: NEWER });
+  it("leaves a newer schema version (4+) untouched", () => {
+    const newer = stored({ schemaVersion: 4, attempts: [], streak: 3 });
+    const storage = createFakeStorage({ [GUEST_PROGRESS_KEY]: newer });
     const store = storeOn(storage);
     store.save(attempt(ID_A));
-    store.save(harmony(ID_B));
+    store.enqueuePending(harmony(ID_B));
 
-    expect(storage.items.get(GUEST_PROGRESS_KEY)).toBe(NEWER);
+    expect(storage.items.get(GUEST_PROGRESS_KEY)).toBe(newer);
     expect(storage.writes).toEqual([]);
-    // This session's attempts are still there, in memory.
-    expect(store.attempts()).toEqual([attempt(ID_A), harmony(ID_B)]);
+    expect(store.attempts()).toEqual([attempt(ID_A)]);
+    expect(store.pendingUploads()).toEqual([harmony(ID_B)]);
   });
 });

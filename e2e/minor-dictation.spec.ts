@@ -2,7 +2,11 @@ import { expect, test } from "@playwright/test";
 import { formatAnswer } from "@/app/practice/format-answer";
 import { TEST_SESSION_SEED } from "@/app/test-mode";
 import { levelById, makeQuestion, questionSeeds } from "@/exercises";
-import { GUEST_PROGRESS_KEY, guestProgressSchema } from "@/progress";
+import {
+  GUEST_PROGRESS_KEY,
+  GUEST_SCHEMA_VERSION,
+  guestProgressSchema,
+} from "@/progress";
 import { formatKey } from "@/theory";
 
 // A guest finishes a minor-key dictation session at level 1, then reloads to
@@ -101,7 +105,7 @@ test("a guest finishes a minor dictation level 1 session, and the attempts are k
     GUEST_PROGRESS_KEY,
   );
   const progress = guestProgressSchema.parse(JSON.parse(stored ?? "null"));
-  expect(progress.schemaVersion).toBe(2);
+  expect(progress.schemaVersion).toBe(GUEST_SCHEMA_VERSION);
   const sessionIds = new Set(
     progress.attempts.map((attempt) => attempt.sessionId),
   );

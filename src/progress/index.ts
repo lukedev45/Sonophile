@@ -31,6 +31,8 @@ export {
   type AttemptItem,
   attemptItemSchema,
   attemptSchema,
+  type AttemptUploadResult,
+  attemptUploadResultSchema,
   GUEST_SCHEMA_VERSION,
   type GuestProgress,
   guestProgressSchema,
@@ -42,4 +44,14 @@ export {
   type MelodyAttemptItem,
   melodyAttemptItemSchema,
   melodyAttemptSchema,
+  postAttemptsResponseSchema,
 } from "./schema";
+export {
+  type FetchLike,
+  fetchServerProgress,
+  flushPendingUploads,
+  importGuestAttempts,
+  type ServerProgressResult,
+  SYNC_BATCH_SIZE,
+  type SyncSummary,
+} from "./sync";

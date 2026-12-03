@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { flushPendingUploads, openGuestStore } from "@/progress";
 import { authClient } from "../auth-client";
+import { GuestImportBanner } from "../guest-import-banner";
 
 export type AccountPanelProps = Readonly<{
   name: string;
@@ -13,11 +15,14 @@ export function AccountPanel({ name, email }: AccountPanelProps) {
   const router = useRouter();
   const { refetch } = authClient.useSession();
   const [signingOut, setSigningOut] = useState(false);
+  const [unsentWarningCount, setUnsentWarningCount] = useState<number | null>(
+    null,
+  );
   const [confirmation, setConfirmation] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSignOut(): Promise<void> {
+  async function completeSignOut(): Promise<void> {
     setSigningOut(true);
     setError(null);
     const result = await authClient.signOut();
@@ -28,6 +33,23 @@ export function AccountPanel({ name, email }: AccountPanelProps) {
     }
     router.push("/");
     router.refresh();
+  }
+
+  async function handleSignOutClick(): Promise<void> {
+    setSigningOut(true);
+    setError(null);
+    const store = openGuestStore(() => window.localStorage);
+    if (store.pendingUploads().length > 0) {
+      const flushed = await flushPendingUploads(store, (url, init) =>
+        fetch(url, init),
+      );
+      if (flushed.remaining > 0) {
+        setUnsentWarningCount(flushed.remaining);
+        setSigningOut(false);
+        return;
+      }
+    }
+    await completeSignOut();
   }
 
   async function handleDelete(
@@ -62,6 +84,8 @@ export function AccountPanel({ name, email }: AccountPanelProps) {
 
   return (
     <div className="grid gap-8">
+      <GuestImportBanner />
+
       <section aria-labelledby="profile-heading" className="grid gap-3">
         <h2 id="profile-heading" className="text-lg font-semibold">
           Profile
@@ -80,7 +104,7 @@ export function AccountPanel({ name, email }: AccountPanelProps) {
           <button
             type="button"
             disabled={signingOut}
-            onClick={() => void handleSignOut()}
+            onClick={() => void handleSignOutClick()}
             className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-900 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 disabled:opacity-50"
           >
             {signingOut ? "Signing out..." : "Sign out"}
@@ -93,6 +117,37 @@ export function AccountPanel({ name, email }: AccountPanelProps) {
             Download my data
           </a>
         </div>
+
+        {unsentWarningCount !== null && (
+          <div
+            role="alert"
+            className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+          >
+            <p className="font-medium">
+              You have {unsentWarningCount} unsent{" "}
+              {unsentWarningCount === 1 ? "question" : "questions"} on this
+              device that could not reach the server. Sign out anyway?
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={() => void completeSignOut()}
+                className="inline-flex min-h-10 items-center justify-center rounded-md bg-amber-900 px-3 py-1.5 font-medium text-white disabled:opacity-50"
+              >
+                Sign out anyway
+              </button>
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={() => setUnsentWarningCount(null)}
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-amber-400 bg-white px-3 py-1.5 font-medium text-amber-950 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       <section

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_SEED } from "@/theory";
 import {
+  attemptSchema,
   countSchema,
   GUEST_SCHEMA_VERSION,
   type GuestProgress,
@@ -40,9 +41,15 @@ const v1GuestProgressSchema = z.strictObject({
   attempts: z.array(v1AttemptSchema),
 });
 
+// Strict schema for Phase 3's version 2 format.
+const v2GuestProgressSchema = z.strictObject({
+  schemaVersion: z.literal(2),
+  attempts: z.array(attemptSchema),
+});
+
 const FROM_1_TO_2: Migration = {
   from: 1,
-  migrate: (data): GuestProgress => {
+  migrate: (data) => {
     const v1 = v1GuestProgressSchema.parse(data);
     return {
       schemaVersion: 2,
@@ -68,11 +75,24 @@ const FROM_1_TO_2: Migration = {
   },
 };
 
+const FROM_2_TO_3: Migration = {
+  from: 2,
+  migrate: (data): GuestProgress => {
+    const v2 = v2GuestProgressSchema.parse(data);
+    return {
+      schemaVersion: 3,
+      attempts: v2.attempts,
+      pendingUploads: [],
+      declinedImportIds: [],
+    };
+  },
+};
+
 /**
  * The steps from every older stored version to the current one. When
  * GUEST_SCHEMA_VERSION goes up, add the step from the version before it here.
  */
-export const MIGRATIONS: readonly Migration[] = [FROM_1_TO_2];
+export const MIGRATIONS: readonly Migration[] = [FROM_1_TO_2, FROM_2_TO_3];
 
 export type MigrationResult =
   /** Readable, at the current version (migrated if it was older). */
