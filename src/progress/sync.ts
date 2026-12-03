@@ -228,6 +228,7 @@ export async function fetchServerSummary(
       : {}),
   };
 }
+
 /** Updates a signed-in user's daily session goal via `PUT /api/me/goal`. */
 export async function updateServerDailyGoal(
   fetchFn: FetchLike,

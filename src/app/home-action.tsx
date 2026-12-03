@@ -65,6 +65,12 @@ export function HomeAction() {
         >
           See path
         </Link>
+        <Link
+          href="/stats"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-400 bg-white px-5 py-2.5 text-base font-medium text-gray-900 hover:bg-gray-50"
+        >
+          Stats
+        </Link>
       </div>
     </section>
   );

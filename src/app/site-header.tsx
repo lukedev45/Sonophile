@@ -70,6 +70,9 @@ export function SiteHeader() {
           <Link href="/practice" className="text-gray-700 hover:text-black">
             Practice
           </Link>
+          <Link href="/stats" className="text-gray-700 hover:text-black">
+            Stats
+          </Link>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">

@@ -313,6 +313,7 @@ describe("fetchServerSummary", () => {
     ).toEqual({ ok: false });
   });
 });
+
 describe("updateServerDailyGoal", () => {
   it("sends PUT /api/me/goal and validates the updated summary or handles errors cleanly", async () => {
     const emptyStore = openGuestStore(() => createFakeStorage());
