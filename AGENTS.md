@@ -10,7 +10,7 @@ Sonophile (sonophile.co.uk) is an ear-training web app for musicians. It uses Du
 
 The full plan, phases and decision log live in the build plan. Work only on the current phase.
 
-**Current phase: 4.**
+**Current phase: 5.**
 
 ## Stack
 
