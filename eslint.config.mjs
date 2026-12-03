@@ -15,6 +15,12 @@ const exercisesImportMessage =
 const exercisesTestImportMessage =
   "Tests in src/exercises/ may import files beside them (./name), @/theory, vitest and fast-check, and nothing else.";
 
+const learningImportMessage =
+  "src/learning/ is pure TypeScript shared by browser and server, so it may import only files beside this one (./name), @/exercises and @/theory.";
+
+const learningTestImportMessage =
+  "Tests in src/learning/ may import files beside them (./name), @/exercises, @/theory, vitest and fast-check, and nothing else.";
+
 const tonalImportMessage =
   "tonal is a dev-only cross-check (test/crosscheck/). The music theory in src/ is written in-house.";
 
@@ -71,7 +77,7 @@ const serverModulePatterns = [
 ];
 
 const determinismMessage =
-  "src/theory/ and src/exercises/ must give the same result in every browser and in Node: generated questions are regenerated on the server from their seed. Use integer arithmetic and createRandom(seed) instead, and take times as arguments.";
+  "src/theory/, src/exercises/ and src/learning/ must give the same result in every browser and in Node: questions are regenerated and progress is re-derived on the server. Use integer arithmetic and createRandom(seed) instead, and take dates and times as arguments.";
 
 // Math functions whose results may differ in the last bit between JavaScript
 // engines (the standard does not require them to be correctly rounded), plus
@@ -117,10 +123,14 @@ const notASiblingFile = String.raw`^(?!\./(?!\.\.?$)[^/]+$)`;
 // public API, and nothing deeper inside it.
 const notASiblingFileOrTheory = String.raw`^(?!(\./(?!\.\.?$)[^/]+|@/theory)$)`;
 
-// Rules for the pure modules (src/theory/ and src/exercises/): no import()
-// and no import("x").Type, which the import rules do not see, plus everything
-// that could make the same inputs give different results in different
-// JavaScript engines or at different times.
+// The same for src/learning/, which may also import the public APIs of
+// @/exercises and @/theory, and nothing deeper inside them.
+const notASiblingFileOrPureCore = String.raw`^(?!(\./(?!\.\.?$)[^/]+|@/theory|@/exercises)$)`;
+
+// Rules for the pure modules (src/theory/, src/exercises/ and src/learning/):
+// no import() and no import("x").Type, which the import rules do not see, plus
+// everything that could make the same inputs give different results in
+// different JavaScript engines, locales, time zones or at different times.
 function pureModuleRules(importMessage) {
   return {
     "no-restricted-syntax": [
@@ -138,10 +148,11 @@ function pureModuleRules(importMessage) {
       },
     ],
     "no-restricted-properties": ["error", ...inexactMath],
-    // The clock and other sources of randomness: the caller supplies the seed.
+    // The clock, host locale/time zone and other sources of randomness: the
+    // caller supplies seeds and boundary-computed local dates.
     "no-restricted-globals": [
       "error",
-      ...["Date", "performance", "crypto"].map((name) => ({
+      ...["Date", "Intl", "performance", "crypto"].map((name) => ({
         name,
         message: determinismMessage,
       })),
@@ -325,6 +336,43 @@ const eslintConfig = defineConfig([
             {
               regex: String.raw`^(?!(\./(?!\.\.?$)[^/]+|@/theory|vitest|fast-check)$)`,
               message: exercisesTestImportMessage,
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Overrides the src/** rules above for src/learning/, matching src/exercises/
+  // while also allowing the exercises module's public API (@/exercises).
+  {
+    files: ["src/learning/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: notASiblingFileOrPureCore,
+              message: learningImportMessage,
+            },
+          ],
+        },
+      ],
+      ...pureModuleRules(learningImportMessage),
+    },
+  },
+
+  {
+    files: ["src/learning/**/*.test.ts", "src/learning/**/*.testutil.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: String.raw`^(?!(\./(?!\.\.?$)[^/]+|@/theory|@/exercises|vitest|fast-check)$)`,
+              message: learningTestImportMessage,
             },
           ],
         },

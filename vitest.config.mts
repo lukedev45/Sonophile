@@ -28,6 +28,7 @@ export default defineConfig({
       include: [
         "src/theory/**/*.ts",
         "src/exercises/**/*.ts",
+        "src/learning/**/*.ts",
         "src/progress/**/*.ts",
       ],
       exclude: ["src/**/*.test.ts", "src/**/*.testutil.ts"],
