@@ -16,6 +16,10 @@ type Props = Readonly<{
   nextLevelId: string | undefined;
   /** Shown when a next level exists but is still locked. */
   lockedNextHint?: string;
+  /** Label on the restart button (defaults to "Again"). */
+  againLabel?: string;
+  /** Label on the link back to `/practice` (defaults to "Pick level"). */
+  backLabel?: string;
   onAgain: () => void;
 }>;
 
@@ -27,6 +31,8 @@ export function SummaryScreen({
   waitingToSync = false,
   nextLevelId,
   lockedNextHint,
+  againLabel = "Again",
+  backLabel = "Pick level",
   onAgain,
 }: Props) {
   return (
@@ -132,7 +138,7 @@ export function SummaryScreen({
 
       <div className="mt-8 grid gap-2">
         <button type="button" className={primaryButton} onClick={onAgain}>
-          Again
+          {againLabel}
         </button>
         {nextLevelId !== undefined && (
           <Link href={`/practice/${nextLevelId}`} className={secondaryButton}>
@@ -140,7 +146,7 @@ export function SummaryScreen({
           </Link>
         )}
         <Link href="/practice" className={secondaryButton}>
-          Pick level
+          {backLabel}
         </Link>
       </div>
     </section>

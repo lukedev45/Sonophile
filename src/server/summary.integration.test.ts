@@ -10,8 +10,10 @@ import {
 } from "@/exercises";
 import {
   type Attempt,
+  meReviewResponseSchema,
   meSummaryResponseSchema,
   openGuestStore,
+  selectGuestReviewQuestions,
   summarizeGuestProgress,
   summarizeGuestSession,
 } from "@/progress";
@@ -25,6 +27,7 @@ import {
 import { getDb, resetDbForTests } from "./db";
 import type { AuthEnv } from "./env";
 import { getUserDailyGoal, handlePutMeGoal } from "./goal";
+import { handleGetMeReview } from "./review";
 import { handleGetMeSummary, loadUserSummary } from "./summary";
 
 // Integration tests for GET /api/me/summary against real PostgreSQL 18:
@@ -534,5 +537,174 @@ describe("GET /api/me/summary", () => {
       met: false,
     });
     expect(await getUserDailyGoal(alice.userId)).toBe(2);
+  });
+});
+
+describe("GET /api/me/review", () => {
+  it("enforces auth, validates query params, checks 50-item threshold, matches browser selection, and round-trips through POST /api/attempts", async () => {
+    const auth = createAuthInstance(AUTH_ENV);
+    const fixedNow = new Date("2026-12-03T12:00:00.000Z");
+    const deps = { auth, siteOrigin: SITE_ORIGIN, now: () => fixedNow };
+    const alice = await createSignedInUser("review", 1);
+
+    // Unauthenticated -> 401
+    const unauth = await handleGetMeReview(
+      new Request(`${SITE_ORIGIN}/api/me/review?skillId=harmony-major`),
+      deps,
+    );
+    expect(unauth.status).toBe(401);
+
+    // Invalid skillId / seed / timeZone -> 400
+    expect(
+      (
+        await handleGetMeReview(
+          new Request(`${SITE_ORIGIN}/api/me/review?skillId=nope`, {
+            headers: { Cookie: alice.cookie },
+          }),
+          deps,
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await handleGetMeReview(
+          new Request(
+            `${SITE_ORIGIN}/api/me/review?skillId=harmony-major&seed=abc`,
+            { headers: { Cookie: alice.cookie } },
+          ),
+          deps,
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await handleGetMeReview(
+          new Request(
+            `${SITE_ORIGIN}/api/me/review?skillId=harmony-major&timeZone=Mars/Phobos`,
+            { headers: { Cookie: alice.cookie } },
+          ),
+          deps,
+        )
+      ).status,
+    ).toBe(400);
+
+    // Under 50 items -> reviewAvailable: false
+    const lockedRes = await handleGetMeReview(
+      new Request(
+        `${SITE_ORIGIN}/api/me/review?skillId=harmony-major&seed=2026`,
+        { headers: { Cookie: alice.cookie } },
+      ),
+      deps,
+    );
+    expect(lockedRes.status).toBe(200);
+    const lockedBody = meReviewResponseSchema.parse(await lockedRes.json());
+    expect(lockedBody.reviewAvailable).toBe(false);
+    expect(lockedBody.questions).toEqual([]);
+
+    // Upload 5 passing harmony sessions across levels 1..4 (50+ items total,
+    // unlocking levels 1..5 while keeping level 6 locked).
+    const seedAttempts: Attempt[] = [];
+    for (let levelNumber = 1; levelNumber <= 5; levelNumber += 1) {
+      const levelId = `harmony-major-${Math.min(levelNumber, 4)}`;
+      const sessionId = randomUUID();
+      const seeds = questionSeeds(500 + levelNumber, SESSION_LENGTH);
+      seeds.forEach((seed, idx) => {
+        seedAttempts.push(
+          makeClientAttempt(levelId, seed, {
+            sessionId,
+            sessionKind: "level",
+            answeredAt: new Date(
+              Date.UTC(2026, 11, 2, 10, levelNumber * 10 + idx),
+            ).toISOString(),
+            timeZone: "UTC",
+            wrongAt: idx === 0 ? [0] : [],
+          }),
+        );
+      });
+    }
+
+    const uploadSeed = await handlePostAttempts(
+      new Request(`${SITE_ORIGIN}/api/attempts`, {
+        method: "POST",
+        headers: {
+          Origin: SITE_ORIGIN,
+          "Content-Type": "application/json",
+          Cookie: alice.cookie,
+        },
+        body: JSON.stringify({ source: "live", attempts: seedAttempts }),
+      }),
+      deps,
+    );
+    expect(uploadSeed.status).toBe(200);
+
+    // Server review selection matches browser guest selection byte-for-byte.
+    const guestStore = makeMemoryGuestStore();
+    for (const attempt of seedAttempts) guestStore.save(attempt);
+    const browserQuestions = selectGuestReviewQuestions(
+      guestStore,
+      "harmony-major",
+      2026,
+      { now: fixedNow, timeZone: "UTC" },
+    );
+
+    const reviewRes = await handleGetMeReview(
+      new Request(
+        `${SITE_ORIGIN}/api/me/review?skillId=harmony-major&seed=2026&timeZone=UTC`,
+        { headers: { Cookie: alice.cookie } },
+      ),
+      deps,
+    );
+    expect(reviewRes.status).toBe(200);
+    expect(reviewRes.headers.get("cache-control")).toBe("no-store");
+    const reviewBody = meReviewResponseSchema.parse(await reviewRes.json());
+    expect(reviewBody.reviewAvailable).toBe(true);
+    expect(reviewBody.questions).toEqual(browserQuestions);
+    expect(reviewBody.questions).toHaveLength(10);
+
+    // Play and upload all 10 selected review questions through POST /api/attempts
+    // with sessionKind: "review" -> all 10 pass unchanged recheckAnswers and
+    // finish a review session in GET /api/me/summary without passing level 5.
+    const reviewSessionId = randomUUID();
+    const reviewAttempts = reviewBody.questions.map((spec, idx) =>
+      makeClientAttempt(spec.levelId, spec.seed, {
+        sessionId: reviewSessionId,
+        sessionKind: "review",
+        answeredAt: new Date(Date.UTC(2026, 11, 3, 11, idx, 0)).toISOString(),
+        timeZone: "UTC",
+      }),
+    );
+
+    const uploadReview = await handlePostAttempts(
+      new Request(`${SITE_ORIGIN}/api/attempts`, {
+        method: "POST",
+        headers: {
+          Origin: SITE_ORIGIN,
+          "Content-Type": "application/json",
+          Cookie: alice.cookie,
+        },
+        body: JSON.stringify({ source: "live", attempts: reviewAttempts }),
+      }),
+      deps,
+    );
+    expect(uploadReview.status).toBe(200);
+    const uploadJson = (await uploadReview.json()) as {
+      results: Array<{ status: string }>;
+    };
+    expect(uploadJson.results.every((r) => r.status === "stored")).toBe(true);
+
+    const summaryAfter = await loadUserSummary(alice.userId, {
+      timeZone: "UTC",
+      sessionId: reviewSessionId,
+      now: fixedNow,
+    });
+    expect(summaryAfter?.sessionOutcome?.sessionKind).toBe("review");
+    expect(summaryAfter?.sessionOutcome?.finished).toBe(true);
+    expect(summaryAfter?.sessionOutcome?.sessionXp).toBe(5);
+    expect(summaryAfter?.sessionOutcome?.firstPassXp).toBe(0);
+    expect(summaryAfter?.summary.dailyGoal.sessionsToday).toBe(1);
+    expect(summaryAfter?.summary.levels["harmony-major-5"]?.passed).toBe(false);
+    expect(summaryAfter?.summary.levels["harmony-major-6"]?.status).toBe(
+      "locked",
+    );
   });
 });

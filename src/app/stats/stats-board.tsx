@@ -405,9 +405,23 @@ export function StatsBoard() {
                     </ul>
                   )}
 
-                  <p className="mt-3 text-xs text-gray-600">
-                    {formatReviewUnlockHint(skillSummary.itemsAnsweredAllTime)}
-                  </p>
+                  {skillSummary.reviewAvailable ? (
+                    <div className="mt-4">
+                      <Link
+                        href={`/practice/review/${skill.id}`}
+                        aria-label={`Review ${skill.name}`}
+                        className="inline-flex min-h-10 items-center justify-center rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+                      >
+                        Review these
+                      </Link>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-xs text-gray-600">
+                      {formatReviewUnlockHint(
+                        skillSummary.itemsAnsweredAllTime,
+                      )}
+                    </p>
+                  )}
                 </div>
               </div>
             </section>

@@ -9,7 +9,9 @@ import { createFakeStorage } from "./fake-storage.testutil";
 import { openGuestStore } from "./guest-store";
 import {
   attemptToLearningAttempt,
+  meReviewResponseSchema,
   meSummaryResponseSchema,
+  selectGuestReviewQuestions,
   summarizeGuestProgress,
   summarizeGuestSession,
 } from "./guest-summary";
@@ -125,5 +127,25 @@ describe("summarizeGuestProgress and summarizeGuestSession", () => {
     expect(withDefaults.totalXp).toBe(25);
     const sessionWithDefaults = summarizeGuestSession(store, sessionId);
     expect(sessionWithDefaults.totalXp).toBe(25);
+
+    // Weighted review selection works from guest storage with explicit or default options.
+    const specs = selectGuestReviewQuestions(store, "melody-major", 2026, {
+      now,
+      timeZone: "Europe/London",
+    });
+    expect(specs).toHaveLength(10);
+    expect(selectGuestReviewQuestions(store, "melody-major", 2026)).toEqual(
+      specs,
+    );
+    expect(
+      meReviewResponseSchema.parse({
+        skillId: "melody-major",
+        reviewAvailable: false,
+        itemsAnswered: 10,
+        itemsRequired: 50,
+        seed: 2026,
+        questions: specs,
+      }).questions,
+    ).toEqual(specs);
   });
 });

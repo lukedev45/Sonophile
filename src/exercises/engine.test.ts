@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseKey } from "@/theory";
 import {
+  questionVocabulary,
   reduceSession,
   type Session,
   type SessionEffect,
@@ -269,6 +270,57 @@ describe("startSession", () => {
         'Question 1 expects "2", which is not in the answer vocabulary',
       ),
     );
+  });
+
+  it("supports per-question vocabularies and enforces each question's own allowed answers", () => {
+    expect(() =>
+      startSession([question(["1"]), question(["3"])], VOCABULARY, [["1"]]),
+    ).toThrow(new RangeError("2 questions need 2 vocabularies, not 1"));
+
+    expect(() =>
+      startSession([question(["4"])], VOCABULARY, [["1", "3", "5"]]),
+    ).toThrow(
+      new RangeError(
+        'Question 1 expects "4", which is not in the answer vocabulary',
+      ),
+    );
+
+    const session = startSession(
+      [question(["1"]), question(["6"])],
+      VOCABULARY,
+      [
+        ["1", "3", "5"],
+        ["1", "2", "3", "4", "5", "6"],
+      ],
+    );
+    expect(questionVocabulary(session, 0)).toEqual(["1", "3", "5"]);
+    expect(questionVocabulary(session, 1)).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+    ]);
+
+    const answeringFirst = run(session, [...START, ended(100)]).session;
+    // "6" is in session.vocabulary, but NOT allowed on question 1.
+    const rejected = reduceSession(answeringFirst, enter("6", 200));
+    expect(rejected.session).toBe(answeringFirst);
+    expect(rejected.effects).toEqual([]);
+
+    // Answering question 1 with "1", moving to question 2, then "6" IS allowed.
+    const finished = run(answeringFirst, [
+      enter("1", 200),
+      { type: "next" },
+      ended(300),
+      enter("6", 400),
+      { type: "next" },
+    ]).session;
+    expect(finished.phase).toMatchObject({
+      name: "summary",
+      summary: { questions: 2, fullyCorrect: 2, percentCorrect: 100 },
+    });
   });
 });
 

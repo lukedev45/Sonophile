@@ -9,6 +9,7 @@ import { openGuestStore } from "./guest-store";
 import {
   type FetchLike,
   fetchServerProgress,
+  fetchServerReview,
   fetchServerSummary,
   flushPendingUploads,
   importGuestAttempts,
@@ -360,6 +361,71 @@ describe("updateServerDailyGoal", () => {
       await updateServerDailyGoal(async () => {
         throw new Error("offline");
       }, 1),
+    ).toEqual({ ok: false });
+  });
+
+  it("fetches and validates server-selected review questions from GET /api/me/review", async () => {
+    const urls: string[] = [];
+    const payload = {
+      skillId: "melody-major" as const,
+      reviewAvailable: true,
+      itemsAnswered: 60,
+      itemsRequired: 50,
+      seed: 2026,
+      questions: [{ levelId: "melody-major-1", seed: 42, target: "3" }],
+    };
+
+    const withAllParams = await fetchServerReview(
+      async (url) => {
+        urls.push(url);
+        return jsonResponse(payload);
+      },
+      { skillId: "melody-major", seed: 2026, timeZone: "Europe/London" },
+    );
+    expect(withAllParams).toEqual({ ok: true, review: payload });
+    expect(urls[0]).toBe(
+      "/api/me/review?skillId=melody-major&seed=2026&timeZone=Europe%2FLondon",
+    );
+
+    const minimal = await fetchServerReview(
+      async (url) => {
+        urls.push(url);
+        return jsonResponse({
+          ...payload,
+          reviewAvailable: false,
+          questions: [],
+        });
+      },
+      { skillId: "melody-major" },
+    );
+    expect(minimal.ok).toBe(true);
+    expect(urls[1]).toBe("/api/me/review?skillId=melody-major");
+
+    expect(
+      await fetchServerReview(async () => jsonResponse({}, 401), {
+        skillId: "melody-major",
+      }),
+    ).toEqual({ ok: false });
+    expect(
+      await fetchServerReview(
+        async () => new Response("bad", { status: 200 }),
+        {
+          skillId: "melody-major",
+        },
+      ),
+    ).toEqual({ ok: false });
+    expect(
+      await fetchServerReview(async () => jsonResponse({ bad: true }), {
+        skillId: "melody-major",
+      }),
+    ).toEqual({ ok: false });
+    expect(
+      await fetchServerReview(
+        async () => {
+          throw new Error("offline");
+        },
+        { skillId: "melody-major" },
+      ),
     ).toEqual({ ok: false });
   });
 });

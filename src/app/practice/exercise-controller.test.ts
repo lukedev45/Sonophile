@@ -11,6 +11,9 @@ import {
   type MelodyLevel,
   type Question,
   questionSeeds,
+  questionVocabulary,
+  recheckAnswers,
+  SKILLS,
 } from "@/exercises";
 import {
   GUEST_PROGRESS_KEY,
@@ -33,8 +36,10 @@ import {
 } from "@/theory";
 import {
   createExerciseController,
+  createReviewController,
   type ExerciseController,
   exerciseSession,
+  reviewSession,
 } from "./exercise-controller";
 import type { ExerciseItem } from "./exercise-definition";
 import { keyAction } from "./keyboard";
@@ -926,5 +931,106 @@ describe("subscribers", () => {
     const session = h.controller.getSession();
     h.controller.send({ type: "erase" });
     expect(h.controller.getSession()).toBe(session);
+  });
+});
+
+describe("weighted review sessions", () => {
+  it("runs a multi-level harmony review with per-question vocabularies that pass recheckAnswers unchanged", async () => {
+    const harmonySkill = SKILLS.find((s) => s.id === "harmony-major");
+    if (harmonySkill === undefined) throw new Error("Missing harmony-major");
+
+    const specs = [
+      { levelId: "harmony-major-1", seed: 101, target: "IV" },
+      { levelId: "harmony-major-4", seed: 202, target: "vi" },
+    ] as const;
+
+    const preview = reviewSession(harmonySkill, specs);
+    expect(preview.vocabulary).toEqual(["I", "ii", "iii", "IV", "V", "vi"]);
+    expect(questionVocabulary(preview, 0)).toEqual(["I", "IV", "V"]);
+    expect(questionVocabulary(preview, 1)).toEqual([
+      "I",
+      "ii",
+      "iii",
+      "IV",
+      "V",
+      "vi",
+    ]);
+
+    const player = createFakePlayer();
+    const { store } = memoryStore();
+    let ids = 0;
+    let sessionIds = 0;
+    const controller = createReviewController(harmonySkill, specs, {
+      player,
+      store,
+      now: () => 500,
+      today: () => new Date(Date.UTC(2026, 11, 3, 12, 0, 0)),
+      timeZone: () => "Europe/London",
+      newAttemptId: () => {
+        ids += 1;
+        return `00000000-0000-4000-8000-${String(ids).padStart(12, "0")}`;
+      },
+      newSessionId: () => {
+        sessionIds += 1;
+        return `33333333-3333-4333-8333-${String(sessionIds).padStart(12, "0")}`;
+      },
+    });
+
+    controller.send({ type: "start" });
+    await settle();
+    player.finish();
+    await settle();
+
+    // Question 1 is harmony-major-1 (only I, IV, V): "vi" must be ignored.
+    controller.send({ type: "enter", answer: "vi" });
+    expect(controller.getSession().phase.name).toBe("answering");
+
+    const q1 = elementAt(controller.getSession().questions, 0);
+    for (const answer of q1.answers) {
+      controller.send({ type: "enter", answer });
+    }
+    expect(controller.getSession().phase.name).toBe("feedback");
+    controller.send({ type: "next" });
+    player.finish();
+    await settle();
+
+    // Question 2 is harmony-major-4: entering "vi" is accepted.
+    controller.send({ type: "enter", answer: "vi" });
+    expect(controller.getSession().phase.name).toBe("feedback");
+    controller.send({ type: "next" });
+    expect(controller.getSession().phase.name).toBe("summary");
+
+    const saved = store.attempts();
+    expect(saved).toHaveLength(2);
+    expect(saved.map((a) => a.sessionKind)).toEqual(["review", "review"]);
+    expect(saved.map((a) => a.levelId)).toEqual([
+      "harmony-major-1",
+      "harmony-major-4",
+    ]);
+    expect(saved.map((a) => a.seed)).toEqual([101, 202]);
+    expect(new Set(saved.map((a) => a.sessionId)).size).toBe(1);
+
+    // Every stored review attempt passes server re-checking unchanged.
+    for (const attempt of saved) {
+      const checked = recheckAnswers({
+        levelId: attempt.levelId,
+        seed: attempt.seed,
+        generatorVersion: attempt.generatorVersion,
+        key: attempt.key,
+        given: attempt.items.map((item) => item.given),
+        exercise: attempt.exercise,
+      });
+      expect(checked.ok).toBe(true);
+    }
+
+    // restartWith starts a brand-new review session with a fresh sessionId.
+    controller.restartWith([
+      { levelId: "harmony-major-1", seed: 303, target: "I" },
+    ]);
+    await settle();
+    expect(controller.getSessionId()).toBe(
+      "33333333-3333-4333-8333-000000000002",
+    );
+    expect(controller.getSession().questions[0]?.seed).toBe(303);
   });
 });

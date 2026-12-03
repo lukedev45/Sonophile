@@ -77,6 +77,12 @@ export type SessionPhase<Item, A extends string> =
 export type Session<Item, A extends string> = Readonly<{
   questions: readonly Question<Item, A>[];
   vocabulary: readonly A[];
+  /**
+   * Optional per-question allowed answers (used when a review session spans
+   * levels with different chord vocabularies). When omitted, every question
+   * uses `vocabulary`.
+   */
+  questionVocabularies?: readonly (readonly A[])[];
   /** Finished questions, in order. */
   results: readonly QuestionResult<Item, A>[];
   /**
@@ -87,6 +93,16 @@ export type Session<Item, A extends string> = Readonly<{
   playbackId: number;
   phase: SessionPhase<Item, A>;
 }>;
+
+/** The allowed answer vocabulary for question `index` in `session`. */
+export function questionVocabulary<Item, A extends string>(
+  session: Session<Item, A>,
+  index: number,
+): readonly A[] {
+  return session.questionVocabularies === undefined
+    ? session.vocabulary
+    : elementAt(session.questionVocabularies, index);
+}
 
 export type SessionStep<Item, A extends string> = Readonly<{
   session: Session<Item, A>;
@@ -101,9 +117,18 @@ export type SessionStep<Item, A extends string> = Readonly<{
 export function startSession<Item, A extends string>(
   questions: readonly Question<Item, A>[],
   vocabulary: readonly A[],
+  questionVocabularies?: readonly (readonly A[])[],
 ): Session<Item, A> {
   if (questions.length === 0) {
     throw new RangeError("A session needs at least one question");
+  }
+  if (
+    questionVocabularies !== undefined &&
+    questionVocabularies.length !== questions.length
+  ) {
+    throw new RangeError(
+      `${questions.length} questions need ${questions.length} vocabularies, not ${questionVocabularies.length}`,
+    );
   }
   questions.forEach((question, index) => {
     const name = `Question ${index + 1}`;
@@ -113,8 +138,12 @@ export function startSession<Item, A extends string>(
         `${name} has ${items.length} items and ${answers.length} answers; it needs one answer per item, and at least one item`,
       );
     }
+    const allowed =
+      questionVocabularies === undefined
+        ? vocabulary
+        : elementAt(questionVocabularies, index);
     for (const answer of answers) {
-      if (!vocabulary.includes(answer)) {
+      if (!allowed.includes(answer)) {
         throw new RangeError(
           `${name} expects ${JSON.stringify(answer)}, which is not in the answer vocabulary`,
         );
@@ -124,6 +153,7 @@ export function startSession<Item, A extends string>(
   return {
     questions,
     vocabulary,
+    ...(questionVocabularies === undefined ? {} : { questionVocabularies }),
     results: [],
     playbackId: 0,
     phase: { name: "ready", loadFailed: false },
@@ -202,7 +232,9 @@ function whileAnswerable<Item, A extends string>(
       });
 
     case "enter": {
-      if (!session.vocabulary.includes(event.answer)) return ignore(session);
+      if (!questionVocabulary(session, current.index).includes(event.answer)) {
+        return ignore(session);
+      }
       const entries = [...current.entries, event.answer];
       const question = elementAt(session.questions, current.index);
       if (entries.length < question.answers.length) {

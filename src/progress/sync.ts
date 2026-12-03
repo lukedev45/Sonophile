@@ -1,6 +1,11 @@
+import type { SkillId } from "@/exercises";
 import type { DailyGoal, LearningSummary, SessionOutcome } from "@/learning";
 import type { GuestStore } from "./guest-store";
-import { meSummaryResponseSchema } from "./guest-summary";
+import {
+  type MeReviewResponse,
+  meReviewResponseSchema,
+  meSummaryResponseSchema,
+} from "./guest-summary";
 import { type ProgressByLevel, progressResponseSchema } from "./level-progress";
 import {
   type Attempt,
@@ -34,6 +39,9 @@ export type ServerSummaryResult =
       sessionOutcome?: SessionOutcome;
     }>
   | Readonly<{ ok: false }>;
+
+export type ServerReviewResult =
+  Readonly<{ ok: true; review: MeReviewResponse }> | Readonly<{ ok: false }>;
 
 type BatchUploadOutcome =
   | Readonly<{ ok: true; results: readonly AttemptUploadResult[] }>
@@ -260,4 +268,42 @@ export async function updateServerDailyGoal(
   const parsed = meSummaryResponseSchema.safeParse(data);
   if (!parsed.success) return { ok: false };
   return { ok: true, summary: parsed.data.summary };
+}
+
+/**
+ * Fetches a signed-in user's server-selected weighted review questions from
+ * `GET /api/me/review`.
+ */
+export async function fetchServerReview(
+  fetchFn: FetchLike,
+  options: Readonly<{
+    skillId: SkillId;
+    seed?: number;
+    timeZone?: string;
+  }>,
+): Promise<ServerReviewResult> {
+  const params = new URLSearchParams({ skillId: options.skillId });
+  if (options.seed !== undefined) params.set("seed", String(options.seed));
+  if (options.timeZone !== undefined) params.set("timeZone", options.timeZone);
+  const url = `/api/me/review?${params.toString()}`;
+
+  let response: Response;
+  try {
+    response = await fetchFn(url, { method: "GET" });
+  } catch {
+    return { ok: false };
+  }
+
+  if (!response.ok) return { ok: false };
+
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    return { ok: false };
+  }
+
+  const parsed = meReviewResponseSchema.safeParse(data);
+  if (!parsed.success) return { ok: false };
+  return { ok: true, review: parsed.data };
 }
