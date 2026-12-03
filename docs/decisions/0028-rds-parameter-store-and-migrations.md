@@ -1,6 +1,6 @@
 # 0028. Run PostgreSQL 18 on RDS with Parameter Store secrets, migration-first deploys and IMDSv2 hop limit 2 for SES
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-02
 - **Decided by:** Luke, approving the Phase 4 plan and selecting Option B for SES authentication
 - **Phase / brief:** Phase 4, PR 3 (production database and secrets)
