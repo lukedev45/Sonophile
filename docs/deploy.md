@@ -360,6 +360,85 @@ aws sesv2 delete-email-identity --email-identity sonophile.co.uk
 
 In the **AWS Billing and Cost Management** console, raise `My Monthly Cost Budget` from **$20** to **$30** per month. Also check your credit balance and spend limit status in **AWS Settings** (`settings.aws.com` → Billing) and plan to upgrade to the paid plan before free credits run out.
 
+## Phase 6 setup: Terraform state bucket (run once by Luke)
+
+Why: Terraform stores its state in an S3 bucket in `eu-north-1` with versioning, SSE-S3 encryption (`AES256`, $0/month), all public access blocked, an HTTPS-only bucket policy, and S3 native lockfiles (`use_lockfile = true`; DynamoDB locking is deprecated). Because the state bucket bootstraps Terraform itself, it is created once by hand and stays outside Terraform state. Confirm your selected Region is `eu-north-1` in **AWS Settings** (`settings.aws.com` → View all projects → Overview → Additional Info → Region) before running these commands.
+
+```sh
+export AWS_PROFILE=sonophile AWS_REGION=eu-north-1
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+TFSTATE_BUCKET="sonophile-tfstate-${ACCOUNT_ID}-eu-north-1"
+
+aws s3api create-bucket \
+  --bucket "$TFSTATE_BUCKET" \
+  --region eu-north-1 \
+  --create-bucket-configuration LocationConstraint=eu-north-1
+
+aws s3api put-public-access-block \
+  --bucket "$TFSTATE_BUCKET" \
+  --public-access-block-configuration \
+    BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+aws s3api put-bucket-versioning \
+  --bucket "$TFSTATE_BUCKET" \
+  --versioning-configuration Status=Enabled
+
+aws s3api put-bucket-encryption \
+  --bucket "$TFSTATE_BUCKET" \
+  --server-side-encryption-configuration \
+    '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+
+cat > /tmp/tfstate-bucket-policy.json <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyInsecureTransport",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::${TFSTATE_BUCKET}",
+        "arn:aws:s3:::${TFSTATE_BUCKET}/*"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "false"
+        }
+      }
+    }
+  ]
+}
+EOF
+aws s3api put-bucket-policy \
+  --bucket "$TFSTATE_BUCKET" \
+  --policy file:///tmp/tfstate-bucket-policy.json
+rm -f /tmp/tfstate-bucket-policy.json
+```
+
+Create the gitignored backend config file locally and initialise Terraform (`1.17.2`):
+
+```sh
+printf 'bucket = "%s"\n' "$TFSTATE_BUCKET" > infra/backend.hcl
+terraform -chdir=infra init -backend-config=backend.hcl
+terraform -chdir=infra plan
+```
+
+With Terraform `1.17.2` installed locally (or via `hashicorp/terraform:1.17.2`), `terraform -chdir=infra plan` should report `No changes.` once initialised.
+
+Undo (only if no resources are managed in state yet — permanently removes all object versions and deletes the bucket):
+
+```sh
+aws s3api list-object-versions --bucket "$TFSTATE_BUCKET" \
+  --query '{Objects: [Versions, DeleteMarkers][].{Key:Key,VersionId:VersionId}[]}' \
+  --output json > /tmp/tfstate-versions.json
+# Only run delete-objects if /tmp/tfstate-versions.json contains objects:
+aws s3api delete-objects --bucket "$TFSTATE_BUCKET" --delete file:///tmp/tfstate-versions.json || true
+rm -f /tmp/tfstate-versions.json
+aws s3api delete-bucket --bucket "$TFSTATE_BUCKET" --region eu-north-1
+rm -f infra/backend.hcl
+```
+
 ## How a deploy works
 
 `.github/workflows/deploy.yml` runs on every push to `main`:
