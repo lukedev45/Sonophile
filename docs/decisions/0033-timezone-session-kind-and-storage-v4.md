@@ -1,6 +1,6 @@
 # 0033. Add boundary `Intl` local dates, guest storage v4 and additive time-zone/goal schema
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-03
 - **Decided by:** Luke, approving the Phase 5 plan
 - **Phase / brief:** Phase 5, PR 2 (time zone, session kind and daily goal)
