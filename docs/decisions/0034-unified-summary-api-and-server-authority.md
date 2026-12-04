@@ -1,6 +1,6 @@
 # 0034. Compute account summaries on demand via `GET /api/me/summary` with server authority
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-03
 - **Decided by:** Luke, approving the Phase 5 plan
 - **Phase / brief:** Phase 5, PR 3 (one summary, browser and server)
