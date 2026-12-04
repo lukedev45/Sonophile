@@ -1,6 +1,0 @@
-[
-  [
-    { "type": "EVENT", "pattern": "WORKFLOW_JOB_QUEUED" },
-    { "type": "WORKFLOW_NAME", "pattern": "^Deploy$" }
-  ]
-]
