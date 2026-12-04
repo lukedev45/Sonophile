@@ -1,6 +1,6 @@
 # 0032. Derive Phase 5 learning rules in a pure `src/learning/` module without cache tables
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-03
 - **Decided by:** Luke, approving the Phase 5 plan
 - **Phase / brief:** Phase 5, PR 1 (the rules module)

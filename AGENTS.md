@@ -10,7 +10,7 @@ Sonophile (sonophile.co.uk) is an ear-training web app for musicians. It uses Du
 
 The full plan, phases and decision log live in the build plan. Work only on the current phase.
 
-**Current phase: 5.**
+**Current phase: 6.**
 
 ## Stack
 
@@ -56,6 +56,7 @@ src/app/         Next.js routes and pages
 src/theory/      Music theory: pure TypeScript only
 src/audio/       Tone.js playback
 src/exercises/   Exercise engine and exercise types
+src/learning/    Pure learning rules: unlocks, XP, streaks, stats and review selection
 src/progress/    Guest progress storage and shared progress calculations
 src/server/      Server-only database, auth and API logic
 src/lib/         Shared utilities

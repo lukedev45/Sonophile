@@ -44,7 +44,7 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0029](0029-better-auth-accounts-and-privacy.md)         | Use Better Auth with Google, SES magic links, `CF-Connecting-IP` limits and zero avatars | 4     | Accepted           |
 | [0030](0030-attempts-api-and-progress.md)                | Add idempotent `POST /api/attempts`, `GET /api/progress` and pure shared progress        | 4     | Accepted           |
 | [0031](0031-client-outbox-and-guest-import.md)           | Add local-first client outbox and opt-in guest import (storage version 3)                | 4     | Accepted           |
-| [0032](0032-pure-learning-rules-module.md)               | Derive Phase 5 learning rules in a pure `src/learning/` module without cache tables      | 5     | Proposed           |
-| [0033](0033-timezone-session-kind-and-storage-v4.md)     | Add boundary `Intl` local dates, guest storage v4 and additive time-zone/goal schema     | 5     | Proposed           |
-| [0034](0034-unified-summary-api-and-server-authority.md) | Compute account summaries on demand via `GET /api/me/summary` with server authority      | 5     | Proposed           |
-| [0035](0035-weighted-review-sessions.md)                 | Weighted review sessions with per-question vocabularies and server selection             | 5     | Proposed           |
+| [0032](0032-pure-learning-rules-module.md)               | Derive Phase 5 learning rules in a pure `src/learning/` module without cache tables      | 5     | Accepted           |
+| [0033](0033-timezone-session-kind-and-storage-v4.md)     | Add boundary `Intl` local dates, guest storage v4 and additive time-zone/goal schema     | 5     | Accepted           |
+| [0034](0034-unified-summary-api-and-server-authority.md) | Compute account summaries on demand via `GET /api/me/summary` with server authority      | 5     | Accepted           |
+| [0035](0035-weighted-review-sessions.md)                 | Weighted review sessions with per-question vocabularies and server selection             | 5     | Accepted           |

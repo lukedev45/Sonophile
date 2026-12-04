@@ -1,7 +1,7 @@
 # 0035. Weighted review sessions with per-question vocabularies and server selection
 
 - **Date:** 2026-12-03
-- **Status:** Proposed
+- **Status:** Accepted
 - **Phase:** 5
 - **Decided by:** Luke Devlin
 
