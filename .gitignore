@@ -35,4 +35,21 @@ npm-debug.log*
 # Public AWS RDS root CA bundle (contains public CA certificates only, no private keys).
 !deploy/certs/rds-eu-north-1-bundle.pem
 
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+infra/backend.hcl
+infra/*.tfvars
+!infra/backend.hcl.example
+!infra/*.tfvars.example
+
 .claude

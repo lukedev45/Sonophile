@@ -1,0 +1,4 @@
+# Copy to infra/backend.hcl (gitignored) and replace <ACCOUNT_ID> with your
+# 12-digit AWS account ID before running:
+#   terraform -chdir=infra init -backend-config=backend.hcl
+bucket = "sonophile-tfstate-<ACCOUNT_ID>-eu-north-1"
