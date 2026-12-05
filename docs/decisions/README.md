@@ -51,3 +51,4 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0036](0036-terraform-foundations-and-state-backend.md)  | Manage AWS infrastructure in `infra/` with pinned Terraform, S3 locking and no-state secrets | 6     | Proposed           |
 | [0037](0037-deploy-gates-integration-and-e2e.md)         | Gate every deploy on integration tests, full-skill E2E and axe WCAG 2.2 AA checks            | 6     | Proposed           |
 | [0038](0038-monitoring-sentry-cloudwatch-alarms.md)      | Add Sentry EU (zero PII), CloudWatch Logs dual-logging and five SNS alarms                   | 6     | Proposed           |
+| [0039](0039-csp-and-security-headers.md)                 | Add static CSP, HSTS, `poweredByHeader: false` and Dependabot while keeping static pages     | 6     | Proposed           |
