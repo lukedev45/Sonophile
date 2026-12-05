@@ -10,7 +10,7 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-2xl px-4 py-12">
       <h1 className="text-3xl font-bold">Privacy notice</h1>
       <p className="mt-3 text-sm text-gray-600">
-        Last updated: 3 December 2026
+        Last updated: 5 December 2026
       </p>
       <p className="mt-4 text-gray-800">
         Sonophile is an ear-training web app run by Luke Devlin. Signing in is
@@ -59,11 +59,45 @@ export default function PrivacyPage() {
       </section>
 
       <section className="mt-8 grid gap-2">
+        <h2 className="text-xl font-semibold">Error reporting and logs</h2>
+        <p className="text-gray-800">
+          To detect and fix broken pages or crashes, Sonophile sends error
+          reports to Sentry&apos;s <strong>EU data region</strong> (Frankfurt,{" "}
+          <code>de.sentry.io</code>). Error events contain only the stack trace,
+          route and browser or operating-system metadata: performance tracing
+          and session replay are disabled, and IP addresses, email addresses,
+          user IDs and cookies are scrubbed before anything leaves Sonophile.
+          Error events are kept for up to 90 days under Sentry&apos;s standard
+          retention.
+        </p>
+        <p className="mt-2 text-gray-800">
+          Application and web-proxy server logs are sent to Amazon CloudWatch
+          Logs in AWS&apos;s Europe (Stockholm) region (<code>eu-north-1</code>)
+          for operational debugging and abuse prevention. Web-proxy logs include
+          request paths, status codes, timings and client IP addresses;
+          application logs never record passwords, tokens or email addresses.
+          All CloudWatch log groups expire automatically after{" "}
+          <strong>30 days</strong>.
+        </p>
+      </section>
+
+      <section className="mt-8 grid gap-2">
         <h2 className="text-xl font-semibold">Cookies</h2>
         <p className="text-gray-800">
-          When you sign in, Sonophile sets one strictly necessary session cookie
-          (HttpOnly, Secure and SameSite=Lax) to keep you signed in for up to 30
-          days while active. We set no advertising or analytics cookies.
+          When you sign in, Sonophile sets a single cookie (
+          <code>__Secure-better-auth.session_token</code>, marked{" "}
+          <code>HttpOnly</code>, <code>Secure</code> and{" "}
+          <code>SameSite=Lax</code>) to keep you signed in for up to 30 days
+          while active. This cookie is <strong>strictly necessary</strong> under
+          UK PECR and UK GDPR to provide the signed-in service you explicitly
+          requested.
+        </p>
+        <p className="mt-2 text-gray-800">
+          We set no analytics, advertising or preference cookies — guest
+          practice stays in your browser&apos;s local storage on your device
+          only — so no cookie consent banner is required. If any non-essential
+          cookie or tracker is ever added in the future, we will ask for your
+          explicit consent before setting it.
         </p>
       </section>
 
@@ -73,8 +107,11 @@ export default function PrivacyPage() {
           Your account and practice data are stored in an encrypted Amazon RDS
           PostgreSQL database in AWS&apos;s Europe (Stockholm) region (
           <code>eu-north-1</code>). Web traffic passes through Cloudflare for
-          TLS and DDoS protection, and email sign-in links are sent via Amazon
-          SES in <code>eu-north-1</code>.
+          TLS and DDoS protection, email sign-in links are sent via Amazon SES
+          in <code>eu-north-1</code>, server logs are held in Amazon CloudWatch
+          Logs in <code>eu-north-1</code>, and scrubbed error reports go to
+          Sentry in the EU (Frankfurt). If you choose to sign in with Google,
+          authentication is handled with Google OAuth.
         </p>
       </section>
 
@@ -84,7 +121,8 @@ export default function PrivacyPage() {
           We keep your account and practice history for as long as you keep your
           account open. Expired sessions and used sign-in links are removed
           automatically. Automated encrypted database backups are kept for 7
-          days before cycling out.
+          days before cycling out, server logs expire after 30 days, and
+          scrubbed error reports expire after up to 90 days.
         </p>
       </section>
 
