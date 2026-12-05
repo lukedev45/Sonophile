@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { answerButtonLabel } from "@/app/practice/format-answer";
 import { TEST_SESSION_SEED } from "@/app/test-mode";
 import { levelById, makeQuestion, questionSeeds } from "@/exercises";
 import {
@@ -131,7 +132,10 @@ test("a guest finishes a harmony level 5 session, and the attempts are kept", as
   ).toBeVisible();
   for (const absent of ["ii", "iii", "vi"]) {
     await expect(
-      page.getByRole("button", { name: absent, exact: true }),
+      page.getByRole("button", {
+        name: answerButtonLabel(absent),
+        exact: true,
+      }),
     ).toHaveCount(0);
   }
 
@@ -141,7 +145,9 @@ test("a guest finishes a harmony level 5 session, and the attempts are kept", as
     ).toBeVisible();
     for (const answer of answers) {
       // Waits for the chord buttons to switch on after the first hearing.
-      await page.getByRole("button", { name: answer, exact: true }).click();
+      await page
+        .getByRole("button", { name: answerButtonLabel(answer), exact: true })
+        .click();
     }
     await expect(
       page.getByText(WRONG.has(index) ? "2 of 3 right" : "All right!"),
