@@ -18,11 +18,17 @@ services:
     environment:
       DATABASE_SSL_CA_PATH: /app/certs/rds-eu-north-1-bundle.pem
       AWS_REGION: eu-north-1
+    # Docker Engine 25 keeps a bounded local dual-logging cache alongside
+    # awslogs (whenever cache-disabled is omitted), so `docker logs` stays
+    # working on the instance while logs stream to CloudWatch Logs.
     logging:
-      driver: json-file
+      driver: awslogs
       options:
-        max-size: "10m"
-        max-file: "3"
+        awslogs-region: eu-north-1
+        awslogs-group: /sonophile/app
+        awslogs-stream: app
+        mode: non-blocking
+        max-buffer-size: 4m
     # No published ports: only Caddy, on the same Docker network, can reach it.
     healthcheck:
       # Fails on a 500, so a misconfigured image never counts as deployed.
@@ -41,10 +47,13 @@ services:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     logging:
-      driver: json-file
+      driver: awslogs
       options:
-        max-size: "10m"
-        max-file: "3"
+        awslogs-region: eu-north-1
+        awslogs-group: /sonophile/caddy
+        awslogs-stream: caddy
+        mode: non-blocking
+        max-buffer-size: 4m
     ports:
       - "443:443"
     volumes:

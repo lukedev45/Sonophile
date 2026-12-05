@@ -10,8 +10,9 @@ Terraform root module describing Sonophile's production AWS resources in `eu-nor
 - `deploy.tf` — ECR repository, lifecycle policy, registry scan config, `Sonophile-Deploy` SSM document, CodeConnections `sonophile-github`, CodeBuild `sonophile-deploy` project and webhook, `/aws/codebuild/sonophile-deploy` log group
 - `iam.tf` — `sonophile-instance` and `sonophile-codebuild-deploy` IAM roles, profile and least-privilege policies
 - `database.tf` — `sonophile-db` security group, DB subnet group, `sonophile-pg18` parameter group, RDS PostgreSQL 18 instance (`sonophile-db`) and `sonophile.co.uk` SES v2 domain identity
-- `budget.tf` — `My Monthly Cost Budget`
-- `imports.tf` — declarative `import` blocks for all 26 imported resources
+- `budget.tf` — `My Monthly Cost Budget` ($30/month)
+- `monitoring.tf` — `/sonophile/app` and `/sonophile/caddy` CloudWatch log groups (30-day retention), `sonophile-alarms` SNS topic/email subscription and 5 CloudWatch alarms
+- `imports.tf` — declarative `import` blocks for the 26 imported resources
 
 ## Secrets
 

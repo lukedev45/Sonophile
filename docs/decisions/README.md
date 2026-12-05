@@ -50,3 +50,4 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0035](0035-weighted-review-sessions.md)                 | Weighted review sessions with per-question vocabularies and server selection                 | 5     | Accepted           |
 | [0036](0036-terraform-foundations-and-state-backend.md)  | Manage AWS infrastructure in `infra/` with pinned Terraform, S3 locking and no-state secrets | 6     | Proposed           |
 | [0037](0037-deploy-gates-integration-and-e2e.md)         | Gate every deploy on integration tests, full-skill E2E and axe WCAG 2.2 AA checks            | 6     | Proposed           |
+| [0038](0038-monitoring-sentry-cloudwatch-alarms.md)      | Add Sentry EU (zero PII), CloudWatch Logs dual-logging and five SNS alarms                   | 6     | Proposed           |

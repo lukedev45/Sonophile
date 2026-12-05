@@ -37,3 +37,18 @@ output "ses_domain_identity_arn" {
   description = "Amazon SES v2 domain identity ARN for sonophile.co.uk."
   value       = aws_sesv2_email_identity.domain.arn
 }
+
+output "alarms_sns_topic_arn" {
+  description = "SNS topic ARN receiving CloudWatch alarm notifications."
+  value       = aws_sns_topic.alarms.arn
+}
+
+output "app_log_group_name" {
+  description = "CloudWatch Log Group receiving Next.js app container logs."
+  value       = aws_cloudwatch_log_group.app.name
+}
+
+output "caddy_log_group_name" {
+  description = "CloudWatch Log Group receiving Caddy reverse-proxy logs."
+  value       = aws_cloudwatch_log_group.caddy.name
+}
