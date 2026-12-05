@@ -22,3 +22,18 @@ output "codebuild_project_name" {
   description = "CodeBuild project hosting the Deploy workflow runner."
   value       = aws_codebuild_project.deploy.name
 }
+
+output "rds_endpoint" {
+  description = "Private RDS PostgreSQL 18 endpoint hostname."
+  value       = aws_db_instance.db.address
+}
+
+output "db_security_group_id" {
+  description = "Security group ID attached to the RDS PostgreSQL 18 instance."
+  value       = aws_security_group.db.id
+}
+
+output "ses_domain_identity_arn" {
+  description = "Amazon SES v2 domain identity ARN for sonophile.co.uk."
+  value       = aws_sesv2_email_identity.domain.arn
+}

@@ -115,3 +115,30 @@ import {
   to = aws_budgets_budget.monthly
   id = "${data.aws_caller_identity.current.account_id}:My Monthly Cost Budget"
 }
+
+# ---- Database and SES (PR 3) ----
+
+import {
+  to = aws_security_group.db
+  id = "sg-052f4bf84dae51668"
+}
+
+import {
+  to = aws_db_subnet_group.db
+  id = "sonophile-db-subnets"
+}
+
+import {
+  to = aws_db_parameter_group.pg18
+  id = "sonophile-pg18"
+}
+
+import {
+  to = aws_db_instance.db
+  id = "sonophile-db"
+}
+
+import {
+  to = aws_sesv2_email_identity.domain
+  id = "sonophile.co.uk"
+}

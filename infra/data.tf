@@ -4,6 +4,13 @@ data "aws_vpc" "default" {
   default = true
 }
 
+data "aws_subnets" "default" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.default.id]
+  }
+}
+
 # Used only if the EC2 instance is ever recreated; the imported live instance
 # ignores AMI changes via lifecycle.ignore_changes so routine AL2023 releases
 # never trigger a replacement.
