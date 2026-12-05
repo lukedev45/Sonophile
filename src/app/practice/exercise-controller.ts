@@ -80,6 +80,8 @@ export type ExerciseController<Item extends ExerciseItem = ExerciseItem> =
     getSession: () => ExerciseSession<Item>;
     /** Active session id once started (updated on restart), or null before Start. */
     getSessionId: () => string | null;
+    /** Sound currently playing (cadence, question or given), or null while silent. */
+    getActiveSound: () => Sound | null;
     /** Calls `listener` after every change; returns an unsubscribe function. */
     subscribe: (listener: () => void) => () => void;
     /**
@@ -252,18 +254,27 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
   let session = initialSession;
   // Set when a session starts (including on Again), shared by all its attempts.
   let sessionId: string | undefined;
+  // Tracks which sound is currently playing so practice screens can show a
+  // visible playing indicator even during feedback replays.
+  let activeSound: Sound | null = null;
+  let activePlaybackId: number | null = null;
   // Bumped by restart(), cancelOnLeave() (while loading) and dispose(), so
   // callbacks from an old or cancelled load/playback are dropped instead of
   // starting audio or reaching a replaced session.
   let run = 0;
   const listeners = new Set<() => void>();
 
-  function dispatch(event: SessionEvent<string>): void {
+  function notify(): void {
+    for (const listener of listeners) listener();
+  }
+
+  function dispatch(event: SessionEvent<string>): boolean {
     const step = reduceSession(session, event);
-    if (step.session === session) return;
+    if (step.session === session) return false;
     session = step.session;
     for (const effect of step.effects) perform(effect);
-    for (const listener of listeners) listener();
+    notify();
+    return true;
   }
 
   // Sends an event later, unless a restart or cancellation replaced it since.
@@ -286,11 +297,25 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
         );
         return;
       case "play": {
-        const ended = later(() => ({
-          type: "playbackEnded",
-          playbackId: effect.playbackId,
-          at: now(),
-        }));
+        activeSound = effect.sound;
+        activePlaybackId = effect.playbackId;
+        const owner = run;
+        const playbackId = effect.playbackId;
+        const ended = () => {
+          if (owner !== run) return;
+          const cleared =
+            activePlaybackId === playbackId && activeSound !== null;
+          if (cleared) {
+            activeSound = null;
+            activePlaybackId = null;
+          }
+          const changed = dispatch({
+            type: "playbackEnded",
+            playbackId,
+            at: now(),
+          });
+          if (cleared && !changed) notify();
+        };
         // A playback that fails still ends, so answers are not left off.
         player
           .play(timelineFor(session, effect.sound, definition), definition.bpm)
@@ -298,6 +323,8 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
         return;
       }
       case "stop":
+        activeSound = null;
+        activePlaybackId = null;
         player.stop();
         return;
       case "record":
@@ -322,6 +349,7 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
   return {
     getSession: () => session,
     getSessionId: () => sessionId ?? null,
+    getActiveSound: () => activeSound,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
@@ -331,18 +359,27 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
     send,
     replaceAndStart: (nextSession: ExerciseSession<Item>) => {
       run += 1;
+      activeSound = null;
+      activePlaybackId = null;
       session = nextSession;
       send({ type: "start" });
     },
     cancelOnLeave: () => {
+      const wasPlaying = activeSound !== null;
+      activeSound = null;
+      activePlaybackId = null;
       player.stop();
       if (session.phase.name === "loading") {
         run += 1;
         dispatch({ type: "cancelLoad" });
+      } else if (wasPlaying) {
+        notify();
       }
     },
     dispose: () => {
       run += 1;
+      activeSound = null;
+      activePlaybackId = null;
       player.stop();
     },
   };
@@ -362,6 +399,7 @@ function createControllerFor<L extends Level, Item extends ExerciseItem>(
   return {
     getSession: core.getSession,
     getSessionId: core.getSessionId,
+    getActiveSound: core.getActiveSound,
     subscribe: core.subscribe,
     send: core.send,
     restart: (nextSeed) => {
@@ -387,6 +425,7 @@ function createReviewControllerFor<L extends Level, Item extends ExerciseItem>(
   return {
     getSession: core.getSession,
     getSessionId: core.getSessionId,
+    getActiveSound: core.getActiveSound,
     subscribe: core.subscribe,
     send: core.send,
     restartWith: (nextSpecs) => {
