@@ -3,6 +3,9 @@ import "server-only";
 /** Maximum accepted JSON request body size for custom API endpoints (256 KiB). */
 export const MAX_JSON_BODY_BYTES = 256 * 1024;
 
+/** Maximum accepted request body size for `/api/auth/[...all]` endpoints (64 KiB). */
+export const MAX_AUTH_BODY_BYTES = 64 * 1024;
+
 /** Standard response headers forbidding proxy and browser caching of personal data. */
 export const NO_STORE_HEADERS: Readonly<Record<string, string>> = {
   "Cache-Control": "no-store",
@@ -75,19 +78,23 @@ export function checkJsonContentType(request: Request): Response | null {
   return null;
 }
 
+export type RawBodyResult =
+  | Readonly<{ ok: true; bytes: Uint8Array<ArrayBuffer> }>
+  | Readonly<{ ok: false; response: Response }>;
+
 export type JsonBodyResult =
   | Readonly<{ ok: true; data: unknown }>
   | Readonly<{ ok: false; response: Response }>;
 
 /**
- * Reads and parses a JSON request body while streaming a hard byte cap so
- * oversized payloads are rejected with 413 even when `Content-Length` is
- * omitted or forged.
+ * Reads a raw request body while streaming a hard byte cap so oversized
+ * payloads are rejected with 413 even when `Content-Length` is omitted or
+ * forged. Returns an empty `Uint8Array` when `request.body` is null.
  */
-export async function readJsonBodyWithLimit(
+export async function readRawBodyWithLimit(
   request: Request,
   maxBytes: number = MAX_JSON_BODY_BYTES,
-): Promise<JsonBodyResult> {
+): Promise<RawBodyResult> {
   const declaredLength = request.headers.get("content-length");
   if (declaredLength !== null) {
     const parsedLength = Number(declaredLength);
@@ -104,10 +111,7 @@ export async function readJsonBodyWithLimit(
   }
 
   if (request.body === null) {
-    return {
-      ok: false,
-      response: apiError(400, "invalid_request", "Request body is required."),
-    };
+    return { ok: true, bytes: new Uint8Array(0) };
   }
 
   const reader = request.body.getReader();
@@ -143,7 +147,43 @@ export async function readJsonBodyWithLimit(
     offset += chunk.byteLength;
   }
 
-  const text = new TextDecoder("utf-8", { fatal: false }).decode(merged);
+  return { ok: true, bytes: merged };
+}
+
+/**
+ * Reads and parses a JSON request body while streaming a hard byte cap so
+ * oversized payloads are rejected with 413 even when `Content-Length` is
+ * omitted or forged.
+ */
+export async function readJsonBodyWithLimit(
+  request: Request,
+  maxBytes: number = MAX_JSON_BODY_BYTES,
+): Promise<JsonBodyResult> {
+  if (request.body === null) {
+    const declaredLength = request.headers.get("content-length");
+    if (declaredLength !== null) {
+      const parsedLength = Number(declaredLength);
+      if (Number.isFinite(parsedLength) && parsedLength > maxBytes) {
+        return {
+          ok: false,
+          response: apiError(
+            413,
+            "payload_too_large",
+            `Request body exceeds ${String(maxBytes)} bytes.`,
+          ),
+        };
+      }
+    }
+    return {
+      ok: false,
+      response: apiError(400, "invalid_request", "Request body is required."),
+    };
+  }
+
+  const raw = await readRawBodyWithLimit(request, maxBytes);
+  if (!raw.ok) return raw;
+
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(raw.bytes);
   try {
     return { ok: true, data: JSON.parse(text) as unknown };
   } catch {

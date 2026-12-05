@@ -6,7 +6,12 @@ import { magicLink } from "better-auth/plugins/magic-link";
 import { getDb } from "./db";
 import { sendMagicLinkEmail } from "./email";
 import { type AuthEnv, getAuthEnv, isAuthConfigured } from "./env";
-import { apiError, checkOrigin } from "./http";
+import {
+  apiError,
+  checkOrigin,
+  MAX_AUTH_BODY_BYTES,
+  readRawBodyWithLimit,
+} from "./http";
 
 const THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30;
 const ONE_DAY_SECONDS = 60 * 60 * 24;
@@ -255,11 +260,21 @@ export async function handleAuthRequest(
     deps.siteOrigin ?? new URL(getAuthEnv().BETTER_AUTH_URL).origin;
   const method = request.method.toUpperCase();
 
+  let forwardedRequest = request;
   if (method !== "GET" && method !== "HEAD") {
     const originError = checkOrigin(request, siteOrigin, {
       requireOrigin: true,
     });
     if (originError !== null) return originError;
+
+    const raw = await readRawBodyWithLimit(request, MAX_AUTH_BODY_BYTES);
+    if (!raw.ok) return raw.response;
+
+    forwardedRequest = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body: raw.bytes.byteLength > 0 ? raw.bytes : undefined,
+    });
   } else {
     const origin = request.headers.get("origin");
     if (origin !== null && origin !== siteOrigin) {
@@ -268,7 +283,7 @@ export async function handleAuthRequest(
   }
 
   const auth = deps.auth ?? getAuth();
-  const response = await auth.handler(request);
+  const response = await auth.handler(forwardedRequest);
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "no-store");
   return new Response(response.body, {
