@@ -199,6 +199,20 @@ describe("Better Auth integration", () => {
       deps,
     );
     expect(crossOriginGet.status).toBe(403);
+
+    const oversizedPost = await handleAuthRequest(
+      new Request("https://sonophile.co.uk/api/auth/sign-in/magic-link", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://sonophile.co.uk",
+        },
+        body: JSON.stringify({ email: `${"a".repeat(70_000)}@example.com` }),
+      }),
+      deps,
+    );
+    expect(oversizedPost.status).toBe(413);
+    expect(oversizedPost.headers.get("cache-control")).toBe("no-store");
   });
 
   it("rate-limits repeated sign-in requests per CF-Connecting-IP without blocking another IP", async () => {
