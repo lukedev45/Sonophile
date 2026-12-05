@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
+import { SECURITY_HEADERS } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   // Emits .next/standalone: a minimal server.js plus only the node_modules it
   // actually uses, so the Docker runtime image needs no install step.
   output: "standalone",
+
+  // Omit X-Powered-By: Next.js from responses (decision 0039).
+  poweredByHeader: false,
 
   // Keep node-postgres and Prisma's pg driver adapter external on the server
   // rather than letting Turbopack bundle Node TCP/TLS internals.
@@ -18,15 +22,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
-        headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "X-Frame-Options", value: "DENY" },
-          {
-            key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
-          },
-        ],
+        headers: [...SECURITY_HEADERS],
       },
       // Sample files never change at a given path: new samples go in a new
       // versioned folder (v2) rather than over the old files. So browsers and
