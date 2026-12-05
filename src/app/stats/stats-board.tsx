@@ -409,7 +409,7 @@ export function StatsBoard() {
                     <div className="mt-4">
                       <Link
                         href={`/practice/review/${skill.id}`}
-                        aria-label={`Review ${skill.name}`}
+                        aria-label={`Review these (${skill.name})`}
                         className="inline-flex min-h-10 items-center justify-center rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
                       >
                         Review these

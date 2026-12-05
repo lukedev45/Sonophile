@@ -206,7 +206,7 @@ export function PracticeBoard() {
               {skillSummary?.reviewAvailable ? (
                 <Link
                   href={`/practice/review/${skill.id}`}
-                  aria-label={`Review ${skill.name}`}
+                  aria-label={`Review weak spots (${skill.name})`}
                   className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-gray-900 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50"
                 >
                   Review weak spots
