@@ -1,10 +1,10 @@
-# Imported at its current live limit ($20.0 USD) with zero changes; raise to
-# $30.0 in a separate post-import change once imported cleanly.
+# Monthly budget covering EC2 + RDS (~$24.70/month before deploys) with alerts
+# at 85% actual, 100% actual and 100% forecast.
 resource "aws_budgets_budget" "monthly" {
   name              = "My Monthly Cost Budget"
   budget_type       = "COST"
   billing_view_arn  = "arn:aws:billing::${data.aws_caller_identity.current.account_id}:billingview/primary"
-  limit_amount      = "20.0"
+  limit_amount      = "30.0"
   limit_unit        = "USD"
   metrics           = ["UnblendedCost"]
   time_unit         = "MONTHLY"

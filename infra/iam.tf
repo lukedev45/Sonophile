@@ -108,6 +108,28 @@ resource "aws_iam_role_policy" "instance_ses_send" {
   policy = data.aws_iam_policy_document.instance_ses_send.json
 }
 
+data "aws_iam_policy_document" "instance_cloudwatch_logs" {
+  statement {
+    sid    = "WriteContainerLogsToSonophileLogGroupsOnly"
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:DescribeLogStreams",
+      "logs:PutLogEvents",
+    ]
+    resources = [
+      "${aws_cloudwatch_log_group.app.arn}:*",
+      "${aws_cloudwatch_log_group.caddy.arn}:*",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "instance_cloudwatch_logs" {
+  name   = "cloudwatch-logs"
+  role   = aws_iam_role.instance.name
+  policy = data.aws_iam_policy_document.instance_cloudwatch_logs.json
+}
+
 # ---- CodeBuild deploy runner role (sonophile-codebuild-deploy) ----
 
 data "aws_iam_policy_document" "codebuild_trust" {
@@ -204,6 +226,28 @@ data "aws_iam_policy_document" "codebuild_deploy" {
       "codeconnections:GetConnectionToken",
     ]
     resources = [aws_codeconnections_connection.github.arn]
+  }
+
+  statement {
+    sid     = "ReadSentryDeployTokenOnly"
+    effect  = "Allow"
+    actions = ["ssm:GetParameter"]
+    resources = [
+      "arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:parameter/sonophile/deploy/SENTRY_AUTH_TOKEN",
+    ]
+  }
+
+  statement {
+    sid       = "DecryptSentryDeployTokenViaSsmOnly"
+    effect    = "Allow"
+    actions   = ["kms:Decrypt"]
+    resources = ["arn:aws:kms:${var.aws_region}:${data.aws_caller_identity.current.account_id}:key/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["ssm.${var.aws_region}.amazonaws.com"]
+    }
   }
 }
 
