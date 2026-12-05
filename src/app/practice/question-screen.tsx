@@ -1,7 +1,8 @@
-import type { CurrentQuestion } from "@/exercises";
+import { useEffect, useRef } from "react";
+import type { CurrentQuestion, Sound } from "@/exercises";
 import type { ExerciseAction } from "./exercise-controller";
 import type { ExerciseCopy } from "./exercise-definition";
-import { formatAnswer } from "./format-answer";
+import { answerButtonLabel, formatAnswer } from "./format-answer";
 import { describeAnswerKeys } from "./keyboard";
 import { secondaryButton } from "./styles";
 
@@ -11,8 +12,27 @@ type Props = Readonly<{
   total: number;
   vocabulary: readonly string[];
   copy: ExerciseCopy;
+  activeSound: Sound | null;
   send: (action: ExerciseAction) => void;
 }>;
+
+function playingLabel(
+  activeSound: Sound | null,
+  copy: ExerciseCopy,
+): string | null {
+  switch (activeSound) {
+    case "cadence-then-question":
+      return `Playing cadence, then ${copy.heardNoun}…`;
+    case "cadence":
+      return "Playing cadence…";
+    case "question":
+      return `Playing ${copy.heardNoun}…`;
+    case "given":
+      return "Playing your answer…";
+    case null:
+      return null;
+  }
+}
 
 /**
  * Hearing and answering one question. Answers and replays switch on when the
@@ -24,24 +44,59 @@ export function QuestionScreen({
   total,
   vocabulary,
   copy,
+  activeSound,
   send,
 }: Props) {
   const heard = current.heardAt !== null;
   const { entries } = current;
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [current.index]);
+
+  const nowPlaying = playingLabel(activeSound, copy);
+  const replayingCadence = heard && activeSound === "cadence";
+  const replayingQuestion = heard && activeSound === "question";
 
   return (
     <section>
-      <h2 className="text-lg font-semibold">
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-lg font-semibold focus:outline-none"
+      >
         Question {current.index + 1} of {total}
       </h2>
-      <p className="mt-1 text-gray-600" aria-live="polite">
-        {heard ? copy.prompt : `Listen: the cadence, then ${copy.heardNoun}.`}
+      <p className="mt-1 text-gray-700" aria-live="polite">
+        <span className="sr-only">
+          Question {current.index + 1} of {total}.{" "}
+        </span>
+        {nowPlaying ??
+          (heard
+            ? copy.prompt
+            : `Listen: the cadence, then ${copy.heardNoun}.`)}
       </p>
+      {nowPlaying !== null && (
+        <p
+          data-testid="playing-indicator"
+          className="mt-2 inline-flex items-center gap-2 rounded-full border border-gray-900 bg-gray-100 px-3 py-0.5 text-xs font-semibold text-gray-900"
+        >
+          <span
+            aria-hidden="true"
+            className="size-2 rounded-full bg-gray-900"
+          />
+          {nowPlaying}
+        </p>
+      )}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button
           type="button"
-          className={secondaryButton}
+          className={`${secondaryButton} ${
+            replayingCadence ? "border-2 border-black bg-gray-100" : ""
+          }`}
+          aria-pressed={replayingCadence}
           disabled={!heard}
           onClick={() => send({ type: "replay", sound: "cadence" })}
         >
@@ -49,7 +104,10 @@ export function QuestionScreen({
         </button>
         <button
           type="button"
-          className={secondaryButton}
+          className={`${secondaryButton} ${
+            replayingQuestion ? "border-2 border-black bg-gray-100" : ""
+          }`}
+          aria-pressed={replayingQuestion}
           disabled={!heard}
           onClick={() => send({ type: "replay", sound: "question" })}
         >
@@ -57,7 +115,10 @@ export function QuestionScreen({
         </button>
       </div>
 
-      <ol className="mt-6 flex justify-center gap-2" aria-label="Your answer">
+      <ol
+        className="mt-6 flex flex-wrap justify-center gap-2"
+        aria-label="Your answer"
+      >
         {Array.from({ length: itemCount }, (_, index) => {
           const entry = entries[index];
           const next = index === entries.length;
@@ -81,13 +142,18 @@ export function QuestionScreen({
         })}
       </ol>
 
-      {/* Equal columns fit up to seven buttons in one row on a 375 px screen. */}
-      <div className="mt-6 grid grid-flow-col auto-cols-fr gap-1">
+      {/* Auto-fit fits 7 buttons in one row at 375 px and wraps cleanly at 200% text zoom. */}
+      <div
+        role="group"
+        aria-label="Answer choices"
+        className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(2.75rem,1fr))] gap-1.5"
+      >
         {vocabulary.map((answer) => (
           <button
             key={answer}
             type="button"
-            className="h-14 touch-manipulation rounded-lg bg-black text-xl font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label={answerButtonLabel(answer)}
+            className="min-h-14 touch-manipulation rounded-lg bg-black px-1 py-2 text-xl font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
             disabled={!heard}
             onClick={() => send({ type: "enter", answer })}
           >
@@ -97,6 +163,7 @@ export function QuestionScreen({
       </div>
       <button
         type="button"
+        aria-label="Delete answer"
         className={`${secondaryButton} mt-2 w-full`}
         disabled={!heard || entries.length === 0}
         onClick={() => send({ type: "erase" })}
@@ -104,7 +171,7 @@ export function QuestionScreen({
         Delete
       </button>
 
-      <p className="mt-6 hidden text-center text-xs text-gray-500 sm:block">
+      <p className="mt-6 hidden text-center text-xs text-gray-600 sm:block">
         Keys: {describeAnswerKeys(vocabulary)} answer · Backspace deletes · C
         replays the cadence · R the {copy.shortcutNoun}
       </p>
