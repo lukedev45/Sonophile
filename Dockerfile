@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Pinned by version and by digest, so a rebuild always starts from the same
 # base. The digest names a multi-architecture index, so this one line works for
 # both amd64 and arm64 builds.
@@ -22,9 +23,19 @@ RUN pnpm install --frozen-lockfile
 
 # ---- build: compile the app ----
 FROM base AS build
+ARG NEXT_PUBLIC_SENTRY_DSN=""
+ARG SENTRY_ORG=""
+ARG SENTRY_PROJECT=""
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN pnpm build
+# Optional BuildKit secret for uploading source maps to Sentry EU during
+# CodeBuild deploys without ever storing SENTRY_AUTH_TOKEN in an image layer.
+RUN --mount=type=secret,id=sentry_auth_token \
+  NEXT_PUBLIC_SENTRY_DSN="${NEXT_PUBLIC_SENTRY_DSN}" \
+  SENTRY_ORG="${SENTRY_ORG}" \
+  SENTRY_PROJECT="${SENTRY_PROJECT}" \
+  SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token 2>/dev/null || true)" \
+  pnpm build
 
 # ---- prisma-cli: isolated Prisma 7 CLI for production migrations ----
 # Installed separately from devDependencies so the runtime image holds only
