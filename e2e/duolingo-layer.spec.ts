@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { answerButtonLabel } from "@/app/practice/format-answer";
 import { TEST_SESSION_SEED } from "@/app/test-mode";
 import { levelById, makeQuestion, questionSeeds } from "@/exercises";
 import { meSummaryResponseSchema } from "@/progress";
@@ -34,7 +35,9 @@ async function finishOpenLevel1Session(page: Page): Promise<void> {
       page.getByRole("heading", { name: `Question ${index + 1} of 10` }),
     ).toBeVisible();
     for (const answer of answers) {
-      await page.getByRole("button", { name: answer, exact: true }).click();
+      await page
+        .getByRole("button", { name: answerButtonLabel(answer), exact: true })
+        .click();
     }
     await page
       .getByRole("button", {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import type { SessionSummary } from "@/exercises";
 import type { SessionOutcome } from "@/learning";
 import type { ExerciseCopy } from "./exercise-definition";
@@ -35,9 +36,25 @@ export function SummaryScreen({
   backLabel = "Pick level",
   onAgain,
 }: Props) {
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
   return (
     <section>
-      <h2 className="text-lg font-semibold">Session complete</h2>
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-lg font-semibold focus:outline-none"
+      >
+        Session complete
+      </h2>
+      <p className="sr-only" role="status">
+        Session complete: {summary.fullyCorrect} of {summary.questions}{" "}
+        questions fully right, {summary.percentCorrect} percent.
+      </p>
 
       <dl className="mt-4 grid grid-cols-2 gap-2">
         <div className="rounded-lg border border-gray-300 p-4">

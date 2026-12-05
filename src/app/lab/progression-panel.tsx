@@ -83,7 +83,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
       <legend>
         {label}
         {hint === undefined ? null : (
-          <span className="text-gray-500"> {hint}</span>
+          <span className="text-gray-600"> {hint}</span>
         )}
       </legend>
       <div className="mt-1 flex flex-wrap gap-3">
@@ -177,7 +177,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
               </button>
             ))}
           </div>
-          <p className="mt-1 text-xs text-gray-500">
+          <p className="mt-1 text-xs text-gray-600">
             A level button sets the generator only. In a real question the seed
             also picks the key.
           </p>

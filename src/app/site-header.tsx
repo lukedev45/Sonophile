@@ -22,9 +22,17 @@ export function SiteHeader() {
   const { mode, summary } = useLearningSummary();
   const [goalMenuOpen, setGoalMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!goalMenuOpen) return;
+    const activeOption =
+      dialogRef.current?.querySelector<HTMLButtonElement>(
+        'button[aria-pressed="true"]',
+      ) ?? dialogRef.current?.querySelector<HTMLButtonElement>("button");
+    activeOption?.focus();
+
     function onPointerDown(event: MouseEvent): void {
       if (
         menuRef.current !== null &&
@@ -35,7 +43,10 @@ export function SiteHeader() {
       }
     }
     function onKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") setGoalMenuOpen(false);
+      if (event.key === "Escape") {
+        setGoalMenuOpen(false);
+        triggerRef.current?.focus();
+      }
     }
     window.addEventListener("mousedown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
@@ -55,6 +66,7 @@ export function SiteHeader() {
     store.setDailyGoal(goal);
     notifySummaryChanged();
     setGoalMenuOpen(false);
+    triggerRef.current?.focus();
   }
 
   return (
@@ -77,19 +89,18 @@ export function SiteHeader() {
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div
-            aria-label="Progress summary"
+            role="group"
+            aria-label={`Progress summary: streak ${formatStreak(streakDays)}, ${totalXp} XP`}
             className="flex items-center gap-2 text-xs font-medium text-gray-800 sm:text-sm"
           >
             <span
               data-testid="header-streak"
-              aria-label={`Streak: ${formatStreak(streakDays)}`}
               className="inline-flex items-center rounded-full border border-gray-300 bg-gray-50 px-2.5 py-1"
             >
               {formatStreak(streakDays)}
             </span>
             <span
               data-testid="header-xp"
-              aria-label={`Total XP: ${totalXp} XP`}
               className="inline-flex items-center rounded-full border border-gray-300 bg-gray-50 px-2.5 py-1"
             >
               {totalXp} XP
@@ -97,8 +108,23 @@ export function SiteHeader() {
           </div>
 
           {mode === "guest" && !user && (
-            <div ref={menuRef} className="relative">
+            <div
+              ref={menuRef}
+              className="relative"
+              onBlur={(event) => {
+                if (
+                  goalMenuOpen &&
+                  !(
+                    event.relatedTarget instanceof Node &&
+                    menuRef.current?.contains(event.relatedTarget)
+                  )
+                ) {
+                  setGoalMenuOpen(false);
+                }
+              }}
+            >
               <button
+                ref={triggerRef}
                 type="button"
                 aria-expanded={goalMenuOpen}
                 aria-haspopup="dialog"
@@ -110,6 +136,7 @@ export function SiteHeader() {
               </button>
               {goalMenuOpen && (
                 <div
+                  ref={dialogRef}
                   role="dialog"
                   aria-label="Daily goal"
                   className="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-gray-300 bg-white p-3 shadow-md"

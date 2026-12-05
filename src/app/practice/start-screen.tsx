@@ -44,7 +44,7 @@ export function StartScreen({
         {loading && (
           <span
             aria-hidden="true"
-            className="size-5 animate-spin rounded-full border-2 border-white border-t-transparent"
+            className="size-5 animate-spin rounded-full border-2 border-white border-t-transparent motion-reduce:animate-none"
           />
         )}
         {label}

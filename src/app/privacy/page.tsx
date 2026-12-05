@@ -7,7 +7,11 @@ export const metadata: Metadata = { title: "Privacy" };
 // named-exports convention.
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-12">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto max-w-2xl px-4 py-12"
+    >
       <h1 className="text-3xl font-bold">Privacy notice</h1>
       <p className="mt-3 text-sm text-gray-600">
         Last updated: 5 December 2026

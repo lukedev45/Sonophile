@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { formatAnswer } from "@/app/practice/format-answer";
+import { answerButtonLabel } from "@/app/practice/format-answer";
 import { TEST_SESSION_SEED } from "@/app/test-mode";
 import { levelById, makeQuestion, questionSeeds } from "@/exercises";
 import {
@@ -164,7 +164,7 @@ test("exercise screens (locked, start, question, feedback, summary, harmony) pas
     ).toBeVisible();
     for (const answer of question.answers) {
       await page
-        .getByRole("button", { name: formatAnswer(answer), exact: true })
+        .getByRole("button", { name: answerButtonLabel(answer), exact: true })
         .click();
     }
     if (index === 0) {

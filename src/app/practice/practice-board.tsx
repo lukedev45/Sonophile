@@ -69,7 +69,7 @@ function cardClassName(status: LevelStatus, isContinue: boolean): string {
         ? "flex min-h-11 flex-col gap-1.5 rounded-lg border-2 border-black bg-white px-4 py-3 shadow-xs hover:bg-gray-50"
         : "flex min-h-11 flex-col gap-1.5 rounded-lg border border-gray-400 bg-white px-4 py-3 hover:bg-gray-50";
     case "locked":
-      return "flex min-h-11 flex-col gap-1.5 rounded-lg border border-dashed border-gray-300 bg-gray-50/70 px-4 py-3 text-gray-500 hover:bg-gray-100/70";
+      return "flex min-h-11 flex-col gap-1.5 rounded-lg border border-dashed border-gray-400 bg-gray-50/70 px-4 py-3 text-gray-700 hover:bg-gray-100/70";
   }
 }
 
@@ -173,7 +173,7 @@ export function PracticeBoard() {
                             <span
                               className={
                                 status === "locked"
-                                  ? "text-gray-500"
+                                  ? "text-gray-600"
                                   : "text-gray-700"
                               }
                             >
@@ -181,7 +181,7 @@ export function PracticeBoard() {
                               · {level.name}
                             </span>
                           </span>
-                          <span className="shrink-0 text-xs text-gray-500">
+                          <span className="shrink-0 text-xs text-gray-600">
                             {itemCount(level)}
                           </span>
                         </span>
@@ -213,7 +213,7 @@ export function PracticeBoard() {
                 </Link>
               ) : (
                 (skillSummary?.itemsAnsweredAllTime ?? 0) > 0 && (
-                  <p className="mt-3 text-xs text-gray-500">
+                  <p className="mt-3 text-xs text-gray-600">
                     Review unlocks at {REVIEW_MIN_ITEMS} items (
                     {skillSummary?.itemsAnsweredAllTime ?? 0}/{REVIEW_MIN_ITEMS}
                     )
