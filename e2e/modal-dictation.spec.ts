@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { formatAnswer } from "@/app/practice/format-answer";
+import { answerButtonLabel, formatAnswer } from "@/app/practice/format-answer";
 import { TEST_SESSION_SEED } from "@/app/test-mode";
 import { levelById, makeQuestion, questionSeeds } from "@/exercises";
 import {
@@ -95,7 +95,7 @@ for (const modalCase of MODAL_CASES) {
       ).toBeVisible();
       for (const answer of answers) {
         await page
-          .getByRole("button", { name: formatAnswer(answer), exact: true })
+          .getByRole("button", { name: answerButtonLabel(answer), exact: true })
           .click();
       }
       await expect(

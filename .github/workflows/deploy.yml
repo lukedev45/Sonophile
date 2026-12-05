@@ -156,6 +156,9 @@ jobs:
       SSM_DOCUMENT: Sonophile-Deploy
       COMMIT_SHA: ${{ github.sha }}
       SITE_URL: https://sonophile.co.uk
+      NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -186,7 +189,33 @@ jobs:
 
       - name: Build image
         if: steps.existing.outputs.found == 'false'
-        run: docker build --build-arg COMMIT_SHA="$COMMIT_SHA" --tag "$IMAGE" .
+        run: |
+          set -eu
+          token_file=""
+          cleanup() {
+            if [ -n "$token_file" ]; then
+              rm -f "$token_file"
+            fi
+          }
+          trap cleanup EXIT
+          if token="$(aws ssm get-parameter --region "$AWS_REGION" --name /sonophile/deploy/SENTRY_AUTH_TOKEN --with-decryption --query Parameter.Value --output text 2>/dev/null)" && [ -n "$token" ]; then
+            token_file="$(mktemp)"
+            chmod 600 "$token_file"
+            printf '%s' "$token" > "$token_file"
+            DOCKER_BUILDKIT=1 docker build \
+              --build-arg COMMIT_SHA="$COMMIT_SHA" \
+              --build-arg NEXT_PUBLIC_SENTRY_DSN="${NEXT_PUBLIC_SENTRY_DSN:-}" \
+              --build-arg SENTRY_ORG="${SENTRY_ORG:-}" \
+              --build-arg SENTRY_PROJECT="${SENTRY_PROJECT:-}" \
+              --secret "id=sentry_auth_token,src=$token_file" \
+              --tag "$IMAGE" .
+          else
+            echo "Note: /sonophile/deploy/SENTRY_AUTH_TOKEN not set; building without source-map upload."
+            DOCKER_BUILDKIT=1 docker build \
+              --build-arg COMMIT_SHA="$COMMIT_SHA" \
+              --build-arg NEXT_PUBLIC_SENTRY_DSN="${NEXT_PUBLIC_SENTRY_DSN:-}" \
+              --tag "$IMAGE" .
+          fi
 
       # The same checks as the docker job in ci.yml; keep them in sync. On
       # CodeBuild, Docker runs outside the job's own network, so a port

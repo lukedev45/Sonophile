@@ -22,7 +22,11 @@ export function LevelGate({ entry }: Readonly<{ entry: LevelEntry }>) {
 
   if (status === "loading" && summary === null) {
     return (
-      <main className="mx-auto max-w-md px-4 py-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-md px-4 py-8"
+      >
         <p className="text-sm">
           <Link href="/practice" className="text-gray-600 underline">
             All levels
@@ -60,7 +64,11 @@ export function LevelGate({ entry }: Readonly<{ entry: LevelEntry }>) {
     firstOpenLevel !== undefined ? levelEntry(firstOpenLevel.id) : undefined;
 
   return (
-    <main className="mx-auto max-w-md px-4 py-8">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto max-w-md px-4 py-8"
+    >
       <p className="text-sm">
         <Link href="/practice" className="text-gray-600 underline">
           All levels

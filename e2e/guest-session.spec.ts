@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { answerButtonLabel } from "@/app/practice/format-answer";
 import { TEST_SESSION_SEED } from "@/app/test-mode";
 import { levelById, makeQuestion, questionSeeds } from "@/exercises";
 import { GUEST_PROGRESS_KEY, guestProgressSchema } from "@/progress";
@@ -58,7 +59,9 @@ test("a guest finishes a level 1 session, and the attempts are kept", async ({
     ).toBeVisible();
     for (const answer of answers) {
       // Waits for the answer buttons to switch on after the first hearing.
-      await page.getByRole("button", { name: answer, exact: true }).click();
+      await page
+        .getByRole("button", { name: answerButtonLabel(answer), exact: true })
+        .click();
     }
     await expect(
       page.getByText(WRONG.has(index) ? "0 of 1 right" : "All right!"),
