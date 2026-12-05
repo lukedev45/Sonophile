@@ -102,7 +102,7 @@ export function SiteHeader() {
                 type="button"
                 aria-expanded={goalMenuOpen}
                 aria-haspopup="dialog"
-                aria-label="Daily goal settings"
+                aria-label={`Goal: ${sessionsToday}/${goalTarget}, daily goal settings`}
                 onClick={() => setGoalMenuOpen((open) => !open)}
                 className="inline-flex min-h-9 items-center rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-50 sm:text-sm"
               >
