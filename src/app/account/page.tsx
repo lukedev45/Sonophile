@@ -17,7 +17,11 @@ export default async function AccountPage() {
   const dailyGoal = await getUserDailyGoal(user.id);
 
   return (
-    <main className="mx-auto max-w-md px-4 py-12">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto max-w-md px-4 py-12"
+    >
       <h1 className="text-3xl font-bold">Account</h1>
       <div className="mt-6">
         <AccountPanel
