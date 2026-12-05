@@ -173,11 +173,11 @@ export function AccountPanel({
         </h2>
         <dl className="grid gap-2 rounded-lg border border-gray-200 p-4 text-sm">
           <div>
-            <dt className="text-gray-500">Name</dt>
+            <dt className="text-gray-600">Name</dt>
             <dd className="font-medium text-gray-900">{name}</dd>
           </div>
           <div>
-            <dt className="text-gray-500">Email</dt>
+            <dt className="text-gray-600">Email</dt>
             <dd className="font-medium text-gray-900">{email}</dd>
           </div>
         </dl>

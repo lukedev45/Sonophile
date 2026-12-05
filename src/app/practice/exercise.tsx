@@ -119,6 +119,11 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
     controller.getSession,
     controller.getSession,
   );
+  const activeSound = useSyncExternalStore(
+    controller.subscribe,
+    controller.getActiveSound,
+    controller.getActiveSound,
+  );
 
   const { phase } = session;
   const activeSessionId = controller.getSessionId();
@@ -233,6 +238,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
           total={total}
           vocabulary={session.vocabulary}
           copy={copy}
+          activeSound={activeSound}
           send={controller.send}
         />
       );
@@ -243,6 +249,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
           result={phase.result}
           total={total}
           copy={copy}
+          activeSound={activeSound}
           send={controller.send}
         />
       );
@@ -302,7 +309,11 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-8">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto max-w-md px-4 py-8"
+    >
       <p className="text-sm">
         <Link href="/practice" className="text-gray-600 underline">
           All levels

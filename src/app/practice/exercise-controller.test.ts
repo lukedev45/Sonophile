@@ -1033,4 +1033,47 @@ describe("weighted review sessions", () => {
     );
     expect(controller.getSession().questions[0]?.seed).toBe(303);
   });
+
+  it("tracks getActiveSound() through first hearing, replays, feedback playback and cancelOnLeave", async () => {
+    const h = harness("melody-major-1");
+    expect(h.controller.getActiveSound()).toBeNull();
+
+    let notifications = 0;
+    const unsubscribe = h.controller.subscribe(() => {
+      notifications += 1;
+    });
+
+    await started(h);
+    expect(h.controller.getActiveSound()).toBe("cadence-then-question");
+
+    await h.finish();
+    expect(h.controller.getActiveSound()).toBeNull();
+
+    h.controller.send({ type: "replay", sound: "cadence" });
+    expect(h.controller.getActiveSound()).toBe("cadence");
+    await h.finish();
+    expect(h.controller.getActiveSound()).toBeNull();
+
+    const answer = h.question(0).answers[0] ?? "1";
+    h.controller.send({ type: "enter", answer });
+    expect(phase(h.controller)).toBe("feedback");
+    expect(h.controller.getActiveSound()).toBeNull();
+
+    const countBeforeFeedbackPlay = notifications;
+    h.controller.send({ type: "hear", sound: "given" });
+    expect(h.controller.getActiveSound()).toBe("given");
+    expect(notifications).toBeGreaterThan(countBeforeFeedbackPlay);
+
+    const countBeforeEnd = notifications;
+    await h.finish();
+    expect(h.controller.getActiveSound()).toBeNull();
+    expect(notifications).toBeGreaterThan(countBeforeEnd);
+
+    h.controller.send({ type: "hear", sound: "question" });
+    expect(h.controller.getActiveSound()).toBe("question");
+    h.controller.cancelOnLeave();
+    expect(h.controller.getActiveSound()).toBeNull();
+
+    unsubscribe();
+  });
 });

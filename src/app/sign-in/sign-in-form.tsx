@@ -78,7 +78,7 @@ export function SignInForm({
       )}
 
       {configured && googleEnabled && magicLinkEnabled && (
-        <div className="flex items-center gap-3 text-xs text-gray-500">
+        <div className="flex items-center gap-3 text-xs text-gray-600">
           <hr className="flex-1 border-gray-200" />
           <span>or</span>
           <hr className="flex-1 border-gray-200" />

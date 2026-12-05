@@ -112,7 +112,11 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto max-w-2xl px-6 py-12"
+    >
       <h1 className="text-3xl font-bold">Lab</h1>
       <p className="mt-2 text-sm text-gray-600">
         Hear the theory module work. Not linked from anywhere.

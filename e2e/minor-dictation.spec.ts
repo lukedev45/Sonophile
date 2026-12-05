@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { formatAnswer } from "@/app/practice/format-answer";
+import { answerButtonLabel, formatAnswer } from "@/app/practice/format-answer";
 import { TEST_SESSION_SEED } from "@/app/test-mode";
 import { levelById, makeQuestion, questionSeeds } from "@/exercises";
 import {
@@ -66,7 +66,7 @@ test("a guest finishes a minor dictation level 1 session, and the attempts are k
     for (const answer of answers) {
       // Buttons show ♭3, ♭6, ♭7 while stored answers stay ASCII (b3, b6, b7).
       await page
-        .getByRole("button", { name: formatAnswer(answer), exact: true })
+        .getByRole("button", { name: answerButtonLabel(answer), exact: true })
         .click();
     }
     await expect(

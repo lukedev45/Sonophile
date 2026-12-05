@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { formatAnswer } from "@/app/practice/format-answer";
+import { answerButtonLabel } from "@/app/practice/format-answer";
 import { TEST_SESSION_SEED } from "@/app/test-mode";
 import { makeQuestion, questionSeeds } from "@/exercises";
 import { selectReviewQuestions } from "@/learning";
@@ -139,7 +139,7 @@ test("review stays locked until 50 items, then runs a full 10-question weighted 
     ).toBeVisible();
     for (const answer of answers) {
       await page
-        .getByRole("button", { name: formatAnswer(answer), exact: true })
+        .getByRole("button", { name: answerButtonLabel(answer), exact: true })
         .click();
     }
     await expect(
