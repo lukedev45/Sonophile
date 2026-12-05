@@ -4,8 +4,10 @@ import {
   checkJsonContentType,
   checkOrigin,
   getClientIp,
+  MAX_AUTH_BODY_BYTES,
   MAX_JSON_BODY_BYTES,
   readJsonBodyWithLimit,
+  readRawBodyWithLimit,
 } from "./http";
 
 const SITE_ORIGIN = "https://sonophile.co.uk";
@@ -167,6 +169,41 @@ describe("readJsonBodyWithLimit", () => {
       expect(await parsed.response.json()).toMatchObject({
         error: "payload_too_large",
       });
+    }
+  });
+});
+
+describe("readRawBodyWithLimit", () => {
+  it("returns empty bytes for null body and rejects streamed bodies over MAX_AUTH_BODY_BYTES with 413", async () => {
+    const empty = await readRawBodyWithLimit(
+      new Request(`${SITE_ORIGIN}/api/auth/sign-out`, { method: "POST" }),
+      MAX_AUTH_BODY_BYTES,
+    );
+    expect(empty.ok).toBe(true);
+    if (empty.ok) {
+      expect(empty.bytes.byteLength).toBe(0);
+    }
+
+    const chunk = new Uint8Array(40 * 1024).fill(98);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(chunk);
+        controller.enqueue(chunk); // 80 KiB > 64 KiB
+        controller.close();
+      },
+    });
+    const oversized = await readRawBodyWithLimit(
+      new Request(`${SITE_ORIGIN}/api/auth/sign-in/magic-link`, {
+        method: "POST",
+        body: stream,
+        duplex: "half",
+      } as RequestInit),
+      MAX_AUTH_BODY_BYTES,
+    );
+    expect(oversized.ok).toBe(false);
+    if (!oversized.ok) {
+      expect(oversized.response.status).toBe(413);
+      expect(oversized.response.headers.get("cache-control")).toBe("no-store");
     }
   });
 });
