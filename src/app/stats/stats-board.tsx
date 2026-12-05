@@ -84,7 +84,7 @@ function WeeklyAccuracyStrip({
               >
                 {hasData && (
                   <div
-                    className="w-full rounded-xs bg-gray-900 transition-[height]"
+                    className="w-full rounded-xs bg-gray-900 transition-[height] motion-reduce:transition-none"
                     style={{ height: `${barHeight}%` }}
                   />
                 )}
@@ -381,7 +381,7 @@ export function StatsBoard() {
                     <h3 className="text-sm font-semibold text-gray-900">
                       Most common mix-ups
                     </h3>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-gray-600">
                       Last {MIXUP_WINDOW_ITEMS} items
                     </span>
                   </div>

@@ -64,7 +64,7 @@ export function DeterminismCheck() {
             {results.filter((result) => result.pass).length} of {results.length}{" "}
             golden cases match
           </p>
-          <p className="mt-1 break-all text-xs text-gray-500">{browser}</p>
+          <p className="mt-1 break-all text-xs text-gray-600">{browser}</p>
           <ul className="mt-2 font-mono text-xs">
             {results.map((result) => (
               <li

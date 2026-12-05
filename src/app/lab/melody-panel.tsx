@@ -130,7 +130,7 @@ export function MelodyPanel({ musicalKey, play }: Props) {
       <legend>
         {label}
         {hint === undefined ? null : (
-          <span className="text-gray-500"> {hint}</span>
+          <span className="text-gray-600"> {hint}</span>
         )}
       </legend>
       <div className="mt-1 flex flex-wrap gap-3">
@@ -219,7 +219,7 @@ export function MelodyPanel({ musicalKey, play }: Props) {
           </button>
         ))}
       </div>
-      <p className="mt-1 text-xs text-gray-500">
+      <p className="mt-1 text-xs text-gray-600">
         A level button sets the generator only. In a real question the seed also
         picks the key, and a one-note level picks its degree evenly before its
         octave.
@@ -271,7 +271,7 @@ export function MelodyPanel({ musicalKey, play }: Props) {
           Allow repeated notes
         </label>
       </div>
-      <p className="mt-1 text-xs text-gray-500">
+      <p className="mt-1 text-xs text-gray-600">
         Positions: 0 is the tonic, 7 the tonic an octave up, -1 the scale note
         below the tonic.
       </p>
