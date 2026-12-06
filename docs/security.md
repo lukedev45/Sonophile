@@ -4,16 +4,16 @@ Phase 6 security audit recorded on **5 December 2026** before making the reposit
 
 ## Summary of findings and fixes
 
-| Area                     | Status      | Finding / evidence                                                                                                                                                                                                | Fix / follow-up                                                                                                |
-| ------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Production dependencies  | Pass        | `pnpm audit --prod` returned **0 vulnerabilities** (`2026-12-05`).                                                                                                                                                | Automated weekly updates added in PR #55 (`.github/dependabot.yml`).                                           |
-| Dev-only dependencies    | Noted       | Full `pnpm audit` found 6 transitive dev-only advisories (`cross-spawn` on Windows in `@prisma/dev`, `effect` in `@prisma/config`, `minimatch` in `eslint-config-next`). Never bundled into runtime Docker image. | Tracked via Dependabot (PR #55) and upstream Prisma / ESLint updates.                                          |
-| HTTP security headers    | Fixed       | `Content-Security-Policy`, `Strict-Transport-Security` and `poweredByHeader: false` were absent in `next.config.ts`.                                                                                              | Fixed in PR #55 (static CSP Option A, HSTS, `poweredByHeader: false`, ADR 0039, unit + Playwright E2E checks). |
-| `/api/auth/[...all]` cap | Fixed       | Custom API routes enforced 256 KiB streaming limits, while `/api/auth/[...all]` forwarded `POST` bodies without a size cap.                                                                                       | Fixed in PR #56 (64 KiB streaming `readRawBodyWithLimit` + unit & integration tests).                          |
-| Git history secret scan  | Pass        | `ghcr.io/gitleaks/gitleaks:v8.30.1 git --log-opts="--all" --redact` scanned 245 commits (2.63 MB): **no leaks found**.                                                                                            | Re-run once immediately before flipping repository visibility to Public.                                       |
-| IAM Access Analyzer      | Pending AWS | Terraform policies audited in HCL; awaiting Luke's live `aws accessanalyzer validate-policy` run.                                                                                                                 | Run commands below and record results before marking PR ready.                                                 |
-| ECR image scan findings  | Pending AWS | Registry `SCAN_ON_PUSH` is enabled (`infra/deploy.tf`); awaiting Luke's `aws ecr describe-image-scan-findings` check.                                                                                             | Run command below and record findings before marking PR ready.                                                 |
-| Cloudflare edge & OAuth  | Pending     | Checklist below to confirm Full (strict), Always Use HTTPS, TLS 1.2+, HSTS, Free Managed Ruleset and Google OAuth setup.                                                                                          | Verify in Cloudflare & Google Cloud consoles and tick below.                                                   |
+| Area                     | Status      | Finding / evidence                                                                                                                                                                                                | Fix / follow-up                                                                                                                                                            |
+| ------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production dependencies  | Pass        | `pnpm audit --prod` returned **0 vulnerabilities** (`2026-12-05`).                                                                                                                                                | Automated weekly updates added in PR #55 (`.github/dependabot.yml`).                                                                                                       |
+| Dev-only dependencies    | Noted       | Full `pnpm audit` found 6 transitive dev-only advisories (`cross-spawn` on Windows in `@prisma/dev`, `effect` in `@prisma/config`, `minimatch` in `eslint-config-next`). Never bundled into runtime Docker image. | Tracked via Dependabot (PR #55) and upstream Prisma / ESLint updates.                                                                                                      |
+| HTTP security headers    | Fixed       | `Content-Security-Policy`, `Strict-Transport-Security` and `poweredByHeader: false` were absent in `next.config.ts`.                                                                                              | Fixed in PR #55 (static CSP Option A, HSTS, `poweredByHeader: false`, ADR 0039, unit + Playwright E2E checks); verified live on `https://sonophile.co.uk/` (`2026-12-05`). |
+| `/api/auth/[...all]` cap | Fixed       | Custom API routes enforced 256 KiB streaming limits, while `/api/auth/[...all]` forwarded `POST` bodies without a size cap.                                                                                       | Fixed in PR #56 (64 KiB streaming `readRawBodyWithLimit` + unit & integration tests).                                                                                      |
+| Git history secret scan  | Pass        | `ghcr.io/gitleaks/gitleaks:v8.30.1 git --log-opts="--all" --redact` scanned 245 commits (2.63 MB): **no leaks found**.                                                                                            | Re-run once immediately before flipping repository visibility to Public.                                                                                                   |
+| IAM Access Analyzer      | Pass        | `aws accessanalyzer validate-policy` (`2026-12-05`, `eu-north-1`) returned **0 findings (`[]`)** across all 5 inline identity policies and both assume-role trust policies.                                       | No findings to remediate.                                                                                                                                                  |
+| ECR image scan findings  | Fixed       | Initial `SCAN_ON_PUSH` (`2026-12-05T15:43:32Z`) found **1 CRITICAL** (`CVE-2026-4738` `zlib`), **10 HIGH** (`openssl`, `busybox`), **2 MEDIUM**, **1 UNDEFINED** in Alpine 3.24 base packages.                    | Fixed in PR #61 (`RUN apk upgrade --no-cache` in `runtime` stage); re-scan of deployed `ddd6d68` (`2026-12-05T23:37:41Z`) returned **0 findings (`{}`)**.                  |
+| Cloudflare edge & OAuth  | In progress | Google OAuth (`Continue with Google`) is live on `https://sonophile.co.uk/sign-in` (`2026-12-05`). Awaiting final Cloudflare dashboard + end-to-end Google sign-in confirmation.                                  | Confirm remaining checklist items below before marking PR ready.                                                                                                           |
 
 ---
 
@@ -76,6 +76,7 @@ Verified by `src/lib/security-headers.test.ts` and `e2e/security-headers.spec.ts
 - `X-Frame-Options`: `DENY`
 - `Permissions-Policy`: `camera=(), microphone=(), geolocation=()`
 - `X-Powered-By`: removed (`poweredByHeader: false` in `next.config.ts`)
+- **Live verification (`2026-12-05T23:54:57Z`):** `curl -sI https://sonophile.co.uk/` confirmed every header above in production with `X-Powered-By` absent and `x-nextjs-prerender: 1` preserved.
 
 ---
 
@@ -101,12 +102,12 @@ Result:
 
 Verified in `Dockerfile` and `deploy/compose.yaml`:
 
-- Multi-stage Alpine build (`node:26.13.1-alpine3.24` pinned by SHA-256 digest); dev dependencies, TypeScript, Vitest, Playwright and source files are excluded from the runtime stage.
+- Multi-stage Alpine build (`node:26.13.1-alpine3.24` pinned by SHA-256 digest); `runtime` runs `apk upgrade --no-cache` (PR #61) to pick up Alpine 3.24 OS security patches while keeping Node and all npm dependencies strictly pinned; dev dependencies, TypeScript, Vitest, Playwright and source files are excluded from the runtime stage.
 - Runtime runs as unprivileged `USER node` (uid 1000) with root-owned application files (enforced by CI `docker` and deploy smoke tests).
 - `app` publishes no host ports; `/etc/sonophile/app.env` is `0600` root-only; PostgreSQL connections enforce `rejectUnauthorized: true` against `/app/certs/rds-eu-north-1-bundle.pem`.
 - `caddy` is pinned by digest (`caddy:2.11.9-alpine@sha256:...`) with read-only mounts for `Caddyfile` and Origin Certificate.
 
-**Pending live AWS check (Luke to run in `eu-north-1`):**
+**Live AWS check (`eu-north-1`, run by Luke on `2026-12-05`):**
 
 ```sh
 LATEST_TAG=$(aws ecr describe-images --region eu-north-1 \
@@ -119,7 +120,9 @@ aws --no-cli-pager ecr describe-image-scan-findings --region eu-north-1 \
   --query 'imageScanFindings.{Status:findingSeverityCounts,CompletedAt:imageScanCompletedAt}'
 ```
 
-- Result: _Pending Luke's live check._
+- **Before PR #61 (`2026-12-05T15:43:32Z`, tag `98dfe63`):** `1 CRITICAL` (`CVE-2026-4738`, `zlib 1.3.2-r1`), `10 HIGH` (9 in `openssl 3.5.9-r0`, 1 `CVE-2026-140044` in `busybox 1.37.0-r31`), `2 MEDIUM` (`openssl 3.5.9-r0`), `1 UNDEFINED` (`openssl 3.5.9-r0`).
+- **Fix (PR #61):** Added `RUN apk upgrade --no-cache` in `Dockerfile`'s `runtime` stage (`zlib 1.4-r0`, `libcrypto3`/`libssl3 3.5.10-r0`, `busybox 1.37.0-r32`).
+- **After PR #61 (`2026-12-05T23:37:41Z`, tag `ddd6d6872421f657a32f93e80c0726a0d406cf99`):** `Status: {}` (**0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 LOW, 0 UNDEFINED**).
 
 ---
 
@@ -127,7 +130,7 @@ aws --no-cli-pager ecr describe-image-scan-findings --region eu-north-1 \
 
 All IAM roles and inline policies live in `infra/iam.tf` (`sonophile-instance` trust + `ecr-pull`, `ssm-prod-params`, `ses-send-email`, `cloudwatch-logs`; `sonophile-codebuild-deploy` trust with `aws:SourceAccount`/`aws:SourceArn` + `deploy`).
 
-**Pending live AWS check (Luke to run in `eu-north-1` after applying PR 5):**
+**Live AWS check (`eu-north-1`, run by Luke on `2026-12-05` after applying PR #53):**
 
 ```sh
 for pair in \
@@ -157,21 +160,15 @@ for role in sonophile-instance sonophile-codebuild-deploy; do
 done
 ```
 
-- Result: _Pending Luke's live check (fix any `ERROR` or `SECURITY_WARNING` findings in a dedicated Terraform PR)._
+- **Result (`2026-12-05`):** **`[]` (0 `ERROR`, 0 `SECURITY_WARNING`, 0 `WARNING`, 0 `SUGGESTION`)** across all 5 inline identity policies (`ecr-pull`, `ssm-prod-params`, `ses-send-email`, `cloudwatch-logs`, `deploy`) and both assume-role trust policies (`sonophile-instance`, `sonophile-codebuild-deploy`).
 
 ---
 
 ## 8. Cloudflare edge configuration & Google OAuth
 
-**Pending verification by Luke:**
+**Verification status:**
 
-- [ ] **Cloudflare SSL/TLS:** mode **Full (strict)**, **Always Use HTTPS** ON, Minimum TLS Version **1.2**, HSTS enabled.
-- [ ] **Cloudflare WAF:** Cloudflare Free Managed Ruleset active; `sonophile-web` SG (`infra/compute.tf`) restricts TCP 443 solely to Cloudflare's 15 IPv4 ranges and port 22 is closed.
-- [ ] **Google OAuth production enablement (Luke's Phase 6 choice):**
-  1. In Google Cloud Console → **APIs & Services → Credentials**, create an OAuth 2.0 Web Client with authorized origin `https://sonophile.co.uk` and redirect URI `https://sonophile.co.uk/api/auth/callback/google`.
-  2. Store both values out of band in Parameter Store (`eu-north-1`):
-     ```sh
-     aws ssm put-parameter --region eu-north-1 --name /sonophile/prod/GOOGLE_CLIENT_ID --type SecureString --value "<CLIENT_ID>" --overwrite
-     aws ssm put-parameter --region eu-north-1 --name /sonophile/prod/GOOGLE_CLIENT_SECRET --type SecureString --value "<CLIENT_SECRET>" --overwrite
-     ```
-  3. Re-run the latest **Deploy** workflow run in GitHub Actions and verify Google sign-in end to end on `https://sonophile.co.uk/sign-in` (and confirm `image` stays `NULL` in PostgreSQL).
+- [ ] **Cloudflare SSL/TLS:** confirm mode **Full (strict)**, **Always Use HTTPS** ON, Minimum TLS Version **1.2**, HSTS enabled.
+- [ ] **Cloudflare WAF:** confirm Cloudflare Free Managed Ruleset active (`sonophile-web` SG in `infra/compute.tf` restricts TCP 443 solely to Cloudflare's 15 IPv4 ranges and port 22 is closed; RDS private VPC isolation was also confirmed live during the 2026-12-06 restore drill).
+- [x] **Google OAuth production credentials & deploy:** OAuth 2.0 Web Client created (`https://sonophile.co.uk` / `https://sonophile.co.uk/api/auth/callback/google`), stored out of band in `/sonophile/prod/GOOGLE_CLIENT_ID` and `/sonophile/prod/GOOGLE_CLIENT_SECRET`, deployed in `ddd6d68` (`2026-12-05`); `"Continue with Google"` confirmed live on `https://sonophile.co.uk/sign-in`.
+- [ ] **Google OAuth end-to-end sign-in check:** confirm signing in with Google succeeds on `https://sonophile.co.uk/sign-in` and `user.image` remains `NULL` in PostgreSQL.
