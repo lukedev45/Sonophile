@@ -56,7 +56,7 @@ Every non-trivial decision is recorded in [`docs/decisions/`](docs/decisions/REA
 - **Seeded questions and server-side re-checking ([ADR 0018](docs/decisions/0018-questions-from-a-level-and-one-seed.md), [ADR 0027](docs/decisions/0027-server-side-answer-rechecking.md)):** the server never trusts a client's claim that an answer was correct; `POST /api/attempts` regenerates the question from `(levelId, seed, generatorVersion)` and re-marks every item before storing it.
 - **Derived learning summary without cache tables ([ADR 0032](docs/decisions/0032-pure-learning-rules-module.md), [ADR 0034](docs/decisions/0034-unified-summary-api-and-server-authority.md)):** XP, streaks, unlocks, stats and weighted reviews are computed on demand from the append-only `attempts` log by the same pure functions on both browser (guests) and server (accounts), eliminating cache-invalidation drift while remaining fast at 10,000+ attempts.
 - **Migration-first expand-and-contract deploys ([ADR 0028](docs/decisions/0028-rds-parameter-store-and-migrations.md)):** `Sonophile-Deploy` pulls the new image, writes `/etc/sonophile/app.env` from Parameter Store (`0600`), runs `prisma migrate deploy` in a one-off container from the new image over verified RDS TLS, and swaps the app container only if migrations succeed.
-- **Terraform with out-of-band secrets ([ADR 0036](docs/decisions/0036-terraform-foundations-and-state-backend.md)):** all 26+ AWS resources are managed in `infra/` using S3 native locking (`use_lockfile = true`), while `/sonophile/prod/*` `SecureString` values and the RDS master password stay out of HCL and `terraform.tfstate`.
+- **Terraform with out-of-band secrets ([ADR 0036](docs/decisions/0036-terraform-foundations-and-state-backend.md)):** all 36 AWS resources are managed in `infra/` using S3 native locking (`use_lockfile = true`), while `/sonophile/prod/*` `SecureString` values and the RDS master password stay out of HCL and `terraform.tfstate`.
 - **Static CSP preserving 58 pre-rendered pages ([ADR 0039](docs/decisions/0039-csp-and-security-headers.md)):** static `Content-Security-Policy` + HSTS + `poweredByHeader: false` in `next.config.ts` keeps `/` and every `/practice/*` route statically pre-rendered while blocking framing, plugin injection and untrusted outbound requests.
 
 ## How AI coding agents were used
@@ -128,7 +128,7 @@ Open <http://localhost:3000> (guest practice works with no database or secrets) 
 
 ## Monthly AWS cost (`eu-north-1`)
 
-Estimated ongoing cost at public `eu-north-1` prices (December 2026, USD; to be cross-checked against Luke's live AWS bill before finalising PR 10):
+Ongoing cost at `eu-north-1` prices (verified against the live AWS bill, December 2026, USD):
 
 | Resource                                              | Monthly cost                      |
 | ----------------------------------------------------- | --------------------------------- |
