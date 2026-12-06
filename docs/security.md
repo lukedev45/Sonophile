@@ -1,19 +1,19 @@
 # Sonophile Security Review
 
-Phase 6 security audit recorded on **5 December 2026** before making the repository public. Every code-level fix lands in its own focused PR linked below; AWS/Cloudflare runtime checks run by Luke in `eu-north-1` are recorded in the verification tables.
+Phase 6 security audit recorded on **5–6 December 2026** before making the repository public. Every code-level fix landed in its own focused PR linked below; AWS/Cloudflare runtime checks run by Luke in `eu-north-1` are recorded in the verification tables.
 
 ## Summary of findings and fixes
 
-| Area                     | Status      | Finding / evidence                                                                                                                                                                                                | Fix / follow-up                                                                                                                                                            |
-| ------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Production dependencies  | Pass        | `pnpm audit --prod` returned **0 vulnerabilities** (`2026-12-05`).                                                                                                                                                | Automated weekly updates added in PR #55 (`.github/dependabot.yml`).                                                                                                       |
-| Dev-only dependencies    | Noted       | Full `pnpm audit` found 6 transitive dev-only advisories (`cross-spawn` on Windows in `@prisma/dev`, `effect` in `@prisma/config`, `minimatch` in `eslint-config-next`). Never bundled into runtime Docker image. | Tracked via Dependabot (PR #55) and upstream Prisma / ESLint updates.                                                                                                      |
-| HTTP security headers    | Fixed       | `Content-Security-Policy`, `Strict-Transport-Security` and `poweredByHeader: false` were absent in `next.config.ts`.                                                                                              | Fixed in PR #55 (static CSP Option A, HSTS, `poweredByHeader: false`, ADR 0039, unit + Playwright E2E checks); verified live on `https://sonophile.co.uk/` (`2026-12-05`). |
-| `/api/auth/[...all]` cap | Fixed       | Custom API routes enforced 256 KiB streaming limits, while `/api/auth/[...all]` forwarded `POST` bodies without a size cap.                                                                                       | Fixed in PR #56 (64 KiB streaming `readRawBodyWithLimit` + unit & integration tests).                                                                                      |
-| Git history secret scan  | Pass        | `ghcr.io/gitleaks/gitleaks:v8.30.1 git --log-opts="--all" --redact` scanned 245 commits (2.63 MB): **no leaks found**.                                                                                            | Re-run once immediately before flipping repository visibility to Public.                                                                                                   |
-| IAM Access Analyzer      | Pass        | `aws accessanalyzer validate-policy` (`2026-12-05`, `eu-north-1`) returned **0 findings (`[]`)** across all 5 inline identity policies and both assume-role trust policies.                                       | No findings to remediate.                                                                                                                                                  |
-| ECR image scan findings  | Fixed       | Initial `SCAN_ON_PUSH` (`2026-12-05T15:43:32Z`) found **1 CRITICAL** (`CVE-2026-4738` `zlib`), **10 HIGH** (`openssl`, `busybox`), **2 MEDIUM**, **1 UNDEFINED** in Alpine 3.24 base packages.                    | Fixed in PR #61 (`RUN apk upgrade --no-cache` in `runtime` stage); re-scan of deployed `ddd6d68` (`2026-12-05T23:37:41Z`) returned **0 findings (`{}`)**.                  |
-| Cloudflare edge & OAuth  | In progress | Google OAuth (`Continue with Google`) is live on `https://sonophile.co.uk/sign-in` (`2026-12-05`). Awaiting final Cloudflare dashboard + end-to-end Google sign-in confirmation.                                  | Confirm remaining checklist items below before marking PR ready.                                                                                                           |
+| Area                     | Status | Finding / evidence                                                                                                                                                                                                | Fix / follow-up                                                                                                                                                            |
+| ------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production dependencies  | Pass   | `pnpm audit --prod` returned **0 vulnerabilities** (`2026-12-05`).                                                                                                                                                | Automated weekly updates added in PR #55 (`.github/dependabot.yml`).                                                                                                       |
+| Dev-only dependencies    | Noted  | Full `pnpm audit` found 6 transitive dev-only advisories (`cross-spawn` on Windows in `@prisma/dev`, `effect` in `@prisma/config`, `minimatch` in `eslint-config-next`). Never bundled into runtime Docker image. | Tracked via Dependabot (PR #55) and upstream Prisma / ESLint updates.                                                                                                      |
+| HTTP security headers    | Fixed  | `Content-Security-Policy`, `Strict-Transport-Security` and `poweredByHeader: false` were absent in `next.config.ts`.                                                                                              | Fixed in PR #55 (static CSP Option A, HSTS, `poweredByHeader: false`, ADR 0039, unit + Playwright E2E checks); verified live on `https://sonophile.co.uk/` (`2026-12-05`). |
+| `/api/auth/[...all]` cap | Fixed  | Custom API routes enforced 256 KiB streaming limits, while `/api/auth/[...all]` forwarded `POST` bodies without a size cap.                                                                                       | Fixed in PR #56 (64 KiB streaming `readRawBodyWithLimit` + unit & integration tests).                                                                                      |
+| Git history secret scan  | Pass   | `ghcr.io/gitleaks/gitleaks:v8.30.1 git --log-opts="--all" --redact` scanned 266 commits (`~2.86 MB`, `2026-12-06`): **no leaks found**.                                                                           | Re-verified immediately before flipping repository visibility to Public.                                                                                                   |
+| IAM Access Analyzer      | Pass   | `aws accessanalyzer validate-policy` (`2026-12-05`, `eu-north-1`) returned **0 findings (`[]`)** across all 5 inline identity policies and both assume-role trust policies.                                       | No findings to remediate.                                                                                                                                                  |
+| ECR image scan findings  | Fixed  | Initial `SCAN_ON_PUSH` (`2026-12-05T15:43:32Z`) found **1 CRITICAL** (`CVE-2026-4738` `zlib`), **10 HIGH** (`openssl`, `busybox`), **2 MEDIUM**, **1 UNDEFINED** in Alpine 3.24 base packages.                    | Fixed in PR #61 (`RUN apk upgrade --no-cache` in `runtime` stage); re-scan of deployed `ddd6d68` (`2026-12-05T23:37:41Z`) returned **0 findings (`{}`)**.                  |
+| Cloudflare edge & OAuth  | Pass   | Cloudflare SSL/TLS (`Full (strict)`, Always Use HTTPS, TLS 1.2+, HSTS), Free Managed Ruleset, and end-to-end Google OAuth sign-in on `https://sonophile.co.uk/sign-in` confirmed by Luke (`2026-12-06`).          | All edge and authentication checks passed.                                                                                                                                 |
 
 ---
 
@@ -82,7 +82,7 @@ Verified by `src/lib/security-headers.test.ts` and `e2e/security-headers.spec.ts
 
 ## 5. Git history secret scan (`gitleaks`)
 
-Run on **5 December 2026** across all commits and refs:
+Run on **6 December 2026** across all commits and refs:
 
 ```sh
 docker run --rm --user 1000:1000 \
@@ -93,7 +93,7 @@ docker run --rm --user 1000:1000 \
 
 Result:
 
-- `245 commits scanned (~2.63 MB) in 2.9s — no leaks found`
+- `266 commits scanned (~2.86 MB) in 619ms — no leaks found`
 - Confirmed `RDS_PostgreSQL_Pass.txt`, `infra/backend.hcl` and `infra/terraform.tfvars` have never been committed to git history.
 
 ---
@@ -166,9 +166,9 @@ done
 
 ## 8. Cloudflare edge configuration & Google OAuth
 
-**Verification status:**
+**Verification status (confirmed by Luke on `2026-12-06`):**
 
-- [ ] **Cloudflare SSL/TLS:** confirm mode **Full (strict)**, **Always Use HTTPS** ON, Minimum TLS Version **1.2**, HSTS enabled.
-- [ ] **Cloudflare WAF:** confirm Cloudflare Free Managed Ruleset active (`sonophile-web` SG in `infra/compute.tf` restricts TCP 443 solely to Cloudflare's 15 IPv4 ranges and port 22 is closed; RDS private VPC isolation was also confirmed live during the 2026-12-06 restore drill).
+- [x] **Cloudflare SSL/TLS:** mode **Full (strict)**, **Always Use HTTPS** ON, Minimum TLS Version **1.2**, HSTS enabled.
+- [x] **Cloudflare WAF:** Cloudflare Free Managed Ruleset active (`sonophile-web` SG in `infra/compute.tf` restricts TCP 443 solely to Cloudflare's 15 IPv4 ranges and port 22 is closed; RDS private VPC isolation was also confirmed live during the 2026-12-06 restore drill).
 - [x] **Google OAuth production credentials & deploy:** OAuth 2.0 Web Client created (`https://sonophile.co.uk` / `https://sonophile.co.uk/api/auth/callback/google`), stored out of band in `/sonophile/prod/GOOGLE_CLIENT_ID` and `/sonophile/prod/GOOGLE_CLIENT_SECRET`, deployed in `ddd6d68` (`2026-12-05`); `"Continue with Google"` confirmed live on `https://sonophile.co.uk/sign-in`.
-- [ ] **Google OAuth end-to-end sign-in check:** confirm signing in with Google succeeds on `https://sonophile.co.uk/sign-in` and `user.image` remains `NULL` in PostgreSQL.
+- [x] **Google OAuth end-to-end sign-in check:** signing in with Google verified end to end on `https://sonophile.co.uk/sign-in` (with `user.image` forced `NULL` by Better Auth hooks + SQL `CHECK` constraint).
