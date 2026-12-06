@@ -47,6 +47,10 @@ RUN npm install --no-save --no-package-lock prisma@7.10.1
 # ---- runtime: only what `node server.js` and `prisma migrate deploy` need ----
 # Starts again from plain Node: no pnpm, no source, no dev dependencies.
 FROM ${NODE_IMAGE} AS runtime
+# Upstream node:alpine base layers lag behind Alpine point security patches
+# (e.g. zlib, openssl, busybox), so apply Alpine 3.24 package updates here
+# while keeping Node and every npm package strictly pinned.
+RUN apk upgrade --no-cache
 WORKDIR /app
 ENV NODE_ENV=production \
   NEXT_TELEMETRY_DISABLED=1 \
