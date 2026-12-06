@@ -202,6 +202,8 @@ After copying the updated `deploy/compose.yaml` to `/opt/sonophile/compose.yaml`
    echo "Temporary restore endpoint: $RESTORE_HOST"
    ```
 
+   _Note: the restored instance inherits `BackupRetentionPeriod = 7` from `sonophile-db`, so RDS takes an initial automated backup (~14 minutes) after restoring (~6 minutes) before reporting `available`._
+
 3. **Verify row counts and one real attempt over TLS (`sslmode=verify-full`) from EC2 via Session Manager:**
 
    ```sh
@@ -209,7 +211,7 @@ After copying the updated `deploy/compose.yaml` to `/opt/sonophile/compose.yaml`
      --target "$(terraform -chdir=infra output -raw ec2_instance_id)"
    ```
 
-   Inside the EC2 Session Manager shell (replace `<PROD_HOST>`, `<RESTORE_HOST>` and enter `sonophile_app`'s password when prompted):
+   Inside the EC2 Session Manager shell (download the CA bundle before running `docker run` so Docker mounts a file rather than creating an empty directory; replace `<PROD_HOST>`, `<RESTORE_HOST>` and enter `sonophile_app`'s password when prompted):
 
    ```sh
    curl --fail --silent --show-error --location \
@@ -270,6 +272,6 @@ Only if production data is corrupted or lost:
 
 ### Restore drill log
 
-| Date (UTC) | Operator | Duration | Row counts & attempt verified | Findings | Next drill due |
-| ---------- | -------- | -------- | ----------------------------- | -------- | -------------- |
-| _Pending_  | Luke     | _TBD_    | _Pending first Phase 6 drill_ | _TBD_    | _+3 months_    |
+| Date (UTC) | Operator | Duration                                                                             | Row counts & attempt verified                                                                                                                     | Findings                                                                                                                                                                       | Next drill due |
+| ---------- | -------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| 2026-12-06 | Luke     | `6m 24s` restore + restart (`22m 24s` total to `available` including initial backup) | Exact match over TLS (`sslmode=verify-full`): `1` user, `60` attempts, `60` attempt_items; latest attempt (`harmony-major-2`, `Ab major`) matched | Private VPC IP unreachable from laptop (confirmed `sonophile-db` SG isolation); inherited 7-day backup adds ~14m before `available`; temporary copy deleted cleanly afterwards | 2027-03-06     |
