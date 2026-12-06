@@ -156,3 +156,122 @@ After copying the updated `deploy/compose.yaml` to `/opt/sonophile/compose.yaml`
      --log-group-name-prefix /sonophile/ \
      --query 'logGroups[].{Name:logGroupName,RetentionDays:retentionInDays,StoredBytes:storedBytes}'
    ```
+
+## Database backup and Point-In-Time Recovery (PITR)
+
+`sonophile-db` runs in `eu-north-1` with **7-day automated backups** (`backup_retention_period = 7` in `infra/database.tf`). Backups are only trustworthy once a restore has been practised end to end. Repeat this restore drill every 3 months (and after any major PostgreSQL upgrade).
+
+### Step-by-step PITR restore drill (safe, non-destructive)
+
+1. **Check backup retention and latest restorable time:**
+
+   ```sh
+   export AWS_REGION=eu-north-1
+   aws --no-cli-pager rds describe-db-instances \
+     --db-instance-identifier sonophile-db \
+     --query 'DBInstances[0].{RetentionDays:BackupRetentionPeriod,LatestRestorableTime:LatestRestorableTime,Status:DBInstanceStatus}'
+   ```
+
+2. **Restore to a temporary copy (`sonophile-db-restore-test`) without touching production:**
+
+   ```sh
+   DB_SG_ID=$(terraform -chdir=infra output -raw db_security_group_id)
+   START_TS=$(date -u +%s)
+
+   aws --no-cli-pager rds restore-db-instance-to-point-in-time \
+     --source-db-instance-identifier sonophile-db \
+     --target-db-instance-identifier sonophile-db-restore-test \
+     --use-latest-restorable-time \
+     --db-instance-class db.t4g.micro \
+     --db-subnet-group-name sonophile-db-subnets \
+     --vpc-security-group-ids "$DB_SG_ID" \
+     --db-parameter-group-name sonophile-pg18 \
+     --no-multi-az \
+     --no-publicly-accessible \
+     --no-deletion-protection
+
+   aws rds wait db-instance-available \
+     --db-instance-identifier sonophile-db-restore-test
+
+   END_TS=$(date -u +%s)
+   echo "Restore duration: $((END_TS - START_TS)) seconds"
+
+   RESTORE_HOST=$(aws rds describe-db-instances \
+     --db-instance-identifier sonophile-db-restore-test \
+     --query 'DBInstances[0].Endpoint.Address' --output text)
+   echo "Temporary restore endpoint: $RESTORE_HOST"
+   ```
+
+   _Note: the restored instance inherits `BackupRetentionPeriod = 7` from `sonophile-db`, so RDS takes an initial automated backup (~14 minutes) after restoring (~6 minutes) before reporting `available`._
+
+3. **Verify row counts and one real attempt over TLS (`sslmode=verify-full`) from EC2 via Session Manager:**
+
+   ```sh
+   aws ssm start-session --region eu-north-1 \
+     --target "$(terraform -chdir=infra output -raw ec2_instance_id)"
+   ```
+
+   Inside the EC2 Session Manager shell (download the CA bundle before running `docker run` so Docker mounts a file rather than creating an empty directory; replace `<PROD_HOST>`, `<RESTORE_HOST>` and enter `sonophile_app`'s password when prompted):
+
+   ```sh
+   curl --fail --silent --show-error --location \
+     --output /tmp/rds-eu-north-1-bundle.pem \
+     https://truststore.pki.rds.amazonaws.com/eu-north-1/eu-north-1-bundle.pem
+
+   CHECK_SQL='
+     SELECT
+       (SELECT count(*) FROM "user") AS users,
+       (SELECT count(*) FROM attempts) AS attempts,
+       (SELECT count(*) FROM attempt_items) AS attempt_items;
+     SELECT id, level_id, seed, key, fully_correct, answered_at
+     FROM attempts
+     ORDER BY answered_at DESC
+     LIMIT 1;
+   '
+
+   echo "=== PRODUCTION (sonophile-db) ==="
+   sudo docker run --rm -it \
+     -v /tmp/rds-eu-north-1-bundle.pem:/rds-ca.pem:ro \
+     postgres:18.7-alpine3.24@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71 \
+     psql "host=<PROD_HOST> port=5432 dbname=sonophile user=sonophile_app sslmode=verify-full sslrootcert=/rds-ca.pem" \
+     -c "$CHECK_SQL"
+
+   echo "=== RESTORED COPY (sonophile-db-restore-test) ==="
+   sudo docker run --rm -it \
+     -v /tmp/rds-eu-north-1-bundle.pem:/rds-ca.pem:ro \
+     postgres:18.7-alpine3.24@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71 \
+     psql "host=<RESTORE_HOST> port=5432 dbname=sonophile user=sonophile_app sslmode=verify-full sslrootcert=/rds-ca.pem" \
+     -c "$CHECK_SQL"
+
+   rm -f /tmp/rds-eu-north-1-bundle.pem
+   ```
+
+   Confirm the row counts (`users`, `attempts`, `attempt_items`) and the inspected attempt match (allowing for any attempt written after `LatestRestorableTime`).
+
+4. **Delete the temporary copy immediately so it stops billing:**
+
+   ```sh
+   aws --no-cli-pager rds delete-db-instance \
+     --db-instance-identifier sonophile-db-restore-test \
+     --skip-final-snapshot \
+     --delete-automated-backups
+
+   aws rds wait db-instance-deleted \
+     --db-instance-identifier sonophile-db-restore-test
+   ```
+
+   _(Cost of a ~20-minute `db.t4g.micro` restore drill is under $0.01.)_
+
+### Production disaster recovery (promoting a restored copy)
+
+Only if production data is corrupted or lost:
+
+1. Restore to `sonophile-db-recovered` at the exact timestamp before the incident (`--restore-time "YYYY-MM-DDTHH:MM:SSZ"`).
+2. Verify the restored data as above, then either rename `sonophile-db` -> `sonophile-db-old` and `sonophile-db-recovered` -> `sonophile-db` (keeping the endpoint hostname unchanged) or update `/sonophile/prod/DATABASE_URL` and re-run the latest **Deploy** workflow run.
+3. Update `infra/database.tf` and run `terraform -chdir=infra plan` to confirm state matches the promoted instance before deleting `sonophile-db-old`.
+
+### Restore drill log
+
+| Date (UTC) | Operator | Duration                                                                             | Row counts & attempt verified                                                                                                                     | Findings                                                                                                                                                                       | Next drill due |
+| ---------- | -------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| 2026-12-06 | Luke     | `6m 24s` restore + restart (`22m 24s` total to `available` including initial backup) | Exact match over TLS (`sslmode=verify-full`): `1` user, `60` attempts, `60` attempt_items; latest attempt (`harmony-major-2`, `Ab major`) matched | Private VPC IP unreachable from laptop (confirmed `sonophile-db` SG isolation); inherited 7-day backup adds ~14m before `available`; temporary copy deleted cleanly afterwards | 2027-03-06     |
