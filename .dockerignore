@@ -18,6 +18,9 @@ test-results
 next-env.d.ts
 src/server/generated
 
+# Terraform infrastructure and local state/vars
+infra
+
 # local agent workspace config
 .claude
 

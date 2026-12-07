@@ -1,6 +1,6 @@
 # 0036. Manage AWS infrastructure in `infra/` with pinned Terraform, S3 native locking and out-of-state secrets
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
 - **Decided by:** Luke, approving the Phase 6 plan
 - **Phase / brief:** Phase 6, PR 1 (Terraform foundations)

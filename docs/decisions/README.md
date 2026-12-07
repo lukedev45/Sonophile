@@ -48,7 +48,7 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0033](0033-timezone-session-kind-and-storage-v4.md)     | Add boundary `Intl` local dates, guest storage v4 and additive time-zone/goal schema         | 5     | Accepted           |
 | [0034](0034-unified-summary-api-and-server-authority.md) | Compute account summaries on demand via `GET /api/me/summary` with server authority          | 5     | Accepted           |
 | [0035](0035-weighted-review-sessions.md)                 | Weighted review sessions with per-question vocabularies and server selection                 | 5     | Accepted           |
-| [0036](0036-terraform-foundations-and-state-backend.md)  | Manage AWS infrastructure in `infra/` with pinned Terraform, S3 locking and no-state secrets | 6     | Proposed           |
-| [0037](0037-deploy-gates-integration-and-e2e.md)         | Gate every deploy on integration tests, full-skill E2E and axe WCAG 2.2 AA checks            | 6     | Proposed           |
-| [0038](0038-monitoring-sentry-cloudwatch-alarms.md)      | Add Sentry EU (zero PII), CloudWatch Logs dual-logging and five SNS alarms                   | 6     | Proposed           |
-| [0039](0039-csp-and-security-headers.md)                 | Add static CSP, HSTS, `poweredByHeader: false` and Dependabot while keeping static pages     | 6     | Proposed           |
+| [0036](0036-terraform-foundations-and-state-backend.md)  | Manage AWS infrastructure in `infra/` with pinned Terraform, S3 locking and no-state secrets | 6     | Accepted           |
+| [0037](0037-deploy-gates-integration-and-e2e.md)         | Gate every deploy on integration tests, full-skill E2E and axe WCAG 2.2 AA checks            | 6     | Accepted           |
+| [0038](0038-monitoring-sentry-cloudwatch-alarms.md)      | Add Sentry EU (zero PII), CloudWatch Logs dual-logging and five SNS alarms                   | 6     | Accepted           |
+| [0039](0039-csp-and-security-headers.md)                 | Add static CSP, HSTS, `poweredByHeader: false` and Dependabot while keeping static pages     | 6     | Accepted           |

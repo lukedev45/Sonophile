@@ -1,6 +1,6 @@
 # 0038. Production observability with Sentry EU, CloudWatch Logs dual-logging and SNS alarms
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 - **Decided by:** Luke, approving the Phase 6 plan
 - **Phase / brief:** Phase 6, PR 5 (Monitoring, logging and alarms)
