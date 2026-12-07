@@ -1,6 +1,6 @@
 # 0037. Gate every deploy on integration tests, full-skill E2E and axe checks
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 - **Decided by:** Luke, approving the Phase 6 plan
 - **Phase / brief:** Phase 6, PR 4 (Full-skill E2E, axe checks and deploy gates)

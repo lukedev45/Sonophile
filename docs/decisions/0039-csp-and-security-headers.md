@@ -1,6 +1,6 @@
 # 0039. Static Content-Security-Policy, HSTS, poweredByHeader and Dependabot
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 - **Decided by:** Luke, approving the Phase 6 plan (Option A)
 - **Phase / brief:** Phase 6, PR 9 (Security review and fixes)
