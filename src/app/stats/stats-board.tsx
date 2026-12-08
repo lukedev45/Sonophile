@@ -34,21 +34,54 @@ function statusLabel(status: LevelStatus): string {
   }
 }
 
+function accuracyBarColor(percent: number): string {
+  if (percent >= 85) return "bg-bar-high";
+  if (percent >= 60) return "bg-bar-mid";
+  return "bg-bar-low";
+}
+
 function WeeklyAccuracyStrip({
   buckets,
 }: Readonly<{ buckets: readonly WeeklyAccuracyBucket[] }>) {
   return (
     <section
       aria-labelledby="weekly-accuracy-heading"
-      className="rounded-xl border border-gray-300 bg-white p-5"
+      className="rounded-xl border border-border bg-surface p-5"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="weekly-accuracy-heading" className="text-lg font-semibold">
           Last {WEEKLY_STRIP_WEEKS} weeks
         </h2>
-        <p className="text-xs text-gray-600">
+        <p className="text-xs text-ink-muted">
           Rolling 7-day accuracy across all skills, ending today
         </p>
+      </div>
+
+      <div
+        aria-label="Accuracy legend"
+        className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-surface-subtle px-3 py-2 text-xs text-ink-secondary"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2.5 rounded-full bg-bar-high"
+          />
+          85%+ strong
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2.5 rounded-full bg-bar-mid"
+          />
+          60–84% building
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2.5 rounded-full bg-bar-low"
+          />
+          Under 60% needs practice
+        </span>
       </div>
 
       <ol
@@ -71,25 +104,25 @@ function WeeklyAccuracyStrip({
               title={formatWeekBarLabel(bucket)}
               className="flex flex-col items-center gap-1.5"
             >
-              <span className="text-xs font-medium text-gray-800">
+              <span className="text-xs font-medium text-ink">
                 {bucket.percent === null ? "—" : `${bucket.percent}%`}
               </span>
               <div
                 aria-hidden="true"
                 className={
                   hasData
-                    ? "flex h-28 w-full items-end overflow-hidden rounded-md border border-gray-300 bg-gray-100 p-0.5"
-                    : "flex h-28 w-full items-end overflow-hidden rounded-md border border-dashed border-gray-300 bg-gray-50 p-0.5"
+                    ? "flex h-28 w-full items-end overflow-hidden rounded-md border border-border bg-surface-muted p-0.5"
+                    : "flex h-28 w-full items-end overflow-hidden rounded-md border border-dashed border-border-strong bg-surface-subtle p-0.5"
                 }
               >
-                {hasData && (
+                {hasData && bucket.percent !== null && (
                   <div
-                    className="w-full rounded-xs bg-gray-900 transition-[height] motion-reduce:transition-none"
+                    className={`w-full rounded-xs transition-[height] motion-reduce:transition-none ${accuracyBarColor(bucket.percent)}`}
                     style={{ height: `${barHeight}%` }}
                   />
                 )}
               </div>
-              <span className="text-[11px] text-gray-600">
+              <span className="text-[11px] text-ink-muted">
                 {formatShortLocalDate(bucket.endDate)}
               </span>
               <span className="sr-only">{formatWeekRange(bucket)}</span>
@@ -113,7 +146,7 @@ export function StatsBoard() {
 
   if (status === "loading" && summary === null) {
     return (
-      <p className="mt-6 text-sm text-gray-600" role="status">
+      <p className="mt-6 text-sm text-ink-muted" role="status">
         Loading your stats…
       </p>
     );
@@ -121,11 +154,11 @@ export function StatsBoard() {
 
   if (status === "error" && summary === null) {
     return (
-      <section className="mt-6 rounded-xl border border-gray-300 bg-white p-6">
-        <h2 className="text-lg font-semibold text-gray-900">
+      <section className="mt-6 rounded-xl border border-border bg-surface p-6">
+        <h2 className="text-lg font-semibold text-ink">
           Could not load your stats
         </h2>
-        <p className="mt-1 text-sm text-gray-600">
+        <p className="mt-1 text-sm text-ink-muted">
           Check your connection and try again.
         </p>
         <button
@@ -143,10 +176,10 @@ export function StatsBoard() {
     return (
       <section
         data-testid="stats-empty"
-        className="mt-6 rounded-xl border border-gray-300 bg-white p-6"
+        className="mt-6 rounded-xl border border-border bg-surface p-6"
       >
-        <h2 className="text-lg font-semibold text-gray-900">No stats yet</h2>
-        <p className="mt-2 max-w-prose text-sm text-gray-600">
+        <h2 className="text-lg font-semibold text-ink">No stats yet</h2>
+        <p className="mt-2 max-w-prose text-sm text-ink-muted">
           Your accuracy over the last {ACCURACY_WINDOW_DAYS} days, weekly
           progress and most common mix-ups will appear here after you answer
           your first questions.
@@ -174,7 +207,7 @@ export function StatsBoard() {
       {mode === "account" && pendingUploadCount > 0 && (
         <p
           role="status"
-          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          className="rounded-lg border border-warning-border-subtle bg-warning-bg px-3 py-2 text-xs text-warning-ink"
         >
           {pendingUploadCount} unsent{" "}
           {pendingUploadCount === 1 ? "question" : "questions"} waiting to sync
@@ -186,7 +219,7 @@ export function StatsBoard() {
         <div
           role="group"
           aria-label="Accuracy time window"
-          className="inline-flex rounded-lg border border-gray-300 bg-gray-50 p-1"
+          className="inline-flex rounded-lg border border-border-strong bg-surface-subtle p-1"
         >
           <button
             type="button"
@@ -194,8 +227,8 @@ export function StatsBoard() {
             onClick={() => setWindowChoice("30d")}
             className={
               windowChoice === "30d"
-                ? "min-h-9 rounded-md bg-black px-3 py-1.5 text-sm font-medium text-white"
-                : "min-h-9 rounded-md px-3 py-1.5 text-sm font-medium text-gray-700 hover:text-black"
+                ? "min-h-9 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink"
+                : "min-h-9 rounded-md px-3 py-1.5 text-sm font-medium text-ink-secondary hover:text-ink"
             }
           >
             Last {ACCURACY_WINDOW_DAYS} days
@@ -206,15 +239,15 @@ export function StatsBoard() {
             onClick={() => setWindowChoice("all")}
             className={
               windowChoice === "all"
-                ? "min-h-9 rounded-md bg-black px-3 py-1.5 text-sm font-medium text-white"
-                : "min-h-9 rounded-md px-3 py-1.5 text-sm font-medium text-gray-700 hover:text-black"
+                ? "min-h-9 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink"
+                : "min-h-9 rounded-md px-3 py-1.5 text-sm font-medium text-ink-secondary hover:text-ink"
             }
           >
             All time
           </button>
         </div>
 
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-ink-muted">
           Showing{" "}
           {windowChoice === "30d"
             ? `last ${ACCURACY_WINDOW_DAYS} days`
@@ -224,31 +257,31 @@ export function StatsBoard() {
       </div>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-gray-300 bg-white p-4">
-          <dt className="text-xs font-medium text-gray-600">Total XP</dt>
-          <dd className="mt-1 text-2xl font-semibold text-gray-900">
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <dt className="text-xs font-medium text-ink-muted">Total XP</dt>
+          <dd className="mt-1 text-2xl font-semibold text-ink">
             {summary.totalXp} XP
           </dd>
         </div>
-        <div className="rounded-xl border border-gray-300 bg-white p-4">
-          <dt className="text-xs font-medium text-gray-600">Current streak</dt>
-          <dd className="mt-1 text-2xl font-semibold text-gray-900">
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <dt className="text-xs font-medium text-ink-muted">Current streak</dt>
+          <dd className="mt-1 text-2xl font-semibold text-ink">
             {summary.currentStreak}{" "}
             {summary.currentStreak === 1 ? "day" : "days"}
           </dd>
         </div>
-        <div className="rounded-xl border border-gray-300 bg-white p-4">
-          <dt className="text-xs font-medium text-gray-600">Longest streak</dt>
-          <dd className="mt-1 text-2xl font-semibold text-gray-900">
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <dt className="text-xs font-medium text-ink-muted">Longest streak</dt>
+          <dd className="mt-1 text-2xl font-semibold text-ink">
             {summary.longestStreak}{" "}
             {summary.longestStreak === 1 ? "day" : "days"}
           </dd>
         </div>
-        <div className="rounded-xl border border-gray-300 bg-white p-4">
-          <dt className="text-xs font-medium text-gray-600">
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <dt className="text-xs font-medium text-ink-muted">
             Questions ({windowChoice === "30d" ? "30d" : "all time"})
           </dt>
-          <dd className="mt-1 text-2xl font-semibold text-gray-900">
+          <dd className="mt-1 text-2xl font-semibold text-ink">
             {totalQuestionsInWindow}
           </dd>
         </div>
@@ -278,17 +311,17 @@ export function StatsBoard() {
             <section
               key={skill.id}
               aria-labelledby={`stats-skill-${skill.id}`}
-              className="rounded-xl border border-gray-300 bg-white p-5"
+              className="rounded-xl border border-border bg-surface p-5"
             >
-              <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-gray-200 pb-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-border pb-4">
                 <div>
                   <h2
                     id={`stats-skill-${skill.id}`}
-                    className="text-xl font-semibold text-gray-900"
+                    className="text-xl font-semibold text-ink"
                   >
                     {skill.name}
                   </h2>
-                  <p className="mt-1 text-sm text-gray-600">
+                  <p className="mt-1 text-sm text-ink-muted">
                     {formatQuestionCount(activeQuestions)} answered ·{" "}
                     {skillSummary.passedCount} of {skillSummary.totalLevels}{" "}
                     levels passed
@@ -296,10 +329,10 @@ export function StatsBoard() {
                 </div>
 
                 <div className="text-right">
-                  <p className="text-2xl font-bold text-gray-900">
+                  <p className="text-2xl font-bold text-ink">
                     {formatAccuracyPercent(activeAccuracy)}
                   </p>
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-ink-muted">
                     {activeAccuracy.itemsTotal > 0
                       ? `${activeAccuracy.itemsCorrect} of ${activeAccuracy.itemsTotal} items`
                       : "No items in window"}
@@ -312,7 +345,7 @@ export function StatsBoard() {
 
               <div className="mt-4 grid gap-6 lg:grid-cols-2">
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-900">
+                  <h3 className="text-sm font-semibold text-ink">
                     Accuracy by level
                   </h3>
                   <ol className="mt-2 grid gap-2">
@@ -337,17 +370,17 @@ export function StatsBoard() {
                       return (
                         <li
                           key={level.id}
-                          className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm"
+                          className="rounded-lg border border-border bg-surface-subtle px-3 py-2 text-sm"
                         >
                           <div className="flex items-baseline justify-between gap-2">
-                            <span className="font-medium text-gray-900">
+                            <span className="font-medium text-ink">
                               Level {index + 1} · {level.name}
                             </span>
-                            <span className="shrink-0 font-semibold text-gray-900">
+                            <span className="shrink-0 font-semibold text-ink">
                               {formatAccuracyPercent(accuracy)}
                             </span>
                           </div>
-                          <div className="mt-1 flex items-center justify-between gap-2 text-xs text-gray-600">
+                          <div className="mt-1 flex items-center justify-between gap-2 text-xs text-ink-muted">
                             <span>
                               {statusLabel(levelStatus)} ·{" "}
                               {formatQuestionCount(questions)}
@@ -362,10 +395,10 @@ export function StatsBoard() {
                           {accuracy.percent !== null && (
                             <div
                               aria-hidden="true"
-                              className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-gray-200"
+                              className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted"
                             >
                               <div
-                                className="h-full rounded-full bg-gray-900"
+                                className={`h-full rounded-full ${accuracyBarColor(accuracy.percent)}`}
                                 style={{ width: `${accuracy.percent}%` }}
                               />
                             </div>
@@ -378,16 +411,16 @@ export function StatsBoard() {
 
                 <div>
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-gray-900">
+                    <h3 className="text-sm font-semibold text-ink">
                       Most common mix-ups
                     </h3>
-                    <span className="text-xs text-gray-600">
+                    <span className="text-xs text-ink-muted">
                       Last {MIXUP_WINDOW_ITEMS} items
                     </span>
                   </div>
 
                   {skillSummary.topMixUps.length === 0 ? (
-                    <p className="mt-2 text-sm text-gray-600">
+                    <p className="mt-2 text-sm text-ink-muted">
                       {skillSummary.itemsAnsweredAllTime === 0
                         ? "No items answered in this skill yet."
                         : "No mix-ups recorded in this skill."}
@@ -397,7 +430,7 @@ export function StatsBoard() {
                       {skillSummary.topMixUps.map((confusion) => (
                         <li
                           key={`${confusion.asked}→${confusion.given}`}
-                          className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-gray-900"
+                          className="rounded-lg border border-border bg-surface-subtle px-3 py-2 text-ink"
                         >
                           {formatMixUpLine(confusion)}
                         </li>
@@ -410,13 +443,13 @@ export function StatsBoard() {
                       <Link
                         href={`/practice/review/${skill.id}`}
                         aria-label={`Review these (${skill.name})`}
-                        className="inline-flex min-h-10 items-center justify-center rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+                        className="inline-flex min-h-10 items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover"
                       >
                         Review these
                       </Link>
                     </div>
                   ) : (
-                    <p className="mt-3 text-xs text-gray-600">
+                    <p className="mt-3 text-xs text-ink-muted">
                       {formatReviewUnlockHint(
                         skillSummary.itemsAnsweredAllTime,
                       )}

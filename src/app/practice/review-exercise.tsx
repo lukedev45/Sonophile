@@ -470,12 +470,12 @@ export function ReviewExercise({ skillId }: Readonly<{ skillId: SkillId }>) {
     return (
       <section
         data-testid="review-locked"
-        className="mt-6 rounded-xl border border-dashed border-gray-400 bg-gray-50 p-6"
+        className="mt-6 rounded-xl border border-dashed border-border-strong bg-surface-subtle p-6"
       >
-        <h2 className="text-lg font-semibold text-gray-900">
+        <h2 className="text-lg font-semibold text-ink">
           Review unlocks at {REVIEW_MIN_ITEMS} items
         </h2>
-        <p className="mt-2 text-sm text-gray-700">
+        <p className="mt-2 text-sm text-ink-secondary">
           You have answered {itemsAnswered} of {REVIEW_MIN_ITEMS} items in{" "}
           {skill.name}. Answer {remaining} more{" "}
           {remaining === 1 ? "item" : "items"} so we have enough history to
@@ -496,7 +496,7 @@ export function ReviewExercise({ skillId }: Readonly<{ skillId: SkillId }>) {
   let body: ReactNode;
   if (authPending || (summaryStatus === "loading" && summary === null)) {
     body = (
-      <p className="mt-6 text-sm text-gray-600" role="status">
+      <p className="mt-6 text-sm text-ink-muted" role="status">
         Preparing your review…
       </p>
     );
@@ -505,18 +505,18 @@ export function ReviewExercise({ skillId }: Readonly<{ skillId: SkillId }>) {
       case "idle":
       case "loading":
         body = (
-          <p className="mt-6 text-sm text-gray-600" role="status">
+          <p className="mt-6 text-sm text-ink-muted" role="status">
             Preparing your review…
           </p>
         );
         break;
       case "error":
         body = (
-          <section className="mt-6 rounded-xl border border-gray-300 bg-white p-6">
-            <h2 className="text-lg font-semibold text-gray-900">
+          <section className="mt-6 rounded-xl border border-border bg-surface p-6">
+            <h2 className="text-lg font-semibold text-ink">
               Could not prepare your review
             </h2>
-            <p className="mt-1 text-sm text-gray-600">
+            <p className="mt-1 text-sm text-ink-muted">
               Check your connection and try again.
             </p>
             <button
@@ -564,7 +564,7 @@ export function ReviewExercise({ skillId }: Readonly<{ skillId: SkillId }>) {
       className="mx-auto max-w-md px-4 py-8"
     >
       <p className="text-sm">
-        <Link href="/practice" className="text-gray-600 underline">
+        <Link href="/practice" className="text-ink-muted underline">
           All levels
         </Link>
       </p>

@@ -35,41 +35,41 @@ export function DeterminismCheck() {
   const passed = results?.every((result) => result.pass);
 
   return (
-    <section className="mt-10 border-t pt-6">
+    <section className="mt-10 border-t border-border pt-6">
       <h2 className="text-xl font-semibold">Determinism self-check</h2>
-      <p className="mt-1 text-sm text-gray-600">
+      <p className="mt-1 text-sm text-ink-muted">
         Generates every golden melody and progression in this browser and
         compares it with the output locked in the tests.
       </p>
       <button
         type="button"
-        className="mt-3 rounded border px-4 py-2"
+        className="mt-3 rounded border border-border-strong bg-surface px-4 py-2 text-ink hover:bg-surface-subtle"
         onClick={run}
       >
         Run self-check
       </button>
 
       {problem !== undefined && (
-        <p className="mt-3 font-semibold text-red-700" role="alert">
+        <p className="mt-3 font-semibold text-danger-ink" role="alert">
           FAIL: {problem}
         </p>
       )}
       {results !== undefined && (
         <div className="mt-3">
           <p
-            className={`font-semibold ${passed ? "text-green-700" : "text-red-700"}`}
+            className={`font-semibold ${passed ? "text-success-ink" : "text-danger-ink"}`}
             role="status"
           >
             {passed ? "PASS" : "FAIL"}:{" "}
             {results.filter((result) => result.pass).length} of {results.length}{" "}
             golden cases match
           </p>
-          <p className="mt-1 break-all text-xs text-gray-600">{browser}</p>
+          <p className="mt-1 break-all text-xs text-ink-muted">{browser}</p>
           <ul className="mt-2 font-mono text-xs">
             {results.map((result) => (
               <li
                 key={result.name}
-                className={result.pass ? "" : "text-red-700"}
+                className={result.pass ? "" : "text-danger-ink"}
               >
                 {result.pass ? "✓" : "✗"} {result.name}: {result.actual}
                 {result.pass ? "" : ` (expected ${result.expected})`}

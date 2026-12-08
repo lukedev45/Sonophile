@@ -60,7 +60,7 @@ export function SignInForm({
   return (
     <div className="grid gap-6">
       {!configured && (
-        <p className="rounded-lg border border-gray-300 bg-gray-50 p-4 text-sm text-gray-700">
+        <p className="rounded-lg border border-border bg-surface-subtle p-4 text-sm text-ink-secondary">
           Sign-in is not configured in this environment. You can still practise
           as a guest.
         </p>
@@ -71,17 +71,17 @@ export function SignInForm({
           type="button"
           disabled={busy}
           onClick={() => void handleGoogleSignIn()}
-          className="flex min-h-11 w-full items-center justify-center rounded-lg bg-black px-4 py-2.5 text-base font-medium text-white disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-base font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50"
         >
           Continue with Google
         </button>
       )}
 
       {configured && googleEnabled && magicLinkEnabled && (
-        <div className="flex items-center gap-3 text-xs text-gray-600">
-          <hr className="flex-1 border-gray-200" />
+        <div className="flex items-center gap-3 text-xs text-ink-muted">
+          <hr className="flex-1 border-border" />
           <span>or</span>
-          <hr className="flex-1 border-gray-200" />
+          <hr className="flex-1 border-border" />
         </div>
       )}
 
@@ -101,12 +101,12 @@ export function SignInForm({
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             placeholder="you@example.com"
-            className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-base"
+            className="min-h-11 rounded-lg border border-border-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-muted"
           />
           <button
             type="submit"
             disabled={busy}
-            className="flex min-h-11 w-full items-center justify-center rounded-lg border border-gray-900 px-4 py-2.5 text-base font-medium text-gray-900 hover:bg-gray-50 disabled:opacity-50"
+            className="flex min-h-11 w-full items-center justify-center rounded-lg border border-accent bg-surface px-4 py-2.5 text-base font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
           >
             {busy ? "Sending..." : "Email me a sign-in link"}
           </button>
@@ -116,7 +116,7 @@ export function SignInForm({
       {sentTo !== null && (
         <p
           role="status"
-          className="rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-900"
+          className="rounded-lg border border-success-border bg-success-bg p-4 text-sm text-success-ink"
         >
           Check {sentTo} for your single-use sign-in link. It expires in 10
           minutes.
@@ -126,13 +126,13 @@ export function SignInForm({
       {error !== null && (
         <p
           role="alert"
-          className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900"
+          className="rounded-lg border border-danger-border bg-danger-bg p-4 text-sm text-danger-ink"
         >
           {error}
         </p>
       )}
 
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-ink-muted">
         Read our{" "}
         <Link href="/privacy" className="underline">
           privacy notice

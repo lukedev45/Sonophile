@@ -83,7 +83,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
       <legend>
         {label}
         {hint === undefined ? null : (
-          <span className="text-gray-600"> {hint}</span>
+          <span className="text-ink-muted"> {hint}</span>
         )}
       </legend>
       <div className="mt-1 flex flex-wrap gap-3">
@@ -102,9 +102,9 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
   );
 
   return (
-    <section className="mt-10 border-t pt-6">
+    <section className="mt-10 border-t border-border pt-6">
       <h2 className="text-xl font-semibold">Progression generator</h2>
-      <p className="mt-1 text-sm text-gray-600">
+      <p className="mt-1 text-sm text-ink-muted">
         Version {PROGRESSION_GENERATOR_VERSION}. The same seed and settings
         always give the same progression.
       </p>
@@ -113,7 +113,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
         <label className="flex flex-col gap-1 text-sm">
           Seed
           <input
-            className="w-36 rounded border px-2 py-1 font-mono"
+            className="w-36 rounded border border-border-strong bg-surface px-2 py-1 font-mono text-ink"
             inputMode="numeric"
             value={seedText}
             onChange={(event) => {
@@ -125,20 +125,20 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
         </label>
         <button
           type="button"
-          className="rounded border px-3 py-1"
+          className="rounded border border-border-strong bg-surface px-3 py-1 text-ink hover:bg-surface-subtle"
           onClick={() => chooseSeed(randomSeed())}
         >
           Random seed
         </button>
         <button
           type="button"
-          className="rounded border px-3 py-1"
+          className="rounded border border-border-strong bg-surface px-3 py-1 text-ink hover:bg-surface-subtle"
           onClick={() => chooseSeed(nextSeed(seed))}
         >
           Next seed
         </button>
         {parseSeed(seedText) === undefined && (
-          <span className="text-sm text-red-700">
+          <span className="text-sm text-danger-ink">
             A seed is a whole number from 0 to 2147483647.
           </span>
         )}
@@ -152,7 +152,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
               <button
                 key={name}
                 type="button"
-                className="rounded border px-3 py-1"
+                className="rounded border border-border-strong bg-surface px-3 py-1 text-ink hover:bg-surface-subtle"
                 onClick={() =>
                   setForm(formFromProgressionRecipe(PROGRESSION_PRESETS[name]))
                 }
@@ -167,7 +167,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
               <button
                 key={level.id}
                 type="button"
-                className="rounded border px-3 py-1"
+                className="rounded border border-border-strong bg-surface px-3 py-1 text-ink hover:bg-surface-subtle"
                 title={level.name}
                 onClick={() =>
                   setForm(formFromProgressionRecipe(level.progression))
@@ -177,7 +177,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
               </button>
             ))}
           </div>
-          <p className="mt-1 text-xs text-gray-600">
+          <p className="mt-1 text-xs text-ink-muted">
             A level button sets the generator only. In a real question the seed
             also picks the key.
           </p>
@@ -188,7 +188,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
         <label className="flex flex-col gap-1 text-sm">
           Length
           <select
-            className="rounded border px-2 py-1"
+            className="rounded border border-border-strong bg-surface px-2 py-1 text-ink"
             value={form.length}
             onChange={(event) => update({ length: Number(event.target.value) })}
           >
@@ -237,9 +237,9 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
         )}
       </div>
 
-      <div className="mt-6 rounded border p-4">
+      <div className="mt-6 rounded border border-border bg-surface p-4">
         {progression === undefined ? (
-          <p className="text-sm text-red-700" role="alert">
+          <p className="text-sm text-danger-ink" role="alert">
             {problem}
           </p>
         ) : (
@@ -249,7 +249,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
                 .map((chord) => displayNumeral(formatRomanNumeral(chord)))
                 .join("  ")}
             </p>
-            <p className="font-mono text-sm text-gray-600">
+            <p className="font-mono text-sm text-ink-muted">
               {progression.chords
                 .map((chord) =>
                   chordTones(musicalKey, chord).map(formatPitchClass).join("-"),
@@ -261,7 +261,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
         <div className="mt-3 flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded bg-black px-4 py-2 text-white disabled:opacity-40"
+            className="rounded bg-accent px-4 py-2 text-accent-ink hover:bg-accent-hover disabled:opacity-40"
             disabled={progression === undefined}
             onClick={() => {
               if (progression !== undefined) {
@@ -276,7 +276,7 @@ export function ProgressionPanel({ musicalKey, play }: Props) {
           </button>
           <button
             type="button"
-            className="rounded bg-black px-4 py-2 text-white disabled:opacity-40"
+            className="rounded bg-accent px-4 py-2 text-accent-ink hover:bg-accent-hover disabled:opacity-40"
             disabled={
               progression === undefined || !hasDefaultCadence(musicalKey.mode)
             }

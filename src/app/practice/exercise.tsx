@@ -315,7 +315,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
       className="mx-auto max-w-md px-4 py-8"
     >
       <p className="text-sm">
-        <Link href="/practice" className="text-gray-600 underline">
+        <Link href="/practice" className="text-ink-muted underline">
           All levels
         </Link>
       </p>

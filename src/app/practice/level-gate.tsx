@@ -28,12 +28,12 @@ export function LevelGate({ entry }: Readonly<{ entry: LevelEntry }>) {
         className="mx-auto max-w-md px-4 py-8"
       >
         <p className="text-sm">
-          <Link href="/practice" className="text-gray-600 underline">
+          <Link href="/practice" className="text-ink-muted underline">
             All levels
           </Link>
         </p>
         <h1 className="mt-2 text-xl font-bold">{levelTitle(entry)}</h1>
-        <p className="mt-6 text-sm text-gray-600" role="status">
+        <p className="mt-6 text-sm text-ink-muted" role="status">
           Checking your progress…
         </p>
       </main>
@@ -70,7 +70,7 @@ export function LevelGate({ entry }: Readonly<{ entry: LevelEntry }>) {
       className="mx-auto max-w-md px-4 py-8"
     >
       <p className="text-sm">
-        <Link href="/practice" className="text-gray-600 underline">
+        <Link href="/practice" className="text-ink-muted underline">
           All levels
         </Link>
       </p>
@@ -78,9 +78,9 @@ export function LevelGate({ entry }: Readonly<{ entry: LevelEntry }>) {
 
       <section
         aria-label="Locked level"
-        className="mt-6 grid gap-4 rounded-xl border border-dashed border-gray-400 bg-gray-50 p-5"
+        className="mt-6 grid gap-4 rounded-xl border border-dashed border-border-strong bg-surface-subtle p-5"
       >
-        <div className="flex items-center gap-2 font-semibold text-gray-900">
+        <div className="flex items-center gap-2 font-semibold text-ink">
           <svg
             aria-hidden="true"
             viewBox="0 0 16 16"
@@ -96,7 +96,7 @@ export function LevelGate({ entry }: Readonly<{ entry: LevelEntry }>) {
         </div>
 
         {previousEntry !== undefined && (
-          <p className="text-sm text-gray-700">
+          <p className="text-sm text-ink-secondary">
             Pass <strong>{levelTitle(previousEntry)}</strong> with{" "}
             {PASS_SCORE_PERCENT}% or more in a finished session to unlock this
             level.

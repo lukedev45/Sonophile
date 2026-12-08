@@ -63,8 +63,8 @@ export function FeedbackScreen({
             <span
               className={`flex h-12 min-w-12 items-center justify-center rounded-lg border-2 px-1 text-xl font-semibold ${
                 mark.correct
-                  ? "border-green-700 bg-green-50 text-green-900"
-                  : "border-red-700 bg-red-50 text-red-900"
+                  ? "border-success-border bg-success-bg text-success-ink"
+                  : "border-danger-border bg-danger-bg text-danger-ink"
               }`}
             >
               <span className="sr-only">
@@ -74,12 +74,12 @@ export function FeedbackScreen({
             </span>
             {/* Short enough to sit under the box with five notes or four chords at 375 px. */}
             {mark.correct ? (
-              <span className="text-sm font-medium text-green-800">
+              <span className="text-sm font-medium text-success-ink">
                 <span aria-hidden="true">✓</span>
                 <span className="sr-only">, right</span>
               </span>
             ) : (
-              <span className="text-sm font-medium text-red-800">
+              <span className="text-sm font-medium text-danger-ink">
                 <span aria-hidden="true">✗ </span>
                 <span className="sr-only">, wrong: it </span>was{" "}
                 {formatAnswer(mark.asked)}
@@ -90,17 +90,17 @@ export function FeedbackScreen({
       </ol>
 
       <p
-        className="mt-4 min-h-5 text-center text-xs font-semibold text-gray-800"
+        className="mt-4 min-h-5 text-center text-xs font-semibold text-ink"
         aria-live="polite"
       >
         {nowPlaying !== null && (
           <span
             data-testid="playing-indicator"
-            className="inline-flex items-center gap-2 rounded-full border border-gray-900 bg-gray-100 px-3 py-0.5"
+            className="inline-flex items-center gap-2 rounded-full border border-accent bg-surface-subtle px-3 py-0.5"
           >
             <span
               aria-hidden="true"
-              className="size-2 rounded-full bg-gray-900"
+              className="size-2 rounded-full bg-accent"
             />
             {nowPlaying}
           </span>
@@ -112,7 +112,7 @@ export function FeedbackScreen({
           type="button"
           className={`${secondaryButton} ${
             activeSound === "question"
-              ? "border-2 border-black bg-gray-100"
+              ? "border-2 border-accent bg-surface-muted"
               : ""
           }`}
           aria-pressed={activeSound === "question"}
@@ -123,7 +123,9 @@ export function FeedbackScreen({
         <button
           type="button"
           className={`${secondaryButton} ${
-            activeSound === "given" ? "border-2 border-black bg-gray-100" : ""
+            activeSound === "given"
+              ? "border-2 border-accent bg-surface-muted"
+              : ""
           }`}
           aria-pressed={activeSound === "given"}
           onClick={() => send({ type: "hear", sound: "given" })}
@@ -144,7 +146,7 @@ export function FeedbackScreen({
         {last ? "See results" : "Next question"}
       </button>
 
-      <p className="mt-6 hidden text-center text-xs text-gray-600 sm:block">
+      <p className="mt-6 hidden text-center text-xs text-ink-muted sm:block">
         Keys: Enter goes on · C plays the cadence · R the correct{" "}
         {copy.shortcutNoun} · M your answer
       </p>

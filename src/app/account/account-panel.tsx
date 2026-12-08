@@ -132,7 +132,7 @@ export function AccountPanel({
         <h2 id="goal-heading" className="text-lg font-semibold">
           Daily goal
         </h2>
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-ink-secondary">
           Choose how many finished sessions you aim for each day. Today:{" "}
           <strong>
             {sessionsToday} of {activeGoal}{" "}
@@ -156,8 +156,8 @@ export function AccountPanel({
                 onClick={() => void handleGoalChange(option)}
                 className={
                   selected
-                    ? "min-h-11 rounded-lg bg-black px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-                    : "min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 disabled:opacity-50"
+                    ? "min-h-11 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50"
+                    : "min-h-11 rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
                 }
               >
                 {option} {option === 1 ? "session" : "sessions"}
@@ -171,14 +171,14 @@ export function AccountPanel({
         <h2 id="profile-heading" className="text-lg font-semibold">
           Profile
         </h2>
-        <dl className="grid gap-2 rounded-lg border border-gray-200 p-4 text-sm">
+        <dl className="grid gap-2 rounded-lg border border-border bg-surface p-4 text-sm">
           <div>
-            <dt className="text-gray-600">Name</dt>
-            <dd className="font-medium text-gray-900">{name}</dd>
+            <dt className="text-ink-muted">Name</dt>
+            <dd className="font-medium text-ink">{name}</dd>
           </div>
           <div>
-            <dt className="text-gray-600">Email</dt>
-            <dd className="font-medium text-gray-900">{email}</dd>
+            <dt className="text-ink-muted">Email</dt>
+            <dd className="font-medium text-ink">{email}</dd>
           </div>
         </dl>
         <div className="flex flex-wrap gap-3">
@@ -186,14 +186,14 @@ export function AccountPanel({
             type="button"
             disabled={signingOut}
             onClick={() => void handleSignOutClick()}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-900 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-accent bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
           >
             {signingOut ? "Signing out..." : "Sign out"}
           </button>
           <a
             href="/api/account/export"
             download="sonophile-data.json"
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-subtle"
           >
             Download my data
           </a>
@@ -202,7 +202,7 @@ export function AccountPanel({
         {unsentWarningCount !== null && (
           <div
             role="alert"
-            className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+            className="rounded-lg border border-warning-border bg-warning-bg p-4 text-sm text-warning-ink"
           >
             <p className="font-medium">
               You have {unsentWarningCount} unsent{" "}
@@ -214,7 +214,7 @@ export function AccountPanel({
                 type="button"
                 disabled={signingOut}
                 onClick={() => void completeSignOut()}
-                className="inline-flex min-h-10 items-center justify-center rounded-md bg-amber-900 px-3 py-1.5 font-medium text-white disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center rounded-md bg-warning-solid px-3 py-1.5 font-medium text-warning-solid-ink disabled:opacity-50"
               >
                 Sign out anyway
               </button>
@@ -222,7 +222,7 @@ export function AccountPanel({
                 type="button"
                 disabled={signingOut}
                 onClick={() => setUnsentWarningCount(null)}
-                className="inline-flex min-h-10 items-center justify-center rounded-md border border-amber-400 bg-white px-3 py-1.5 font-medium text-amber-950 disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center rounded-md border border-warning-border bg-surface px-3 py-1.5 font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -233,12 +233,15 @@ export function AccountPanel({
 
       <section
         aria-labelledby="delete-heading"
-        className="grid gap-3 rounded-lg border border-red-200 p-4"
+        className="grid gap-3 rounded-lg border border-danger-border-subtle bg-surface p-4"
       >
-        <h2 id="delete-heading" className="text-lg font-semibold text-red-900">
+        <h2
+          id="delete-heading"
+          className="text-lg font-semibold text-danger-ink"
+        >
           Delete my account
         </h2>
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-ink-secondary">
           Deleting your account permanently removes your profile, sessions and
           all saved practice attempts right away. This cannot be undone.
         </p>
@@ -256,12 +259,12 @@ export function AccountPanel({
             value={confirmation}
             onChange={(event) => setConfirmation(event.target.value)}
             placeholder="DELETE"
-            className="min-h-11 rounded-lg border border-gray-300 px-3 py-2 text-base"
+            className="min-h-11 rounded-lg border border-border-strong bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-muted"
           />
           <button
             type="submit"
             disabled={deleting || confirmation !== "DELETE"}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-40"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-danger-solid px-4 py-2 text-sm font-medium text-danger-solid-ink hover:bg-danger-solid-hover disabled:opacity-40"
           >
             {deleting ? "Deleting..." : "Delete my account"}
           </button>
@@ -271,7 +274,7 @@ export function AccountPanel({
       {error !== null && (
         <p
           role="alert"
-          className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900"
+          className="rounded-lg border border-danger-border bg-danger-bg p-4 text-sm text-danger-ink"
         >
           {error}
         </p>

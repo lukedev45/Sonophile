@@ -86,7 +86,7 @@ export function GuestImportBanner({ onImported }: GuestImportBannerProps) {
   return (
     <aside
       aria-label="Import local practice"
-      className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-gray-900"
+      className="rounded-lg border border-info-border bg-info-bg p-4 text-sm text-info-ink"
     >
       <p className="font-medium">
         Add the {count} {noun} practised on this device to your account?
@@ -96,7 +96,7 @@ export function GuestImportBanner({ onImported }: GuestImportBannerProps) {
           type="button"
           disabled={importing}
           onClick={() => void handleAccept()}
-          className="inline-flex min-h-10 items-center justify-center rounded-md bg-black px-4 py-1.5 font-medium text-white disabled:opacity-50"
+          className="inline-flex min-h-10 items-center justify-center rounded-md bg-accent px-4 py-1.5 font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50"
         >
           {importing ? "Adding..." : "Yes"}
         </button>
@@ -104,13 +104,13 @@ export function GuestImportBanner({ onImported }: GuestImportBannerProps) {
           type="button"
           disabled={importing}
           onClick={handleDecline}
-          className="inline-flex min-h-10 items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-1.5 font-medium text-gray-900 hover:bg-gray-50 disabled:opacity-50"
+          className="inline-flex min-h-10 items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-1.5 font-medium text-ink hover:bg-surface-subtle disabled:opacity-50"
         >
           No
         </button>
       </div>
       {error !== null && (
-        <p role="alert" className="mt-2 text-xs text-red-800">
+        <p role="alert" className="mt-2 text-xs text-danger-ink">
           {error}
         </p>
       )}

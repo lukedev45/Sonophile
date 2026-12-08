@@ -5,6 +5,6 @@
 const base =
   "inline-flex min-h-11 touch-manipulation items-center justify-center rounded-lg px-4 py-2 font-medium disabled:cursor-not-allowed disabled:opacity-40";
 
-export const primaryButton = `${base} bg-black text-white`;
+export const primaryButton = `${base} bg-accent text-accent-ink hover:bg-accent-hover`;
 
-export const secondaryButton = `${base} border border-gray-400 bg-white`;
+export const secondaryButton = `${base} border border-border-strong bg-surface text-ink hover:bg-surface-subtle`;

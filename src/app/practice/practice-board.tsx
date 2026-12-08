@@ -16,7 +16,7 @@ function StatusBadge({
   switch (status) {
     case "passed":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-gray-900 bg-gray-900 px-2 py-0.5 text-xs font-medium text-white">
+        <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent px-2 py-0.5 text-xs font-medium text-accent-ink">
           <svg
             aria-hidden="true"
             viewBox="0 0 16 16"
@@ -32,17 +32,14 @@ function StatusBadge({
       );
     case "open":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-gray-900 bg-white px-2 py-0.5 text-xs font-medium text-gray-900">
-          <span
-            aria-hidden="true"
-            className="size-2 rounded-full bg-gray-900"
-          />
+        <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-surface px-2 py-0.5 text-xs font-medium text-ink">
+          <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
           {isContinue ? "Up next" : "Open"}
         </span>
       );
     case "locked":
       return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-gray-400 bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+        <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-border-strong bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-muted">
           <svg
             aria-hidden="true"
             viewBox="0 0 16 16"
@@ -63,13 +60,13 @@ function StatusBadge({
 function cardClassName(status: LevelStatus, isContinue: boolean): string {
   switch (status) {
     case "passed":
-      return "flex min-h-11 flex-col gap-1.5 rounded-lg border-2 border-gray-900 bg-gray-50 px-4 py-3 hover:bg-gray-100";
+      return "flex min-h-11 flex-col gap-1.5 rounded-lg border-2 border-accent bg-surface-subtle px-4 py-3 hover:bg-surface-muted";
     case "open":
       return isContinue
-        ? "flex min-h-11 flex-col gap-1.5 rounded-lg border-2 border-black bg-white px-4 py-3 shadow-xs hover:bg-gray-50"
-        : "flex min-h-11 flex-col gap-1.5 rounded-lg border border-gray-400 bg-white px-4 py-3 hover:bg-gray-50";
+        ? "flex min-h-11 flex-col gap-1.5 rounded-lg border-2 border-accent bg-surface px-4 py-3 shadow-xs hover:bg-surface-subtle"
+        : "flex min-h-11 flex-col gap-1.5 rounded-lg border border-border-strong bg-surface px-4 py-3 hover:bg-surface-subtle";
     case "locked":
-      return "flex min-h-11 flex-col gap-1.5 rounded-lg border border-dashed border-gray-400 bg-gray-50/70 px-4 py-3 text-gray-700 hover:bg-gray-100/70";
+      return "flex min-h-11 flex-col gap-1.5 rounded-lg border border-dashed border-border-strong bg-surface-subtle/70 px-4 py-3 text-ink-secondary hover:bg-surface-muted/70";
   }
 }
 
@@ -100,7 +97,7 @@ export function PracticeBoard() {
       {isSignedIn && pendingUploadCount > 0 && (
         <p
           role="status"
-          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          className="rounded-lg border border-warning-border-subtle bg-warning-bg px-3 py-2 text-xs text-warning-ink"
         >
           {pendingUploadCount} unsent{" "}
           {pendingUploadCount === 1 ? "question" : "questions"} waiting to sync
@@ -111,13 +108,13 @@ export function PracticeBoard() {
       {continueEntry !== undefined && (
         <section
           aria-label="Continue practising"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-gray-900 bg-white p-4"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-accent bg-surface p-4"
         >
           <div>
-            <p className="text-xs font-medium tracking-wide text-gray-600 uppercase">
+            <p className="text-xs font-medium tracking-wide text-ink-muted uppercase">
               {summary && summary.totalAttempts > 0 ? "Continue" : "Start here"}
             </p>
-            <p className="mt-0.5 text-lg font-semibold text-gray-900">
+            <p className="mt-0.5 text-lg font-semibold text-ink">
               {levelTitle(continueEntry)}
             </p>
           </div>
@@ -145,7 +142,7 @@ export function PracticeBoard() {
                 <h2 id={skill.id} className="text-xl font-semibold">
                   {skill.name}
                 </h2>
-                <span className="shrink-0 text-xs text-gray-600">
+                <span className="shrink-0 text-xs text-ink-muted">
                   {passedCount} of {skill.levels.length} passed
                 </span>
               </div>
@@ -173,15 +170,15 @@ export function PracticeBoard() {
                             <span
                               className={
                                 status === "locked"
-                                  ? "text-gray-600"
-                                  : "text-gray-700"
+                                  ? "text-ink-muted"
+                                  : "text-ink-secondary"
                               }
                             >
                               {" "}
                               · {level.name}
                             </span>
                           </span>
-                          <span className="shrink-0 text-xs text-gray-600">
+                          <span className="shrink-0 text-xs text-ink-muted">
                             {itemCount(level)}
                           </span>
                         </span>
@@ -192,7 +189,7 @@ export function PracticeBoard() {
                             isContinue={isContinue}
                           />
                           {progressLabel !== null && (
-                            <span className="text-xs text-gray-600">
+                            <span className="text-xs text-ink-muted">
                               {progressLabel}
                             </span>
                           )}
@@ -207,13 +204,13 @@ export function PracticeBoard() {
                 <Link
                   href={`/practice/review/${skill.id}`}
                   aria-label={`Review weak spots (${skill.name})`}
-                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-gray-900 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50"
+                  className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-accent bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-subtle"
                 >
                   Review weak spots
                 </Link>
               ) : (
                 (skillSummary?.itemsAnsweredAllTime ?? 0) > 0 && (
-                  <p className="mt-3 text-xs text-gray-600">
+                  <p className="mt-3 text-xs text-ink-muted">
                     Review unlocks at {REVIEW_MIN_ITEMS} items (
                     {skillSummary?.itemsAnsweredAllTime ?? 0}/{REVIEW_MIN_ITEMS}
                     )

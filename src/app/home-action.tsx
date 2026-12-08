@@ -16,7 +16,7 @@ export function HomeAction() {
     return (
       <Link
         href="/practice"
-        className="mt-8 inline-flex min-h-11 items-center justify-center rounded-lg bg-black px-6 py-3 text-lg font-medium text-white"
+        className="mt-8 inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-6 py-3 text-lg font-medium text-accent-ink hover:bg-accent-hover"
       >
         Start practising
       </Link>
@@ -34,18 +34,18 @@ export function HomeAction() {
   return (
     <section
       aria-label="Continue practising"
-      className="mt-8 grid gap-4 rounded-xl border-2 border-gray-900 bg-white p-5"
+      className="mt-8 grid gap-4 rounded-xl border-2 border-accent bg-surface p-5"
     >
       <div>
-        <p className="text-xs font-medium tracking-wide text-gray-600 uppercase">
+        <p className="text-xs font-medium tracking-wide text-ink-muted uppercase">
           Welcome back
         </p>
         {continueEntry !== undefined && (
-          <p className="mt-1 text-xl font-semibold text-gray-900">
+          <p className="mt-1 text-xl font-semibold text-ink">
             {levelTitle(continueEntry)}
           </p>
         )}
-        <p className="mt-1 text-sm text-gray-600">
+        <p className="mt-1 text-sm text-ink-muted">
           Streak: {streakLabel} · {summary.totalXp} XP ·{" "}
           {summary.dailyGoal.sessionsToday} of {summary.dailyGoal.target}{" "}
           {summary.dailyGoal.target === 1 ? "session" : "sessions"} today
@@ -55,19 +55,19 @@ export function HomeAction() {
       <div className="flex flex-wrap gap-3">
         <Link
           href={targetHref}
-          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-black px-6 py-2.5 text-base font-medium text-white"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-6 py-2.5 text-base font-medium text-accent-ink hover:bg-accent-hover"
         >
           Continue
         </Link>
         <Link
           href="/practice"
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-400 bg-white px-5 py-2.5 text-base font-medium text-gray-900 hover:bg-gray-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong bg-surface px-5 py-2.5 text-base font-medium text-ink hover:bg-surface-subtle"
         >
           See path
         </Link>
         <Link
           href="/stats"
-          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-gray-400 bg-white px-5 py-2.5 text-base font-medium text-gray-900 hover:bg-gray-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong bg-surface px-5 py-2.5 text-base font-medium text-ink hover:bg-surface-subtle"
         >
           Stats
         </Link>

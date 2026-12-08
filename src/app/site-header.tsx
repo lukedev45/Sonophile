@@ -6,6 +6,8 @@ import { DAILY_GOAL_OPTIONS, type DailyGoal } from "@/learning";
 import { openGuestStore } from "@/progress";
 import { authClient } from "./auth-client";
 import { notifySummaryChanged, useLearningSummary } from "./learning-summary";
+import { SonophileLogo } from "./sonophile-logo";
+import { ThemeToggle } from "./theme-toggle";
 
 function formatStreak(days: number): string {
   return days === 1 ? "1 day" : `${days} days`;
@@ -70,19 +72,23 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="border-b border-gray-200">
+    <header className="border-b border-border bg-surface/80">
       <nav
         aria-label="Primary"
         className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 text-sm"
       >
         <div className="flex items-center gap-4">
-          <Link href="/" className="font-semibold text-gray-900">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 font-semibold text-ink"
+          >
+            <SonophileLogo className="size-7 shrink-0" />
             Sonophile
           </Link>
-          <Link href="/practice" className="text-gray-700 hover:text-black">
+          <Link href="/practice" className="text-ink-secondary hover:text-ink">
             Practice
           </Link>
-          <Link href="/stats" className="text-gray-700 hover:text-black">
+          <Link href="/stats" className="text-ink-secondary hover:text-ink">
             Stats
           </Link>
         </div>
@@ -91,17 +97,17 @@ export function SiteHeader() {
           <div
             role="group"
             aria-label={`Progress summary: streak ${formatStreak(streakDays)}, ${totalXp} XP`}
-            className="flex items-center gap-2 text-xs font-medium text-gray-800 sm:text-sm"
+            className="flex items-center gap-2 text-xs font-medium text-ink sm:text-sm"
           >
             <span
               data-testid="header-streak"
-              className="inline-flex items-center rounded-full border border-gray-300 bg-gray-50 px-2.5 py-1"
+              className="inline-flex items-center rounded-full border border-border-strong bg-surface-subtle px-2.5 py-1"
             >
               {formatStreak(streakDays)}
             </span>
             <span
               data-testid="header-xp"
-              className="inline-flex items-center rounded-full border border-gray-300 bg-gray-50 px-2.5 py-1"
+              className="inline-flex items-center rounded-full border border-border-strong bg-surface-subtle px-2.5 py-1"
             >
               {totalXp} XP
             </span>
@@ -130,7 +136,7 @@ export function SiteHeader() {
                 aria-haspopup="dialog"
                 aria-label={`Goal: ${sessionsToday}/${goalTarget}, daily goal settings`}
                 onClick={() => setGoalMenuOpen((open) => !open)}
-                className="inline-flex min-h-9 items-center rounded-md border border-gray-300 px-2.5 py-1.5 text-xs font-medium text-gray-800 hover:bg-gray-50 sm:text-sm"
+                className="inline-flex min-h-9 items-center rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle sm:text-sm"
               >
                 Goal: {sessionsToday}/{goalTarget}
               </button>
@@ -139,12 +145,10 @@ export function SiteHeader() {
                   ref={dialogRef}
                   role="dialog"
                   aria-label="Daily goal"
-                  className="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-gray-300 bg-white p-3 shadow-md"
+                  className="absolute right-0 z-20 mt-2 w-60 rounded-lg border border-border-strong bg-surface p-3 shadow-md"
                 >
-                  <p className="text-xs font-semibold text-gray-900">
-                    Daily goal
-                  </p>
-                  <p className="mt-0.5 text-xs text-gray-600">
+                  <p className="text-xs font-semibold text-ink">Daily goal</p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
                     {sessionsToday} of {goalTarget}{" "}
                     {goalTarget === 1 ? "session" : "sessions"} today
                   </p>
@@ -159,8 +163,8 @@ export function SiteHeader() {
                           onClick={() => handleGuestGoalSelect(option)}
                           className={
                             active
-                              ? "min-h-10 rounded-md bg-black px-2 py-1.5 text-xs font-medium text-white"
-                              : "min-h-10 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs font-medium text-gray-900 hover:bg-gray-50"
+                              ? "min-h-10 rounded-md bg-accent px-2 py-1.5 text-xs font-medium text-accent-ink"
+                              : "min-h-10 rounded-md border border-border-strong bg-surface px-2 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle"
                           }
                         >
                           {option} / day
@@ -173,17 +177,19 @@ export function SiteHeader() {
             </div>
           )}
 
+          <ThemeToggle />
+
           {user ? (
             <Link
               href="/account"
-              className="inline-flex min-h-9 items-center rounded-md border border-gray-300 px-3 py-1.5 font-medium text-gray-900 hover:bg-gray-50"
+              className="inline-flex min-h-9 items-center rounded-md border border-border-strong bg-surface px-3 py-1.5 font-medium text-ink hover:bg-surface-subtle"
             >
               {user.name || user.email}
             </Link>
           ) : (
             <Link
               href="/sign-in"
-              className="inline-flex min-h-9 items-center rounded-md border border-gray-300 px-3 py-1.5 font-medium text-gray-900 hover:bg-gray-50"
+              className="inline-flex min-h-9 items-center rounded-md border border-border-strong bg-surface px-3 py-1.5 font-medium text-ink hover:bg-surface-subtle"
             >
               Sign in
             </Link>
