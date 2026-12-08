@@ -57,18 +57,18 @@ export function SummaryScreen({
       </p>
 
       <dl className="mt-4 grid grid-cols-2 gap-2">
-        <div className="rounded-lg border border-gray-300 p-4">
-          <dt className="text-sm text-gray-600">Questions fully right</dt>
+        <div className="rounded-lg border border-border bg-surface p-4">
+          <dt className="text-sm text-ink-muted">Questions fully right</dt>
           <dd className="mt-1 text-2xl font-semibold">
             {summary.fullyCorrect} of {summary.questions}
           </dd>
         </div>
-        <div className="rounded-lg border border-gray-300 p-4">
-          <dt className="text-sm text-gray-600">{copy.itemsLabel} right</dt>
+        <div className="rounded-lg border border-border bg-surface p-4">
+          <dt className="text-sm text-ink-muted">{copy.itemsLabel} right</dt>
           <dd className="mt-1 text-2xl font-semibold">
             {summary.percentCorrect}%
           </dd>
-          <dd className="text-sm text-gray-600">
+          <dd className="text-sm text-ink-muted">
             {summary.itemsCorrect} of {summary.itemsTotal}
           </dd>
         </div>
@@ -77,18 +77,18 @@ export function SummaryScreen({
       {outcome !== undefined && (
         <section
           aria-label="Session XP and daily goal"
-          className="mt-4 grid gap-2 rounded-lg border border-gray-300 bg-gray-50 p-4 text-sm"
+          className="mt-4 grid gap-2 rounded-lg border border-border bg-surface-subtle p-4 text-sm"
         >
           <div className="flex items-baseline justify-between gap-2">
-            <span className="font-semibold text-gray-900">XP earned</span>
+            <span className="font-semibold text-ink">XP earned</span>
             <span
               data-testid="session-xp-total"
-              className="text-lg font-bold text-gray-900"
+              className="text-lg font-bold text-ink"
             >
               +{outcome.totalXp} XP
             </span>
           </div>
-          <p className="text-xs text-gray-700">
+          <p className="text-xs text-ink-secondary">
             {outcome.itemXp} for {copy.itemsLabel.toLowerCase()} right
             {outcome.sessionXp > 0
               ? ` + ${outcome.sessionXp} finished session`
@@ -97,7 +97,7 @@ export function SummaryScreen({
               ? ` + ${outcome.firstPassXp} first pass`
               : ""}
           </p>
-          <p data-testid="session-daily-goal" className="text-gray-800">
+          <p data-testid="session-daily-goal" className="text-ink-secondary">
             {outcome.dailyGoal.sessionsToday} of {outcome.dailyGoal.target}{" "}
             {outcome.dailyGoal.target === 1 ? "session" : "sessions"} today
             {outcome.dailyGoal.met ? " · Goal reached" : ""}
@@ -105,7 +105,7 @@ export function SummaryScreen({
           {outcome.countedStreakDay && (
             <p
               data-testid="session-streak-message"
-              className="font-semibold text-gray-900"
+              className="font-semibold text-ink"
             >
               Streak: {outcome.currentStreak}{" "}
               {outcome.currentStreak === 1 ? "day" : "days"}
@@ -117,7 +117,7 @@ export function SummaryScreen({
       {waitingToSync && (
         <p
           role="status"
-          className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          className="mt-4 rounded-lg border border-warning-border-subtle bg-warning-bg px-3 py-2 text-xs text-warning-ink"
         >
           Waiting to sync — your XP and streak will update when back online.
         </p>
@@ -125,7 +125,7 @@ export function SummaryScreen({
 
       <h3 className="mt-6 font-semibold">Mix-ups</h3>
       {summary.confusions.length === 0 ? (
-        <p className="mt-1 text-gray-700">
+        <p className="mt-1 text-ink-secondary">
           None: every {copy.itemSingular} was right.
         </p>
       ) : (
@@ -133,13 +133,13 @@ export function SummaryScreen({
           {summary.confusions.map((confusion) => (
             <li
               key={`${confusion.asked}→${confusion.given}`}
-              className="flex justify-between rounded-lg bg-gray-50 px-3 py-2"
+              className="flex justify-between rounded-lg border border-border bg-surface-subtle px-3 py-2"
             >
               <span>
                 Asked {formatAnswer(confusion.asked)}, answered{" "}
                 {formatAnswer(confusion.given)}
               </span>
-              <span className="text-gray-600">
+              <span className="text-ink-muted">
                 {confusion.count === 1 ? "once" : `${confusion.count} times`}
               </span>
             </li>
@@ -148,7 +148,7 @@ export function SummaryScreen({
       )}
 
       {lockedNextHint !== undefined && (
-        <p className="mt-6 rounded-lg border border-dashed border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+        <p className="mt-6 rounded-lg border border-dashed border-border-strong bg-surface-subtle px-3 py-2 text-sm text-ink-secondary">
           {lockedNextHint}
         </p>
       )}

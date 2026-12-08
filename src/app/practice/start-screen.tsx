@@ -22,9 +22,9 @@ export function StartScreen({
 
   return (
     <section>
-      <p className="text-gray-700">{description}</p>
+      <p className="text-ink-secondary">{description}</p>
       {loadFailed && (
-        <p className="mt-4 text-red-700" role="alert">
+        <p className="mt-4 text-danger-ink" role="alert">
           Couldn’t load the {instrumentName}. Check your connection and try
           again.
         </p>
@@ -44,14 +44,14 @@ export function StartScreen({
         {loading && (
           <span
             aria-hidden="true"
-            className="size-5 animate-spin rounded-full border-2 border-white border-t-transparent motion-reduce:animate-none"
+            className="size-5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
           />
         )}
         {label}
       </button>
       {/* The first question waits here until every sample has loaded. */}
       <p
-        className="mt-3 min-h-5 text-center text-sm text-gray-600"
+        className="mt-3 min-h-5 text-center text-sm text-ink-muted"
         role="status"
       >
         {loading ? "The first time takes a few seconds." : ""}

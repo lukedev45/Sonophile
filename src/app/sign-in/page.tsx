@@ -24,7 +24,7 @@ export default async function SignInPage() {
       className="mx-auto max-w-md px-4 py-12"
     >
       <h1 className="text-3xl font-bold">Sign in</h1>
-      <p className="mt-2 text-gray-700">
+      <p className="mt-2 text-ink-secondary">
         Sign in to keep your practice progress synced across devices. Signing in
         is optional — you can keep practising without an account.
       </p>

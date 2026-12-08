@@ -118,7 +118,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
       className="mx-auto max-w-2xl px-6 py-12"
     >
       <h1 className="text-3xl font-bold">Lab</h1>
-      <p className="mt-2 text-sm text-gray-600">
+      <p className="mt-2 text-sm text-ink-muted">
         Hear the theory module work. Not linked from anywhere.
       </p>
 
@@ -126,7 +126,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
         <label className="flex flex-col gap-1 text-sm">
           Tonic
           <select
-            className="rounded border px-2 py-1"
+            className="rounded border border-border-strong bg-surface px-2 py-1 text-ink"
             value={letter}
             onChange={(event) => {
               const next = LETTERS.find(
@@ -145,7 +145,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
         <label className="flex flex-col gap-1 text-sm">
           Accidental
           <select
-            className="rounded border px-2 py-1"
+            className="rounded border border-border-strong bg-surface px-2 py-1 text-ink"
             value={accidental}
             onChange={(event) => {
               const next = ACCIDENTAL_OPTIONS.find(
@@ -164,7 +164,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
         <label className="flex flex-col gap-1 text-sm">
           Mode
           <select
-            className="rounded border px-2 py-1"
+            className="rounded border border-border-strong bg-surface px-2 py-1 text-ink"
             value={mode}
             onChange={(event) => {
               const next = MODE_NAMES.find(
@@ -199,7 +199,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
-          className="rounded bg-black px-4 py-2 text-white disabled:opacity-40"
+          className="rounded bg-accent px-4 py-2 text-accent-ink hover:bg-accent-hover disabled:opacity-40"
           disabled={!hasDefaultCadence(mode)}
           title={
             hasDefaultCadence(mode)
@@ -212,14 +212,14 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
         </button>
         <button
           type="button"
-          className="rounded bg-black px-4 py-2 text-white"
+          className="rounded bg-accent px-4 py-2 text-accent-ink hover:bg-accent-hover"
           onClick={() => play("Scale", () => scaleTimeline(key))}
         >
           Scale
         </button>
         <button
           type="button"
-          className="rounded border px-4 py-2"
+          className="rounded border border-border-strong bg-surface px-4 py-2 text-ink hover:bg-surface-subtle"
           onClick={() => player.stop()}
         >
           Stop
@@ -233,7 +233,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
             <button
               key={numeral}
               type="button"
-              className="min-w-14 rounded border px-3 py-2 font-serif"
+              className="min-w-14 rounded border border-border-strong bg-surface px-3 py-2 font-serif text-ink hover:bg-surface-subtle"
               onClick={() => play(numeral, () => chordTimeline(key, chord))}
             >
               {numeral}
@@ -246,7 +246,7 @@ export function Lab({ instrument }: Readonly<{ instrument: InstrumentId }>) {
         {statusMessage(state, instrumentName)}
       </p>
       {problem !== undefined && (
-        <p className="mt-2 text-sm text-red-700" role="alert">
+        <p className="mt-2 text-sm text-danger-ink" role="alert">
           {problem}
         </p>
       )}

@@ -1,7 +1,217 @@
 @import "tailwindcss";
 
+/*
+ * Semantic design tokens for Sonophile, derived from Luke's brand palette:
+ * warm cream canvas (#fcf9f0), parchment surfaces (#f5efe3), midnight navy ink
+ * (#1c2232), sage green brand accent (#aedcb3 / #356e40), and Light Green /
+ * Soft Yellow / Gentle Red progress indicators. Dark mode inverts the cream
+ * and midnight navy into a studio navy-charcoal (#131722) with sage green
+ * (#aedcb3) as the primary accent. Every pair clears WCAG 2.2 AA contrast.
+ */
+:root {
+  color-scheme: light;
+  --canvas: #fcf9f0;
+  --surface: #ffffff;
+  --surface-subtle: #f5efe3;
+  --surface-muted: #eae2d2;
+  --border: #ddd5c6;
+  --border-strong: #7d8491;
+  --ink: #1c2232;
+  --ink-secondary: #364057;
+  --ink-muted: #525d73;
+  --accent: #356e40;
+  --accent-hover: #2a5833;
+  --accent-ink: #ffffff;
+  --focus-ring: #1c2232;
+
+  --success-bg: #e7f3e5;
+  --success-border: #55845a;
+  --success-ink: #1e4d29;
+
+  --danger-bg: #fae6e5;
+  --danger-border: #b74041;
+  --danger-border-subtle: #e7a5a5;
+  --danger-ink: #7f1d20;
+  --danger-solid: #b74041;
+  --danger-solid-hover: #963233;
+  --danger-solid-ink: #ffffff;
+
+  --warning-bg: #faf3d7;
+  --warning-border: #c2a14a;
+  --warning-border-subtle: #e5cf86;
+  --warning-ink: #6b4c0a;
+  --warning-solid: #8a6412;
+  --warning-solid-ink: #ffffff;
+
+  --info-bg: #e6f1f7;
+  --info-border: #7da8cc;
+  --info-ink: #1c4166;
+
+  --bar-high: #55845a;
+  --bar-mid: #9a761a;
+  --bar-low: #c04645;
+
+  --test-banner-bg: #faf3d7;
+  --test-banner-ink: #1c2232;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --canvas: #131722;
+    --surface: #1a202e;
+    --surface-subtle: #232a3b;
+    --surface-muted: #2e364a;
+    --border: #313a4f;
+    --border-strong: #6c768e;
+    --ink: #fcf9f0;
+    --ink-secondary: #d8d7d0;
+    --ink-muted: #a8afc0;
+    --accent: #aedcb3;
+    --accent-hover: #97cfa0;
+    --accent-ink: #131722;
+    --focus-ring: #aedcb3;
+
+    --success-bg: #162b1f;
+    --success-border: #74be80;
+    --success-ink: #c5ebd0;
+
+    --danger-bg: #2f191c;
+    --danger-border: #e07675;
+    --danger-border-subtle: #783335;
+    --danger-ink: #f9c8c6;
+    --danger-solid: #c04645;
+    --danger-solid-hover: #a53837;
+    --danger-solid-ink: #ffffff;
+
+    --warning-bg: #2b2413;
+    --warning-border: #e0b852;
+    --warning-border-subtle: #6e571e;
+    --warning-ink: #fae6a8;
+    --warning-solid: #dbae3b;
+    --warning-solid-ink: #131722;
+
+    --info-bg: #162436;
+    --info-border: #6fa4d4;
+    --info-ink: #cfe5f7;
+
+    --bar-high: #aedcb0;
+    --bar-mid: #e0b852;
+    --bar-low: #e07675;
+
+    --test-banner-bg: #2b2413;
+    --test-banner-ink: #fae6a8;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #131722;
+  --surface: #1a202e;
+  --surface-subtle: #232a3b;
+  --surface-muted: #2e364a;
+  --border: #313a4f;
+  --border-strong: #6c768e;
+  --ink: #fcf9f0;
+  --ink-secondary: #d8d7d0;
+  --ink-muted: #a8afc0;
+  --accent: #aedcb3;
+  --accent-hover: #97cfa0;
+  --accent-ink: #131722;
+  --focus-ring: #aedcb3;
+
+  --success-bg: #162b1f;
+  --success-border: #74be80;
+  --success-ink: #c5ebd0;
+
+  --danger-bg: #2f191c;
+  --danger-border: #e07675;
+  --danger-border-subtle: #783335;
+  --danger-ink: #f9c8c6;
+  --danger-solid: #c04645;
+  --danger-solid-hover: #a53837;
+  --danger-solid-ink: #ffffff;
+
+  --warning-bg: #2b2413;
+  --warning-border: #e0b852;
+  --warning-border-subtle: #6e571e;
+  --warning-ink: #fae6a8;
+  --warning-solid: #dbae3b;
+  --warning-solid-ink: #131722;
+
+  --info-bg: #162436;
+  --info-border: #6fa4d4;
+  --info-ink: #cfe5f7;
+
+  --bar-high: #aedcb0;
+  --bar-mid: #e0b852;
+  --bar-low: #e07675;
+
+  --test-banner-bg: #2b2413;
+  --test-banner-ink: #fae6a8;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-focus-ring: var(--focus-ring);
+
+  --color-success-bg: var(--success-bg);
+  --color-success-border: var(--success-border);
+  --color-success-ink: var(--success-ink);
+
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-border: var(--danger-border);
+  --color-danger-border-subtle: var(--danger-border-subtle);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-danger-solid-ink: var(--danger-solid-ink);
+
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+  --color-warning-border-subtle: var(--warning-border-subtle);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-solid: var(--warning-solid);
+  --color-warning-solid-ink: var(--warning-solid-ink);
+
+  --color-info-bg: var(--info-bg);
+  --color-info-border: var(--info-border);
+  --color-info-ink: var(--info-ink);
+
+  --color-bar-high: var(--bar-high);
+  --color-bar-mid: var(--bar-mid);
+  --color-bar-low: var(--bar-low);
+
+  --color-test-banner-bg: var(--test-banner-bg);
+  --color-test-banner-ink: var(--test-banner-ink);
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--border);
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+}
+
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #111827;
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

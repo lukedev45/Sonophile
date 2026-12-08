@@ -68,7 +68,7 @@ export function QuestionScreen({
       >
         Question {current.index + 1} of {total}
       </h2>
-      <p className="mt-1 text-gray-700" aria-live="polite">
+      <p className="mt-1 text-ink-secondary" aria-live="polite">
         <span className="sr-only">
           Question {current.index + 1} of {total}.{" "}
         </span>
@@ -80,12 +80,9 @@ export function QuestionScreen({
       {nowPlaying !== null && (
         <p
           data-testid="playing-indicator"
-          className="mt-2 inline-flex items-center gap-2 rounded-full border border-gray-900 bg-gray-100 px-3 py-0.5 text-xs font-semibold text-gray-900"
+          className="mt-2 inline-flex items-center gap-2 rounded-full border border-accent bg-surface-subtle px-3 py-0.5 text-xs font-semibold text-ink"
         >
-          <span
-            aria-hidden="true"
-            className="size-2 rounded-full bg-gray-900"
-          />
+          <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
           {nowPlaying}
         </p>
       )}
@@ -94,7 +91,7 @@ export function QuestionScreen({
         <button
           type="button"
           className={`${secondaryButton} ${
-            replayingCadence ? "border-2 border-black bg-gray-100" : ""
+            replayingCadence ? "border-2 border-accent bg-surface-muted" : ""
           }`}
           aria-pressed={replayingCadence}
           disabled={!heard}
@@ -105,7 +102,7 @@ export function QuestionScreen({
         <button
           type="button"
           className={`${secondaryButton} ${
-            replayingQuestion ? "border-2 border-black bg-gray-100" : ""
+            replayingQuestion ? "border-2 border-accent bg-surface-muted" : ""
           }`}
           aria-pressed={replayingQuestion}
           disabled={!heard}
@@ -125,8 +122,8 @@ export function QuestionScreen({
           return (
             <li
               key={index}
-              className={`flex h-12 min-w-12 items-center justify-center rounded-lg border-2 px-1 text-xl font-semibold ${
-                next ? "border-black" : "border-gray-300"
+              className={`flex h-12 min-w-12 items-center justify-center rounded-lg border-2 bg-surface px-1 text-xl font-semibold text-ink ${
+                next ? "border-accent" : "border-border"
               }`}
             >
               <span className="sr-only">
@@ -153,7 +150,7 @@ export function QuestionScreen({
             key={answer}
             type="button"
             aria-label={answerButtonLabel(answer)}
-            className="min-h-14 touch-manipulation rounded-lg bg-black px-1 py-2 text-xl font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-14 touch-manipulation rounded-lg bg-accent px-1 py-2 text-xl font-semibold text-accent-ink hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
             disabled={!heard}
             onClick={() => send({ type: "enter", answer })}
           >
@@ -171,7 +168,7 @@ export function QuestionScreen({
         Delete
       </button>
 
-      <p className="mt-6 hidden text-center text-xs text-gray-600 sm:block">
+      <p className="mt-6 hidden text-center text-xs text-ink-muted sm:block">
         Keys: {describeAnswerKeys(vocabulary)} answer · Backspace deletes · C
         replays the cadence · R the {copy.shortcutNoun}
       </p>
