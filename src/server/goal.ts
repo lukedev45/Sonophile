@@ -12,6 +12,7 @@ import {
   NO_STORE_HEADERS,
   readJsonBodyWithLimit,
 } from "./http";
+import { goalRateLimiter, rateLimitResponse } from "./rate-limit";
 import { loadUserSummary, type SummaryRouteDependencies } from "./summary";
 
 const putGoalRequestSchema = z.strictObject({
@@ -58,6 +59,13 @@ export async function handlePutMeGoal(
   const session = await getServerSession(request.headers, auth);
   if (session === null) {
     return apiError(401, "unauthorized", "Sign in required.");
+  }
+
+  const decision = (deps.rateLimiter ?? goalRateLimiter).consume(
+    session.user.id,
+  );
+  if (!decision.allowed) {
+    return rateLimitResponse(decision.retryAfterSeconds);
   }
 
   const parsedBody = await readJsonBodyWithLimit(request);

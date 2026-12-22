@@ -27,6 +27,7 @@ import {
 import { getDb, resetDbForTests } from "./db";
 import type { AuthEnv } from "./env";
 import { getUserDailyGoal, handlePutMeGoal } from "./goal";
+import { resetServerRateLimitersForTests } from "./rate-limit";
 import { handleGetMeReview } from "./review";
 import { handleGetMeSummary, loadUserSummary } from "./summary";
 
@@ -187,11 +188,13 @@ function makeMemoryGuestStore() {
 
 beforeEach(async () => {
   resetAuthForTests();
+  resetServerRateLimitersForTests();
   await cleanup();
 });
 
 afterAll(async () => {
   resetAuthForTests();
+  resetServerRateLimitersForTests();
   await cleanup();
   await resetDbForTests();
 });

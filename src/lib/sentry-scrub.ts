@@ -13,6 +13,8 @@ const SENSITIVE_HEADERS = new Set([
   "forwarded",
 ]);
 
+const URL_DATA_KEYS = new Set(["url", "from", "to", "href", "location"]);
+
 const EMAIL_PATTERN = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
 
 const euSentryDsnSchema = z
@@ -40,6 +42,25 @@ export function parseSentryDsn(raw: string | undefined): string | undefined {
 
 function redactEmails(value: string): string {
   return value.replace(EMAIL_PATTERN, "[redacted-email]");
+}
+
+function scrubUrl(raw: string): string {
+  try {
+    const parsed = new URL(raw);
+    parsed.search = "";
+    parsed.hash = "";
+    return redactEmails(parsed.toString());
+  } catch {
+    return redactEmails(raw.split(/[?#]/, 1)[0] ?? "");
+  }
+}
+
+function shouldScrubAsUrl(key: string, value: string): boolean {
+  if (URL_DATA_KEYS.has(key.toLowerCase())) return true;
+  return (
+    /^(https?:\/\/|\/)/.test(value) &&
+    (value.includes("?") || value.includes("#"))
+  );
 }
 
 function scrubHeaders(
@@ -72,14 +93,7 @@ export function scrubSentryEvent(event: ErrorEvent): ErrorEvent {
       nextRequest.headers = scrubHeaders(nextRequest.headers);
     }
     if (typeof nextRequest.url === "string") {
-      try {
-        const parsed = new URL(nextRequest.url);
-        parsed.search = "";
-        parsed.hash = "";
-        nextRequest.url = redactEmails(parsed.toString());
-      } catch {
-        nextRequest.url = redactEmails(nextRequest.url.split("?")[0] ?? "");
-      }
+      nextRequest.url = scrubUrl(nextRequest.url);
     }
     scrubbed.request = nextRequest;
   }
@@ -108,7 +122,12 @@ export function scrubSentryEvent(event: ErrorEvent): ErrorEvent {
       if (nextCrumb.data !== undefined) {
         const nextData: Record<string, unknown> = {};
         for (const [key, val] of Object.entries(nextCrumb.data)) {
-          nextData[key] = typeof val === "string" ? redactEmails(val) : val;
+          nextData[key] =
+            typeof val === "string"
+              ? shouldScrubAsUrl(key, val)
+                ? scrubUrl(val)
+                : redactEmails(val)
+              : val;
         }
         nextCrumb.data = nextData;
       }

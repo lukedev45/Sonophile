@@ -21,6 +21,12 @@ import {
   NO_STORE_HEADERS,
   readJsonBodyWithLimit,
 } from "./http";
+import {
+  attemptsRateLimiter,
+  progressRateLimiter,
+  type RateLimiter,
+  rateLimitResponse,
+} from "./rate-limit";
 
 /** Maximum attempts accepted in a single `POST /api/attempts` batch. */
 export const MAX_ATTEMPTS_PER_BATCH = 100;
@@ -59,6 +65,8 @@ export type AttemptsRouteDependencies = Readonly<{
   auth?: SonophileAuth;
   siteOrigin?: string;
   now?: () => Date;
+  postRateLimiter?: RateLimiter;
+  getRateLimiter?: RateLimiter;
 }>;
 
 /**
@@ -83,80 +91,140 @@ function hasSequentialPositions(attempt: Attempt): boolean {
   return attempt.items.every((item, index) => item.position === index);
 }
 
-function isPrismaUniqueConstraintError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === "P2002"
-  );
-}
+type PendingAttemptCreate = Readonly<{
+  index: number;
+  duplicateIndices: number[];
+  attemptRow: Readonly<{
+    id: string;
+    userId: string;
+    sessionId: string | null;
+    sessionKind: "level" | "review";
+    exercise: "melody" | "harmony";
+    levelId: string;
+    seed: number;
+    generatorVersion: number;
+    key: string;
+    instrument: string;
+    fullyCorrect: boolean;
+    responseTimeMs: number;
+    cadenceReplays: number;
+    questionReplays: number;
+    answeredAt: Date;
+    timeZone: string | null;
+    receivedAt: Date;
+    source: "live" | "import";
+  }>;
+  itemRows: ReadonlyArray<
+    Readonly<{
+      attemptId: string;
+      position: number;
+      asked: string;
+      askedPosition: number | null;
+      given: string;
+      correct: boolean;
+    }>
+  >;
+}>;
 
-async function ingestAttempt(
+async function ingestAttemptBatch(
   userId: string,
   source: "live" | "import",
-  attempt: Attempt,
+  attempts: readonly Attempt[],
   receivedAt: Date,
-): Promise<AttemptResult> {
+): Promise<AttemptResult[]> {
   const db = getDb();
-
-  const existing = await db.attempt.findUnique({
-    where: { id: attempt.id },
-    select: { userId: true },
+  const uniqueIds = [...new Set(attempts.map((attempt) => attempt.id))];
+  const existingRows = await db.attempt.findMany({
+    where: { id: { in: uniqueIds } },
+    select: { id: true, userId: true },
   });
-  if (existing !== null) {
-    if (existing.userId === userId) {
-      return { id: attempt.id, status: "duplicate" };
+  const existingOwnerById = new Map(
+    existingRows.map((row) => [row.id, row.userId]),
+  );
+
+  const results: AttemptResult[] = new Array<AttemptResult>(attempts.length);
+  const pendingById = new Map<string, PendingAttemptCreate>();
+  const pendingCreates: PendingAttemptCreate[] = [];
+  const rejectedReasonById = new Map<string, string>();
+
+  for (let index = 0; index < attempts.length; index += 1) {
+    const attempt = attempts[index];
+    if (attempt === undefined) continue;
+
+    const existingOwner = existingOwnerById.get(attempt.id);
+    if (existingOwner !== undefined) {
+      results[index] =
+        existingOwner === userId
+          ? { id: attempt.id, status: "duplicate" }
+          : // Never reveal that another user owns this UUID.
+            { id: attempt.id, status: "rejected", reason: "rejected" };
+      continue;
     }
-    // Never reveal that another user owns this UUID.
-    return { id: attempt.id, status: "rejected", reason: "rejected" };
-  }
 
-  if (!hasSequentialPositions(attempt)) {
-    return {
-      id: attempt.id,
-      status: "rejected",
-      reason: "invalid_positions",
-    };
-  }
+    const priorPending = pendingById.get(attempt.id);
+    if (priorPending !== undefined) {
+      priorPending.duplicateIndices.push(index);
+      results[index] = { id: attempt.id, status: "duplicate" };
+      continue;
+    }
 
-  const rechecked = recheckAnswers({
-    levelId: attempt.levelId,
-    seed: attempt.seed,
-    generatorVersion: attempt.generatorVersion,
-    key: attempt.key,
-    exercise: attempt.exercise,
-    given: attempt.items.map((item) => item.given),
-  });
+    const priorRejection = rejectedReasonById.get(attempt.id);
+    if (priorRejection !== undefined) {
+      results[index] = {
+        id: attempt.id,
+        status: "rejected",
+        reason: priorRejection,
+      };
+      continue;
+    }
 
-  if (!rechecked.ok) {
-    return {
-      id: attempt.id,
-      status: "rejected",
-      reason: rechecked.reason,
-    };
-  }
+    if (!hasSequentialPositions(attempt)) {
+      rejectedReasonById.set(attempt.id, "invalid_positions");
+      results[index] = {
+        id: attempt.id,
+        status: "rejected",
+        reason: "invalid_positions",
+      };
+      continue;
+    }
 
-  const answeredAt = clampAnsweredAt(attempt.answeredAt, receivedAt);
-  const { question, marks, fullyCorrect } = rechecked;
+    const rechecked = recheckAnswers({
+      levelId: attempt.levelId,
+      seed: attempt.seed,
+      generatorVersion: attempt.generatorVersion,
+      key: attempt.key,
+      exercise: attempt.exercise,
+      given: attempt.items.map((item) => item.given),
+    });
 
-  const itemsToCreate = marks.map((mark, index) => {
-    const askedPosition =
-      question.exercise === "melody"
-        ? (question.items[index]?.position ?? null)
-        : null;
-    return {
-      position: index,
+    if (!rechecked.ok) {
+      rejectedReasonById.set(attempt.id, rechecked.reason);
+      results[index] = {
+        id: attempt.id,
+        status: "rejected",
+        reason: rechecked.reason,
+      };
+      continue;
+    }
+
+    const answeredAt = clampAnsweredAt(attempt.answeredAt, receivedAt);
+    const { question, marks, fullyCorrect } = rechecked;
+    const itemRows = marks.map((mark, position) => ({
+      attemptId: attempt.id,
+      position,
       asked: mark.asked,
-      askedPosition,
+      askedPosition:
+        question.exercise === "melody"
+          ? (question.items[position]?.position ?? null)
+          : null,
       given: mark.given,
       correct: mark.correct,
-    };
-  });
+    }));
 
-  try {
-    await db.attempt.create({
-      data: {
+    const pending: PendingAttemptCreate = {
+      index,
+      duplicateIndices: [],
+      attemptRow: {
         id: attempt.id,
         userId,
         sessionId: attempt.sessionId,
@@ -175,25 +243,63 @@ async function ingestAttempt(
         timeZone: attempt.timeZone,
         receivedAt,
         source,
-        items: {
-          create: itemsToCreate,
-        },
       },
-    });
-    return { id: attempt.id, status: "stored" };
-  } catch (error) {
-    if (isPrismaUniqueConstraintError(error)) {
-      const winner = await db.attempt.findUnique({
-        where: { id: attempt.id },
-        select: { userId: true },
-      });
-      if (winner?.userId === userId) {
-        return { id: attempt.id, status: "duplicate" };
-      }
-      return { id: attempt.id, status: "rejected", reason: "rejected" };
-    }
-    throw error;
+      itemRows,
+    };
+
+    pendingById.set(attempt.id, pending);
+    pendingCreates.push(pending);
+    results[index] = { id: attempt.id, status: "stored" };
   }
+
+  if (pendingCreates.length === 0) {
+    return results;
+  }
+
+  await db.$transaction(async (tx) => {
+    const created = await tx.attempt.createManyAndReturn({
+      data: pendingCreates.map((pending) => pending.attemptRow),
+      skipDuplicates: true,
+      select: { id: true },
+    });
+    const createdIds = new Set(created.map((row) => row.id));
+
+    const itemsToInsert = pendingCreates
+      .filter((pending) => createdIds.has(pending.attemptRow.id))
+      .flatMap((pending) => pending.itemRows);
+
+    if (itemsToInsert.length > 0) {
+      await tx.attemptItem.createMany({ data: itemsToInsert });
+    }
+
+    const raced = pendingCreates.filter(
+      (pending) => !createdIds.has(pending.attemptRow.id),
+    );
+    if (raced.length > 0) {
+      const winners = await tx.attempt.findMany({
+        where: { id: { in: raced.map((pending) => pending.attemptRow.id) } },
+        select: { id: true, userId: true },
+      });
+      const winnerById = new Map(winners.map((row) => [row.id, row.userId]));
+
+      for (const pending of raced) {
+        const outcome: AttemptResult =
+          winnerById.get(pending.attemptRow.id) === userId
+            ? { id: pending.attemptRow.id, status: "duplicate" }
+            : {
+                id: pending.attemptRow.id,
+                status: "rejected",
+                reason: "rejected",
+              };
+        results[pending.index] = outcome;
+        for (const dupIndex of pending.duplicateIndices) {
+          results[dupIndex] = outcome;
+        }
+      }
+    }
+  });
+
+  return results;
 }
 
 /** Loads server-checked attempts for `userId` and computes per-level progress. */
@@ -254,6 +360,13 @@ export async function handlePostAttempts(
     return apiError(401, "unauthorized", "Sign in required.");
   }
 
+  const postDecision = (deps.postRateLimiter ?? attemptsRateLimiter).consume(
+    session.user.id,
+  );
+  if (!postDecision.allowed) {
+    return rateLimitResponse(postDecision.retryAfterSeconds);
+  }
+
   const parsedBody = await readJsonBodyWithLimit(request, MAX_JSON_BODY_BYTES);
   if (!parsedBody.ok) return parsedBody.response;
 
@@ -267,18 +380,20 @@ export async function handlePostAttempts(
   }
 
   const receivedAt = (deps.now ?? (() => new Date()))();
-  const results: AttemptResult[] = [];
+  const results = await ingestAttemptBatch(
+    session.user.id,
+    validated.data.source,
+    validated.data.attempts,
+    receivedAt,
+  );
   let latestTimeZone: { timeZone: string; answeredAtMs: number } | null = null;
 
-  for (const attempt of validated.data.attempts) {
-    const result = await ingestAttempt(
-      session.user.id,
-      validated.data.source,
-      attempt,
-      receivedAt,
-    );
-    results.push(result);
+  for (let index = 0; index < validated.data.attempts.length; index += 1) {
+    const attempt = validated.data.attempts[index];
+    const result = results[index];
     if (
+      attempt !== undefined &&
+      result !== undefined &&
       (result.status === "stored" || result.status === "duplicate") &&
       attempt.timeZone !== null
     ) {
@@ -327,6 +442,13 @@ export async function handleGetProgress(
   const session = await getServerSession(request.headers, auth);
   if (session === null) {
     return apiError(401, "unauthorized", "Sign in required.");
+  }
+
+  const getDecision = (deps.getRateLimiter ?? progressRateLimiter).consume(
+    session.user.id,
+  );
+  if (!getDecision.allowed) {
+    return rateLimitResponse(getDecision.retryAfterSeconds);
   }
 
   const levels = await loadUserProgress(session.user.id);

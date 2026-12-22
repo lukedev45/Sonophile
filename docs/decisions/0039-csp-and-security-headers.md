@@ -27,7 +27,7 @@
 
 ## Alternatives considered
 
-- **Per-request nonce CSP via Next.js `proxy.ts` (Option B):** eliminates `'unsafe-inline'` from `script-src`, but forces dynamic SSR on every page, losing static prerendering across all 58 routes on a single `t4g.micro`. Sonophile does not render arbitrary user HTML (`dangerouslySetInnerHTML` is unused, all inputs are Zod-parsed enums/UUIDs, and React escapes all text), making static CSP the better trade-off here.
+- **Per-request nonce CSP via Next.js `proxy.ts` (Option B):** eliminates `'unsafe-inline'` from `script-src`, but forces dynamic SSR on every page, losing static prerendering across all 58 routes on a single `t4g.micro`. Sonophile does not render arbitrary user HTML (all inputs are Zod-parsed enums/UUIDs, React escapes all text, and the only `dangerouslySetInnerHTML` added later in PR #65 is the static constant `THEME_INIT_SCRIPT` with zero user input), making static CSP the better trade-off here.
 - **Adding `upgrade-insecure-requests` to CSP:** breaks local HTTP Playwright E2E runs against `http://localhost:3100`; HTTPS upgrades in production are already enforced by Cloudflare **Always Use HTTPS** plus `Strict-Transport-Security`.
 
 ## Consequences
