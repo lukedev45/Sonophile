@@ -10,6 +10,12 @@ import {
   NO_STORE_HEADERS,
   readJsonBodyWithLimit,
 } from "./http";
+import {
+  accountDeleteRateLimiter,
+  accountExportRateLimiter,
+  type RateLimiter,
+  rateLimitResponse,
+} from "./rate-limit";
 
 const deleteAccountSchema = z.strictObject({
   confirmation: z.literal("DELETE"),
@@ -18,6 +24,8 @@ const deleteAccountSchema = z.strictObject({
 export type AccountRouteDependencies = Readonly<{
   auth?: SonophileAuth;
   siteOrigin?: string;
+  exportRateLimiter?: RateLimiter;
+  deleteRateLimiter?: RateLimiter;
 }>;
 
 function resolveSiteOrigin(explicit?: string): string {
@@ -117,10 +125,14 @@ export async function deleteUserAccount(userId: string): Promise<boolean> {
     });
     if (user === null) return false;
 
-    // Clear any lingering magic-link verification tokens referencing this email.
+    // Clear any lingering magic-link verification tokens referencing this exact
+    // email (quoted as JSON so deleting a@x.com never touches ba@x.com).
     await tx.verification.deleteMany({
       where: {
-        OR: [{ identifier: user.email }, { value: { contains: user.email } }],
+        OR: [
+          { identifier: user.email },
+          { value: { contains: `"email":${JSON.stringify(user.email)}` } },
+        ],
       },
     });
 
@@ -152,6 +164,13 @@ export async function handleExportAccount(
   const session = await getServerSession(request.headers, auth);
   if (session === null) {
     return apiError(401, "unauthorized", "Sign in required.");
+  }
+
+  const exportDecision = (
+    deps.exportRateLimiter ?? accountExportRateLimiter
+  ).consume(session.user.id);
+  if (!exportDecision.allowed) {
+    return rateLimitResponse(exportDecision.retryAfterSeconds);
   }
 
   const payload = await exportUserData(session.user.id);
@@ -195,6 +214,13 @@ export async function handleDeleteAccount(
   const session = await getServerSession(request.headers, auth);
   if (session === null) {
     return apiError(401, "unauthorized", "Sign in required.");
+  }
+
+  const deleteDecision = (
+    deps.deleteRateLimiter ?? accountDeleteRateLimiter
+  ).consume(session.user.id);
+  if (!deleteDecision.allowed) {
+    return rateLimitResponse(deleteDecision.retryAfterSeconds);
   }
 
   const parsedBody = await readJsonBodyWithLimit(request);

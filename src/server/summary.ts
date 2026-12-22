@@ -16,6 +16,11 @@ import { getAuth, getServerSession, type SonophileAuth } from "./auth";
 import { getDb } from "./db";
 import { getAuthEnv, isAuthConfigured } from "./env";
 import { apiError, checkOrigin, NO_STORE_HEADERS } from "./http";
+import {
+  type RateLimiter,
+  rateLimitResponse,
+  summaryRateLimiter,
+} from "./rate-limit";
 
 const uuidV4Schema = z.uuidv4();
 
@@ -23,6 +28,7 @@ export type SummaryRouteDependencies = Readonly<{
   auth?: SonophileAuth;
   siteOrigin?: string;
   now?: () => Date;
+  rateLimiter?: RateLimiter;
 }>;
 
 export type UserSummaryPayload = Readonly<{
@@ -179,6 +185,13 @@ export async function handleGetMeSummary(
   const session = await getServerSession(request.headers, auth);
   if (session === null) {
     return apiError(401, "unauthorized", "Sign in required.");
+  }
+
+  const decision = (deps.rateLimiter ?? summaryRateLimiter).consume(
+    session.user.id,
+  );
+  if (!decision.allowed) {
+    return rateLimitResponse(decision.retryAfterSeconds);
   }
 
   const url = new URL(request.url);

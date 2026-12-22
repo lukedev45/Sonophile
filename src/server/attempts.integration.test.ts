@@ -8,7 +8,7 @@ import {
   questionSeeds,
   SESSION_LENGTH,
 } from "@/exercises";
-import { type Attempt, computeLevelProgress } from "@/progress";
+import { type Attempt, computeLevelProgress, MAX_INT4 } from "@/progress";
 import { formatKey } from "@/theory";
 import { handleGetProgress, handlePostAttempts } from "./attempts";
 import {
@@ -18,6 +18,10 @@ import {
 } from "./auth";
 import { getDb, resetDbForTests } from "./db";
 import type { AuthEnv } from "./env";
+import {
+  createRateLimiter,
+  resetServerRateLimitersForTests,
+} from "./rate-limit";
 
 // Integration tests for POST /api/attempts and GET /api/progress against real
 // PostgreSQL 18, covering every PR 5 acceptance criterion in the Phase 4 brief.
@@ -183,11 +187,13 @@ function postReq(
 
 beforeEach(async () => {
   resetAuthForTests();
+  resetServerRateLimitersForTests();
   await cleanup();
 });
 
 afterAll(async () => {
   resetAuthForTests();
+  resetServerRateLimitersForTests();
   await cleanup();
   await resetDbForTests();
 });
@@ -407,6 +413,66 @@ describe("POST /api/attempts and GET /api/progress", () => {
     expect(
       (await handlePostAttempts(postReq(hugeBody, alice.cookie), deps)).status,
     ).toBe(413);
+  });
+
+  it("rejects INT4 overflows with 400, deduplicates repeated IDs within one batch, and enforces per-user rate limits", async () => {
+    const auth = createAuthInstance(AUTH_ENV);
+    const deps = { auth, siteOrigin: SITE_ORIGIN };
+    const alice = await createSignedInUser("batch-hardening");
+
+    const overflowAttempt = {
+      ...makeClientAttempt("melody-major-1", 1),
+      responseTimeMs: MAX_INT4 + 1,
+    };
+    const overflowRes = await handlePostAttempts(
+      postReq({ source: "live", attempts: [overflowAttempt] }, alice.cookie),
+      deps,
+    );
+    expect(overflowRes.status).toBe(400);
+
+    const dup = makeClientAttempt("melody-major-1", 2);
+    const dupRes = await handlePostAttempts(
+      postReq({ source: "live", attempts: [dup, dup] }, alice.cookie),
+      deps,
+    );
+    expect(dupRes.status).toBe(200);
+    expect(await dupRes.json()).toEqual({
+      results: [
+        { id: dup.id, status: "stored" },
+        { id: dup.id, status: "duplicate" },
+      ],
+    });
+
+    const limitedDeps = {
+      ...deps,
+      postRateLimiter: createRateLimiter({ windowMs: 60_000, max: 1 }),
+    };
+    expect(
+      (
+        await handlePostAttempts(
+          postReq(
+            {
+              source: "live",
+              attempts: [makeClientAttempt("melody-major-1", 3)],
+            },
+            alice.cookie,
+          ),
+          limitedDeps,
+        )
+      ).status,
+    ).toBe(200);
+    const blocked = await handlePostAttempts(
+      postReq(
+        { source: "live", attempts: [makeClientAttempt("melody-major-1", 4)] },
+        alice.cookie,
+      ),
+      limitedDeps,
+    );
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("cache-control")).toBe("no-store");
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThanOrEqual(
+      1,
+    );
   });
 
   it("matches computeLevelProgress on GET /api/progress and isolates users", async () => {
