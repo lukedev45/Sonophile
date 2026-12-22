@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_DESCRIPTION, siteMetadata, TAGLINE } from "./site";
+import { SITE_DESCRIPTION, SITE_URL, siteMetadata, TAGLINE } from "./site";
 
 describe("the site's metadata", () => {
   it("replaces the placeholder description with one built on the tagline", () => {
@@ -17,6 +17,23 @@ describe("the site's metadata", () => {
     expect(siteMetadata.title).toEqual({
       default: "Sonophile",
       template: "%s · Sonophile",
+    });
+  });
+
+  it("sets canonical metadataBase, Open Graph and Twitter card metadata", () => {
+    expect(SITE_URL).toBe("https://sonophile.co.uk");
+    expect(siteMetadata.metadataBase?.toString()).toBe(`${SITE_URL}/`);
+    expect(siteMetadata.openGraph).toEqual({
+      type: "website",
+      url: SITE_URL,
+      siteName: "Sonophile",
+      title: "Sonophile",
+      description: SITE_DESCRIPTION,
+    });
+    expect(siteMetadata.twitter).toEqual({
+      card: "summary_large_image",
+      title: "Sonophile",
+      description: SITE_DESCRIPTION,
     });
   });
 });
