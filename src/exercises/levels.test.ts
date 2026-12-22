@@ -87,6 +87,22 @@ const EXPECTED_HARMONY_RECIPES = [
   },
 ];
 
+const EXPECTED_MINOR_HARMONY_RECIPES = [
+  { length: 1, chords: ["i", "iv", "V"] },
+  { length: 1, chords: ["i", "iv", "V", "bVI"] },
+  { length: 1, chords: ["i", "iv", "V", "bVI", "bVII"] },
+  { length: 1, chords: ["i", "bIII", "iv", "V", "bVI", "bVII"] },
+  { length: 3, chords: ["i", "iv", "V"], startChords: ["i"] },
+  { length: 4, chords: ["i", "iv", "V"], startChords: ["i"] },
+  { length: 4, chords: ["i", "iv", "V", "bVI"], startChords: ["i"] },
+  { length: 4, chords: ["i", "iv", "V", "bVI", "bVII"], startChords: ["i"] },
+  {
+    length: 4,
+    chords: ["i", "bIII", "iv", "V", "bVI", "bVII"],
+    startChords: ["i"],
+  },
+];
+
 const EXPECTED_MODAL_RECIPES = [
   {
     length: 1,
@@ -171,10 +187,13 @@ describe("LEVELS", () => {
     );
   });
 
-  it("includes the 9 harmony levels from the Phase 3 brief, in order", () => {
+  it("includes the 9 major and 9 minor harmony levels, in order", () => {
     const harmony = LEVELS.filter((level) => level.exercise === "harmony");
+    const major = harmony.filter((level) => level.skillId === "harmony-major");
+    const minor = harmony.filter((level) => level.skillId === "harmony-minor");
+
     expect(
-      harmony.map(
+      major.map(
         ({ id, skillId, exercise, keyPool, sessionLength, progression }) => ({
           id,
           skillId,
@@ -190,6 +209,28 @@ describe("LEVELS", () => {
         skillId: "harmony-major",
         exercise: "harmony",
         keyPool: "major",
+        sessionLength: 10,
+        progression,
+      })),
+    );
+
+    expect(
+      minor.map(
+        ({ id, skillId, exercise, keyPool, sessionLength, progression }) => ({
+          id,
+          skillId,
+          exercise,
+          keyPool,
+          sessionLength,
+          progression,
+        }),
+      ),
+    ).toEqual(
+      EXPECTED_MINOR_HARMONY_RECIPES.map((progression, index) => ({
+        id: `harmony-minor-${index + 1}`,
+        skillId: "harmony-minor",
+        exercise: "harmony",
+        keyPool: "minor",
         sessionLength: 10,
         progression,
       })),
@@ -284,6 +325,7 @@ describe("SKILLS", () => {
       "melody-major",
       "melody-minor",
       "harmony-major",
+      "harmony-minor",
       "melody-dorian",
       "melody-mixolydian",
       "melody-lydian",
@@ -293,6 +335,7 @@ describe("SKILLS", () => {
       "Melody: major",
       "Melody: minor",
       "Chords and progressions",
+      "Chords: minor",
       "Melody: dorian",
       "Melody: mixolydian",
       "Melody: lydian",
@@ -302,6 +345,7 @@ describe("SKILLS", () => {
       "Major melody",
       "Minor melody",
       "Chords",
+      "Minor chords",
       "Dorian melody",
       "Mixolydian melody",
       "Lydian melody",
