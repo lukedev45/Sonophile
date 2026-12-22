@@ -25,6 +25,21 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: [...SECURITY_HEADERS],
       },
+      // Service worker script must always be revalidated so cache policy
+      // updates propagate promptly to returning visitors.
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "Service-Worker-Allowed",
+            value: "/",
+          },
+        ],
+      },
       // Sample files never change at a given path: new samples go in a new
       // versioned folder (v2) rather than over the old files. So browsers and
       // Cloudflare may cache them for a year without checking back.
