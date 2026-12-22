@@ -361,7 +361,7 @@ describe("harmony sessions", () => {
     const harmonyLevels = LEVELS.filter(
       (level) => level.exercise === "harmony",
     );
-    expect(harmonyLevels).toHaveLength(9);
+    expect(harmonyLevels).toHaveLength(18);
 
     for (const level of harmonyLevels) {
       const h = harmonyHarness(level.id);

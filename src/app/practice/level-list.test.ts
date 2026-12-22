@@ -39,6 +39,15 @@ describe("levelEntry", () => {
       number: 8,
       nextId: "harmony-major-9",
     });
+    expect(levelEntry("harmony-minor-1")).toMatchObject({
+      number: 1,
+      nextId: "harmony-minor-2",
+      skill: { id: "harmony-minor", name: "Chords: minor" },
+    });
+    expect(levelEntry("harmony-minor-8")).toMatchObject({
+      number: 8,
+      nextId: "harmony-minor-9",
+    });
     expect(levelEntry("melody-dorian-1")).toMatchObject({
       number: 1,
       nextId: "melody-dorian-2",
@@ -65,6 +74,7 @@ describe("levelEntry", () => {
     expect(levelEntry("melody-major-9")).toBeUndefined();
     expect(levelEntry("melody-minor-9")).toBeUndefined();
     expect(levelEntry("harmony-major-10")).toBeUndefined();
+    expect(levelEntry("harmony-minor-10")).toBeUndefined();
     expect(levelEntry("")).toBeUndefined();
   });
 });
@@ -97,6 +107,7 @@ describe("itemCount", () => {
       ...melody,
       ...melody,
       ...harmony,
+      ...harmony,
       ...modal,
       ...modal,
       ...modal,
@@ -119,6 +130,14 @@ describe("levelTitle", () => {
     );
     const harmony3 = levelEntry("harmony-major-3");
     expect(harmony3 && levelTitle(harmony3)).toBe("Chords 3: Adding ii");
+    const minorHarmony1 = levelEntry("harmony-minor-1");
+    expect(minorHarmony1 && levelTitle(minorHarmony1)).toBe(
+      "Minor chords 1: Primary chords: i, iv, V",
+    );
+    const minorHarmony2 = levelEntry("harmony-minor-2");
+    expect(minorHarmony2 && levelTitle(minorHarmony2)).toBe(
+      "Minor chords 2: Adding ♭VI",
+    );
     const dorian2 = levelEntry("melody-dorian-2");
     expect(dorian2 && levelTitle(dorian2)).toBe(
       "Dorian melody 2: Four notes home",
@@ -204,6 +223,15 @@ describe("describeChords", () => {
       "I, IV, V or vi",
       "I, ii, IV, V or vi",
       "I, ii, iii, IV, V or vi",
+      "i, iv or V",
+      "i, iv, V or ♭VI",
+      "i, iv, V, ♭VI or ♭VII",
+      "i, ♭III, iv, V, ♭VI or ♭VII",
+      "i, iv or V",
+      "i, iv or V",
+      "i, iv, V or ♭VI",
+      "i, iv, V, ♭VI or ♭VII",
+      "i, ♭III, iv, V, ♭VI or ♭VII",
     ]);
   });
 

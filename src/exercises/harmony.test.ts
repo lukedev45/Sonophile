@@ -61,6 +61,32 @@ describe("chordAnswers and harmonyAnswers", () => {
       "V",
       "vi",
     ]);
+    expect(harmonyAnswers(harmonyLevel("harmony-minor-1"))).toEqual([
+      "i",
+      "iv",
+      "V",
+    ]);
+    expect(harmonyAnswers(harmonyLevel("harmony-minor-2"))).toEqual([
+      "i",
+      "iv",
+      "V",
+      "bVI",
+    ]);
+    expect(harmonyAnswers(harmonyLevel("harmony-minor-3"))).toEqual([
+      "i",
+      "iv",
+      "V",
+      "bVI",
+      "bVII",
+    ]);
+    expect(harmonyAnswers(harmonyLevel("harmony-minor-4"))).toEqual([
+      "i",
+      "bIII",
+      "iv",
+      "V",
+      "bVI",
+      "bVII",
+    ]);
   });
 
   it("sorts chords into scale order, deduplicates them and breaks root ties consistently", () => {
@@ -132,6 +158,35 @@ describe("harmonyTimeline", () => {
   it("needs one given answer per chord to play them", () => {
     expect(() => harmonyTimeline("given", PROGRESSION, ["I", "IV"])).toThrow(
       new RangeError("4 chords need 4 given answers, not 2"),
+    );
+  });
+
+  it("plays a minor-key progression after the i iv V i cadence and one beat of silence", () => {
+    const minorProgression: HarmonyQuestion = questionForLevel(
+      harmonyLevel("harmony-minor-6"),
+      1,
+    );
+    const joined = harmonyTimeline(
+      "cadence-then-question",
+      minorProgression,
+      [],
+    );
+    const cadence = cadenceTimeline(minorProgression.key);
+    const progression = progressionTimeline(
+      minorProgression.key,
+      minorProgression.items,
+    );
+    expect(joined.slice(0, cadence.length)).toEqual(cadence);
+    expect(
+      joined.slice(cadence.length).map((event) => [event.start, event.length]),
+    ).toEqual([
+      [6, 2],
+      [8, 2],
+      [10, 2],
+      [12, 2],
+    ]);
+    expect(joined.slice(cadence.length).map((event) => event.pitches)).toEqual(
+      progression.map((event) => event.pitches),
     );
   });
 });

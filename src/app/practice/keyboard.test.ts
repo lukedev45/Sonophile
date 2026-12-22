@@ -143,6 +143,26 @@ describe("keyAction while answering, or listening to a replay", () => {
     expect(keyAction(press("3"), "answering", modal)).toBeUndefined();
   });
 
+  it("maps keys 1, 3, 4, 5, 6 and 7 to minor-key functional chords and ignores 2", () => {
+    const minorChords = chordAnswers(["i", "bIII", "iv", "V", "bVI", "bVII"]);
+    const pairs = [
+      ["1", "i"],
+      ["3", "bIII"],
+      ["4", "iv"],
+      ["5", "V"],
+      ["6", "bVI"],
+      ["7", "bVII"],
+    ] as const;
+    for (const [key, answer] of pairs) {
+      expect(keyAction(press(key), "answering", minorChords)).toEqual({
+        type: "enter",
+        answer,
+      });
+    }
+    expect(keyAction(press("2"), "answering", minorChords)).toBeUndefined();
+    expect(describeAnswerKeys(minorChords)).toBe("1, 3, 4, 5, 6, 7");
+  });
+
   it.each(["0", "8", "9", "!", "Enter", "Delete", " ", "a", "Escape"])(
     "leaves %j alone",
     (key) => {

@@ -72,6 +72,14 @@ describe("askableAnswersForLevel", () => {
       "V",
       "vi",
     ]);
+    expect(askableAnswersForLevel(levelById("harmony-minor-4"))).toEqual([
+      "i",
+      "bIII",
+      "iv",
+      "V",
+      "bVI",
+      "bVII",
+    ]);
   });
 });
 

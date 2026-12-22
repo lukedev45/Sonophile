@@ -12,6 +12,7 @@ export type SkillId =
   | "melody-major"
   | "melody-minor"
   | "harmony-major"
+  | "harmony-minor"
   | "melody-dorian"
   | "melody-mixolydian"
   | "melody-lydian"
@@ -316,6 +317,118 @@ const HARMONY_MAJOR_LEVELS: readonly HarmonyLevel[] = [
   },
 ];
 
+/**
+ * The minor-key chords-and-progressions ladder, easiest first. Uses the six
+ * non-diminished functional triads (i, bIII, iv, V, bVI, bVII) with harmonic
+ * minor's major V to match the i iv V i cadence.
+ */
+const HARMONY_MINOR_LEVELS: readonly HarmonyLevel[] = [
+  {
+    id: "harmony-minor-1",
+    skillId: "harmony-minor",
+    exercise: "harmony",
+    keyPool: "minor",
+    name: "Primary chords: i, iv, V",
+    sessionLength: SESSION_LENGTH,
+    progression: { length: 1, chords: ["i", "iv", "V"] },
+  },
+  {
+    id: "harmony-minor-2",
+    skillId: "harmony-minor",
+    exercise: "harmony",
+    keyPool: "minor",
+    name: "Adding ♭VI",
+    sessionLength: SESSION_LENGTH,
+    progression: { length: 1, chords: ["i", "iv", "V", "bVI"] },
+  },
+  {
+    id: "harmony-minor-3",
+    skillId: "harmony-minor",
+    exercise: "harmony",
+    keyPool: "minor",
+    name: "Adding ♭VII",
+    sessionLength: SESSION_LENGTH,
+    progression: { length: 1, chords: ["i", "iv", "V", "bVI", "bVII"] },
+  },
+  {
+    id: "harmony-minor-4",
+    skillId: "harmony-minor",
+    exercise: "harmony",
+    keyPool: "minor",
+    name: "All six chords",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 1,
+      chords: ["i", "bIII", "iv", "V", "bVI", "bVII"],
+    },
+  },
+  {
+    id: "harmony-minor-5",
+    skillId: "harmony-minor",
+    exercise: "harmony",
+    keyPool: "minor",
+    name: "Three-chord progressions",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 3,
+      chords: ["i", "iv", "V"],
+      startChords: ["i"],
+    },
+  },
+  {
+    id: "harmony-minor-6",
+    skillId: "harmony-minor",
+    exercise: "harmony",
+    keyPool: "minor",
+    name: "Four chords: i, iv, V",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 4,
+      chords: ["i", "iv", "V"],
+      startChords: ["i"],
+    },
+  },
+  {
+    id: "harmony-minor-7",
+    skillId: "harmony-minor",
+    exercise: "harmony",
+    keyPool: "minor",
+    name: "Four chords with ♭VI",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 4,
+      chords: ["i", "iv", "V", "bVI"],
+      startChords: ["i"],
+    },
+  },
+  {
+    id: "harmony-minor-8",
+    skillId: "harmony-minor",
+    exercise: "harmony",
+    keyPool: "minor",
+    name: "Four chords with ♭VII",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 4,
+      chords: ["i", "iv", "V", "bVI", "bVII"],
+      startChords: ["i"],
+    },
+  },
+  {
+    id: "harmony-minor-9",
+    skillId: "harmony-minor",
+    exercise: "harmony",
+    keyPool: "minor",
+    name: "Four chords, all six",
+    sessionLength: SESSION_LENGTH,
+    progression: {
+      length: 4,
+      chords: ["i", "bIII", "iv", "V", "bVI", "bVII"],
+      startChords: ["i"],
+    },
+  },
+];
+
 type ModalMode = "dorian" | "mixolydian" | "lydian" | "phrygian";
 
 type ModalLadderStep = Readonly<{
@@ -392,6 +505,12 @@ export const SKILLS: readonly Skill[] = [
     name: "Chords and progressions",
     shortName: "Chords",
     levels: HARMONY_MAJOR_LEVELS,
+  },
+  {
+    id: "harmony-minor",
+    name: "Chords: minor",
+    shortName: "Minor chords",
+    levels: HARMONY_MINOR_LEVELS,
   },
   {
     id: "melody-dorian",
