@@ -1,4 +1,6 @@
+import { DEFAULT_INSTRUMENT } from "@/audio";
 import { HomeAction } from "./home-action";
+import { HomeTaster } from "./home-taster";
 import { TAGLINE } from "./site";
 import { SonophileLogo } from "./sonophile-logo";
 
@@ -9,7 +11,7 @@ export default function HomePage() {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto max-w-md px-4 py-20 sm:py-28"
+      className="mx-auto max-w-md px-4 py-14 sm:py-20"
     >
       <div className="flex items-center gap-3">
         <SonophileLogo className="size-11 shrink-0" />
@@ -18,6 +20,7 @@ export default function HomePage() {
       </div>
       <p className="mt-4 text-lg text-ink-secondary">{TAGLINE}</p>
       <HomeAction />
+      <HomeTaster instrument={DEFAULT_INSTRUMENT} />
     </main>
   );
 }
