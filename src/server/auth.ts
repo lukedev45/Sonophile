@@ -255,7 +255,10 @@ export type AuthRouteDependencies = Readonly<{
   skipExpiredCleanup?: boolean;
 }>;
 
-function extractMagicLinkEmail(rawBytes: Uint8Array): string | null {
+function normalizeMagicLinkEmail(rawBytes: Uint8Array): Readonly<{
+  body: Uint8Array<ArrayBuffer> | null;
+  limiterKey: string;
+}> | null {
   if (rawBytes.byteLength === 0) return null;
   try {
     const parsed: unknown = JSON.parse(
@@ -267,8 +270,17 @@ function extractMagicLinkEmail(rawBytes: Uint8Array): string | null {
       "email" in parsed &&
       typeof parsed.email === "string"
     ) {
-      const normalized = parsed.email.trim().toLowerCase();
-      return normalized.length > 0 ? normalized : null;
+      const trimmed = parsed.email.trim();
+      if (trimmed.length === 0) return null;
+      return {
+        body:
+          trimmed === parsed.email
+            ? null
+            : new TextEncoder().encode(
+                JSON.stringify({ ...parsed, email: trimmed }),
+              ),
+        limiterKey: trimmed.toLowerCase(),
+      };
     }
   } catch {
     return null;
@@ -309,11 +321,15 @@ export async function handleAuthRequest(
     const raw = await readRawBodyWithLimit(request, MAX_AUTH_BODY_BYTES);
     if (!raw.ok) return raw.response;
 
+    let requestBody = raw.bytes;
     if (new URL(request.url).pathname.endsWith("/sign-in/magic-link")) {
-      const targetEmail = extractMagicLinkEmail(raw.bytes);
-      if (targetEmail !== null) {
+      const magicLinkEmail = normalizeMagicLinkEmail(raw.bytes);
+      if (magicLinkEmail !== null) {
+        if (magicLinkEmail.body !== null) {
+          requestBody = magicLinkEmail.body;
+        }
         const limiter = deps.magicLinkEmailLimiter ?? magicLinkEmailLimiter;
-        const decision = limiter.consume(targetEmail);
+        const decision = limiter.consume(magicLinkEmail.limiterKey);
         if (!decision.allowed) {
           return rateLimitResponse(decision.retryAfterSeconds);
         }
@@ -323,7 +339,7 @@ export async function handleAuthRequest(
     forwardedRequest = new Request(request.url, {
       method: request.method,
       headers: request.headers,
-      body: raw.bytes.byteLength > 0 ? raw.bytes : undefined,
+      body: requestBody.byteLength > 0 ? requestBody : undefined,
     });
   } else {
     const origin = request.headers.get("origin");
