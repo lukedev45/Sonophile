@@ -103,3 +103,101 @@ test("200% text zoom on a 7-button modal level wraps without horizontal page ove
   }));
   expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
 });
+
+test("compact header fits on two rows on phones, one row on desktop, and keeps the goal dialog inside the viewport", async ({
+  page,
+}) => {
+  const centerY = (box: { y: number; height: number }) =>
+    box.y + box.height / 2;
+
+  for (const viewport of [
+    { width: 412, height: 915 },
+    { width: 375, height: 812 },
+    { width: 640, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const route of ["/", "/practice/melody-major-1"]) {
+      await page.goto(route);
+      const nav = page.getByRole("navigation", { name: "Primary" });
+      const brandBox = await nav
+        .getByRole("link", { name: "Sonophile" })
+        .boundingBox();
+      const signInBox = await nav
+        .getByRole("link", { name: "Sign in" })
+        .boundingBox();
+      const streakBox = await page.getByTestId("header-streak").boundingBox();
+      const xpBox = await page.getByTestId("header-xp").boundingBox();
+      const goalTrigger = page.getByRole("button", {
+        name: /^Goal: 0\/1, daily goal settings$/,
+      });
+      const goalBox = await goalTrigger.boundingBox();
+      const themeBox = await page
+        .getByRole("group", { name: "Theme" })
+        .boundingBox();
+
+      if (
+        !brandBox ||
+        !signInBox ||
+        !streakBox ||
+        !xpBox ||
+        !goalBox ||
+        !themeBox
+      ) {
+        throw new Error(`Missing header bounding box on ${route}`);
+      }
+
+      // Row 1: Brand links + Sign in share the same vertical line.
+      expect(
+        Math.abs(centerY(signInBox) - centerY(brandBox)),
+      ).toBeLessThanOrEqual(12);
+
+      // Row 2: Progress pills, Goal button and Theme toggle sit cleanly on one row below Row 1.
+      const row2Tops = [streakBox.y, xpBox.y, goalBox.y, themeBox.y];
+      expect(Math.min(...row2Tops)).toBeGreaterThan(brandBox.y + 8);
+      expect(Math.max(...row2Tops) - Math.min(...row2Tops)).toBeLessThanOrEqual(
+        12,
+      );
+
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      }));
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+
+      await goalTrigger.click();
+      const dialogBox = await page
+        .getByRole("dialog", { name: "Daily goal" })
+        .boundingBox();
+      if (!dialogBox) throw new Error("Daily goal dialog did not appear");
+      expect(dialogBox.x).toBeGreaterThanOrEqual(0);
+      expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(viewport.width);
+      await page.keyboard.press("Escape");
+    }
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  const brandBox = await nav
+    .getByRole("link", { name: "Sonophile" })
+    .boundingBox();
+  const streakBox = await page.getByTestId("header-streak").boundingBox();
+  const themeBox = await page
+    .getByRole("group", { name: "Theme" })
+    .boundingBox();
+  const signInBox = await nav
+    .getByRole("link", { name: "Sign in" })
+    .boundingBox();
+  if (!brandBox || !streakBox || !themeBox || !signInBox) {
+    throw new Error("Missing header bounding box on desktop");
+  }
+  const desktopCenters = [
+    centerY(brandBox),
+    centerY(streakBox),
+    centerY(themeBox),
+    centerY(signInBox),
+  ];
+  expect(
+    Math.max(...desktopCenters) - Math.min(...desktopCenters),
+  ).toBeLessThanOrEqual(12);
+});

@@ -84,8 +84,8 @@ export function ThemeToggle() {
             onClick={() => setThemePreference(option)}
             className={
               active
-                ? "min-h-8 rounded-sm bg-accent px-2 py-1 font-medium text-accent-ink"
-                : "min-h-8 rounded-sm px-2 py-1 font-medium text-ink-secondary hover:text-ink"
+                ? "min-h-8 rounded-sm bg-accent px-1.5 py-1 font-medium text-accent-ink sm:px-2"
+                : "min-h-8 rounded-sm px-1.5 py-1 font-medium text-ink-secondary hover:text-ink sm:px-2"
             }
           >
             {LABELS[option]}
