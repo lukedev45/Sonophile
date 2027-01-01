@@ -149,3 +149,89 @@ export const decisionCardSchema = z.object({
 });
 
 export type DecisionCard = z.infer<typeof decisionCardSchema>;
+
+export const musicalityAnomalySchema = z.object({
+  levelId: z.string().min(1),
+  severity: z.enum(["warn", "fail"]),
+  metric: z.string().min(1),
+  detail: z.string().min(1),
+});
+
+export type MusicalityAnomaly = z.infer<typeof musicalityAnomalySchema>;
+
+export const levelMusicalityStatsSchema = z.object({
+  levelId: z.string().min(1),
+  skillId: z.string().min(1),
+  exercise: z.enum(["melody", "harmony"]),
+  seedsChecked: z.number().int().positive(),
+  expectedPoolSize: z.number().int().positive(),
+  distinctKeys: z.number().int().positive(),
+  minKeyCount: z.number().int().min(0),
+  maxKeyCount: z.number().int().positive(),
+  maxKeySkewRatio: z.number().positive(),
+  answerCounts: z.record(z.string(), z.number().int().positive()),
+  midiMin: z.number().int().min(0).max(127),
+  midiMax: z.number().int().min(0).max(127),
+  maxLeapSemitones: z.number().int().min(0).nullable(),
+  meanVoiceMovementSemitones: z.number().min(0).nullable(),
+  longestIdenticalAnswerStreak: z.number().int().min(1),
+});
+
+export type LevelMusicalityStats = z.infer<typeof levelMusicalityStatsSchema>;
+
+export const musicalityAuditReportSchema = z.object({
+  generatedAt: z.string().min(1),
+  questionGeneratorVersion: z.number().int().positive(),
+  seedsPerLevel: z.number().int().positive(),
+  levelCount: z.number().int().positive(),
+  anomalyCount: z.number().int().min(0),
+  anomalies: z.array(musicalityAnomalySchema),
+  levels: z.array(levelMusicalityStatsSchema).min(1),
+});
+
+export type MusicalityAuditReport = z.infer<typeof musicalityAuditReportSchema>;
+
+export const headerCheckSchema = z.object({
+  header: z.string().min(1),
+  status: z.enum(["pass", "fail"]),
+  detail: z.string().min(1),
+});
+
+export type HeaderCheck = z.infer<typeof headerCheckSchema>;
+
+export const pitrDrillStatusSchema = z.object({
+  nextDrillDue: z.string().min(1).nullable(),
+  daysUntilDue: z.number().int().nullable(),
+  status: z.enum(["ok", "due-soon", "overdue", "unknown"]),
+  source: z.string().min(1),
+});
+
+export type PitrDrillStatus = z.infer<typeof pitrDrillStatusSchema>;
+
+export const opsReadinessReportSchema = z.object({
+  generatedAt: z.string().min(1),
+  siteUrl: z.string().min(1),
+  offline: z.boolean(),
+  liveHealth: z.object({
+    status: z.enum(["pass", "fail", "skipped"]),
+    httpStatus: z.number().int().nullable(),
+    liveCommit: z.string().nullable(),
+    expectedCommit: z.string().nullable(),
+    matchesMain: z.boolean().nullable(),
+    detail: z.string().min(1),
+  }),
+  securityHeaders: z.object({
+    status: z.enum(["pass", "fail", "skipped"]),
+    checks: z.array(headerCheckSchema),
+  }),
+  pitrDrill: pitrDrillStatusSchema,
+  lineBudgets: z.object({
+    status: z.enum(["pass", "fail"]),
+    agentsMdLines: z.number().int().min(0),
+    claudeMdLines: z.number().int().min(0),
+    skillLineCounts: z.record(z.string(), z.number().int().min(0)),
+    violations: z.array(z.string()),
+  }),
+});
+
+export type OpsReadinessReport = z.infer<typeof opsReadinessReportSchema>;
