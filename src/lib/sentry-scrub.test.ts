@@ -63,6 +63,15 @@ describe("scrubSentryEvent", () => {
           message: "Sent request for carol@example.net",
           data: { recipient: "carol@example.net", status: 500 },
         },
+        {
+          category: "navigation",
+          data: {
+            from: "/sign-in?next=%2Faccount#top",
+            to: "https://sonophile.co.uk/api/auth/callback/google?code=oauth-secret&state=xyz#frag",
+            url: "https://sonophile.co.uk/api/auth/magic-link/verify?token=ml-secret",
+            detail: "https://sonophile.co.uk/practice?foo=bar",
+          },
+        },
       ],
     };
 
@@ -86,6 +95,15 @@ describe("scrubSentryEvent", () => {
     expect(result.breadcrumbs?.[0]).toEqual({
       message: "Sent request for [redacted-email]",
       data: { recipient: "[redacted-email]", status: 500 },
+    });
+    expect(result.breadcrumbs?.[1]).toEqual({
+      category: "navigation",
+      data: {
+        from: "/sign-in",
+        to: "https://sonophile.co.uk/api/auth/callback/google",
+        url: "https://sonophile.co.uk/api/auth/magic-link/verify",
+        detail: "https://sonophile.co.uk/practice",
+      },
     });
   });
 

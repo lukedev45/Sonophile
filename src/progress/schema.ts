@@ -60,8 +60,11 @@ const numeralText = z
 
 export const instrumentIdSchema = z.enum(INSTRUMENT_IDS);
 
-/** Non-negative integer count, shared with migration schemas. */
-export const countSchema = z.int().min(0);
+/** Maximum signed 32-bit PostgreSQL INTEGER value (`INT4`). */
+export const MAX_INT4 = 2_147_483_647;
+
+/** Non-negative 32-bit integer count, shared with migration schemas. */
+export const countSchema = z.int().min(0).max(MAX_INT4);
 
 /** Whether an attempt belongs to a level run or a weighted skill review. */
 export const sessionKindSchema = z.enum(["level", "review"]);
@@ -86,7 +89,7 @@ export const dailyGoalSchema = z.union([
 const melodyAskedSchema = z.strictObject({
   degree: degreeText,
   /** The note's scale position: 0 is the tonic, 7 the tonic an octave up. */
-  scalePosition: z.int(),
+  scalePosition: z.int().min(-MAX_INT4).max(MAX_INT4),
 });
 
 export const melodyAttemptItemSchema = z.strictObject({
@@ -131,7 +134,7 @@ const attemptBodyFields = {
   // retired must still be readable.
   levelId: z.string().min(1),
   seed: z.int().min(0).max(MAX_SEED),
-  generatorVersion: z.int().min(1),
+  generatorVersion: z.int().min(1).max(MAX_INT4),
   key: keyTextSchema,
   instrument: instrumentIdSchema,
   fullyCorrect: z.boolean(),

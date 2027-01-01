@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
+import { maybePruneExpiredAuthRows } from "./cleanup";
 import { getDb } from "./db";
 import { sendMagicLinkEmail } from "./email";
 import { type AuthEnv, getAuthEnv, isAuthConfigured } from "./env";
@@ -12,6 +13,11 @@ import {
   MAX_AUTH_BODY_BYTES,
   readRawBodyWithLimit,
 } from "./http";
+import {
+  magicLinkEmailLimiter,
+  type RateLimiter,
+  rateLimitResponse,
+} from "./rate-limit";
 
 const THIRTY_DAYS_SECONDS = 60 * 60 * 24 * 30;
 const ONE_DAY_SECONDS = 60 * 60 * 24;
@@ -69,6 +75,9 @@ export function createAuthInstance(
       ? [
           magicLink({
             expiresIn: MAGIC_LINK_EXPIRY_SECONDS,
+            // Hash active single-use login tokens in verification.identifier so
+            // a database read cannot be replayed directly.
+            storeToken: "hashed",
             sendMagicLink: async ({ email, url, token }) => {
               await magicLinkSender({ email, url, token });
             },
@@ -101,6 +110,11 @@ export function createAuthInstance(
     database: prismaAdapter(getDb(), {
       provider: "postgresql",
     }),
+    account: {
+      // Encrypt stored OAuth tokens at rest using BETTER_AUTH_SECRET. Existing
+      // plaintext tokens remain readable via Better Auth's isLikelyEncrypted check.
+      encryptOAuthTokens: true,
+    },
     socialProviders,
     databaseHooks: {
       user: {
@@ -143,6 +157,8 @@ export function createAuthInstance(
       window: 60,
       max: 60,
       customRules: {
+        // Must precede "/sign-in/*" because Better Auth uses the first matching key.
+        "/sign-in/magic-link": { window: 300, max: 5 },
         "/sign-in/*": { window: 60, max: 10 },
         "/magic-link/*": { window: 300, max: 5 },
       },
@@ -235,7 +251,42 @@ export function getAuthCapabilities(): AuthCapabilities {
 export type AuthRouteDependencies = Readonly<{
   auth?: SonophileAuth;
   siteOrigin?: string;
+  magicLinkEmailLimiter?: RateLimiter;
+  skipExpiredCleanup?: boolean;
 }>;
+
+function normalizeMagicLinkEmail(rawBytes: Uint8Array): Readonly<{
+  body: Uint8Array<ArrayBuffer> | null;
+  limiterKey: string;
+}> | null {
+  if (rawBytes.byteLength === 0) return null;
+  try {
+    const parsed: unknown = JSON.parse(
+      new TextDecoder("utf-8").decode(rawBytes),
+    );
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      "email" in parsed &&
+      typeof parsed.email === "string"
+    ) {
+      const trimmed = parsed.email.trim();
+      if (trimmed.length === 0) return null;
+      return {
+        body:
+          trimmed === parsed.email
+            ? null
+            : new TextEncoder().encode(
+                JSON.stringify({ ...parsed, email: trimmed }),
+              ),
+        limiterKey: trimmed.toLowerCase(),
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 /**
  * Handles `/api/auth/[...all]` requests with strict origin checking and
@@ -270,16 +321,35 @@ export async function handleAuthRequest(
     const raw = await readRawBodyWithLimit(request, MAX_AUTH_BODY_BYTES);
     if (!raw.ok) return raw.response;
 
+    let requestBody = raw.bytes;
+    if (new URL(request.url).pathname.endsWith("/sign-in/magic-link")) {
+      const magicLinkEmail = normalizeMagicLinkEmail(raw.bytes);
+      if (magicLinkEmail !== null) {
+        if (magicLinkEmail.body !== null) {
+          requestBody = magicLinkEmail.body;
+        }
+        const limiter = deps.magicLinkEmailLimiter ?? magicLinkEmailLimiter;
+        const decision = limiter.consume(magicLinkEmail.limiterKey);
+        if (!decision.allowed) {
+          return rateLimitResponse(decision.retryAfterSeconds);
+        }
+      }
+    }
+
     forwardedRequest = new Request(request.url, {
       method: request.method,
       headers: request.headers,
-      body: raw.bytes.byteLength > 0 ? raw.bytes : undefined,
+      body: requestBody.byteLength > 0 ? requestBody : undefined,
     });
   } else {
     const origin = request.headers.get("origin");
     if (origin !== null && origin !== siteOrigin) {
       return apiError(403, "invalid_origin", "Request origin is not allowed.");
     }
+  }
+
+  if (!deps.skipExpiredCleanup) {
+    maybePruneExpiredAuthRows();
   }
 
   const auth = deps.auth ?? getAuth();

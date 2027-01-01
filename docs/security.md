@@ -172,3 +172,17 @@ done
 - [x] **Cloudflare WAF:** Cloudflare Free Managed Ruleset active (`sonophile-web` SG in `infra/compute.tf` restricts TCP 443 solely to Cloudflare's 15 IPv4 ranges and port 22 is closed; RDS private VPC isolation was also confirmed live during the 2026-12-06 restore drill).
 - [x] **Google OAuth production credentials & deploy:** OAuth 2.0 Web Client created (`https://sonophile.co.uk` / `https://sonophile.co.uk/api/auth/callback/google`), stored out of band in `/sonophile/prod/GOOGLE_CLIENT_ID` and `/sonophile/prod/GOOGLE_CLIENT_SECRET`, deployed in `ddd6d68` (`2026-12-05`); `"Continue with Google"` confirmed live on `https://sonophile.co.uk/sign-in`.
 - [x] **Google OAuth end-to-end sign-in check:** signing in with Google verified end to end on `https://sonophile.co.uk/sign-in` (with `user.image` forced `NULL` by Better Auth hooks + SQL `CHECK` constraint).
+
+---
+
+## 9. Follow-up hardening (`2026-12-22`)
+
+A second audit identified and fixed the following medium- and low-priority items:
+
+- **Magic-link rate-limit ordering & per-email cooldown:** moved `"/sign-in/magic-link": { window: 300, max: 5 }` ahead of `"/sign-in/*"` in `src/server/auth.ts` (previously `"/sign-in/*"` matched first and allowed 10/min), and added a per-recipient email limiter (`3 / 15 min`) in `handleAuthRequest()` so distributed IPs cannot flood one inbox via SES.
+- **Hashed magic-link tokens & encrypted OAuth tokens at rest:** enabled `storeToken: "hashed"` on Better Auth's `magicLink` plugin and `account: { encryptOAuthTokens: true }` in `src/server/auth.ts` (backwards-compatible with existing plaintext rows via Better Auth's `isLikelyEncrypted` check).
+- **32-bit integer bounds & batched attempt ingestion:** capped `countSchema`, `generatorVersion`, and `scalePosition` in `src/progress/schema.ts` to PostgreSQL `INT4` bounds (`±2,147,483,647`) so oversized integers return HTTP `400` rather than `500`, and refactored `POST /api/attempts` (`src/server/attempts.ts`) to use batched `findMany` + `createManyAndReturn` / `createMany` inside one transaction.
+- **Per-user API rate limiting:** added bounded in-memory per-user rate limiters (`src/server/rate-limit.ts`) returning HTTP `429` with `Retry-After` and `Cache-Control: no-store` across `/api/attempts`, `/api/progress`, `/api/me/summary`, `/api/me/review`, `/api/me/goal`, `/api/account/export`, and `/api/account`.
+- **Expired auth row cleanup & exact verification deletion:** added throttled background deletion of expired `session` and `verification` rows (`src/server/cleanup.ts`, matching `/privacy`), and tightened `deleteUserAccount()` (`src/server/account.ts`) to match `"email":${JSON.stringify(user.email)}` rather than a raw substring.
+- **Sentry breadcrumb URL scrubbing:** extracted `scrubUrl()` in `src/lib/sentry-scrub.ts` so query strings and fragments (`?token=`, `?code=`, `#...`) are stripped from URL-like breadcrumb fields as well as `request.url`.
+- **Supply-chain & Dependabot coverage:** pinned `mysql2: "3.27.0"` override in `pnpm-workspace.yaml` to clear `GHSA-f763-mv98-7rv9` (bringing `pnpm audit --prod` back to **0 vulnerabilities**; unused at runtime since Sonophile uses PostgreSQL) and added `directory: "/deploy"` to `.github/dependabot.yml` so `caddy` in `deploy/compose.yaml` receives automated update PRs.

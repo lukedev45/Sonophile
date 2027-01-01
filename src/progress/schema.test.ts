@@ -9,6 +9,7 @@ import {
   attemptSchema,
   GUEST_SCHEMA_VERSION,
   guestProgressSchema,
+  MAX_INT4,
 } from "./schema";
 
 // The example melody attempt with one field replaced, as stored data might be.
@@ -84,12 +85,27 @@ describe("attemptSchema", () => {
     const attempt: Attempt = {
       ...exampleAttempt(),
       seed: MAX_SEED,
-      responseTimeMs: 0,
-      cadenceReplays: 0,
-      questionReplays: 0,
+      generatorVersion: MAX_INT4,
+      responseTimeMs: MAX_INT4,
+      cadenceReplays: MAX_INT4,
+      questionReplays: MAX_INT4,
     };
     expect(attemptSchema.safeParse(attempt).success).toBe(true);
-    expect(attemptSchema.safeParse({ ...attempt, seed: 0 }).success).toBe(true);
+    expect(
+      attemptSchema.safeParse({
+        ...attempt,
+        seed: 0,
+        responseTimeMs: 0,
+        cadenceReplays: 0,
+        questionReplays: 0,
+      }).success,
+    ).toBe(true);
+    expect(
+      attemptSchema.safeParse(withAsked("scalePosition", -MAX_INT4)).success,
+    ).toBe(true);
+    expect(
+      attemptSchema.safeParse(withAsked("scalePosition", MAX_INT4)).success,
+    ).toBe(true);
   });
 
   it("accepts any key and degree the theory module writes", () => {
@@ -150,6 +166,7 @@ describe("attemptSchema", () => {
     ["seed", MAX_SEED + 1],
     ["seed", 1.5],
     ["generatorVersion", 0],
+    ["generatorVersion", MAX_INT4 + 1],
     ["key", "D"],
     ["key", "d major"],
     ["key", "D Major"],
@@ -158,8 +175,11 @@ describe("attemptSchema", () => {
     ["instrument", "kazoo"],
     ["fullyCorrect", "false"],
     ["responseTimeMs", -1],
+    ["responseTimeMs", MAX_INT4 + 1],
     ["responseTimeMs", 4210.5],
     ["cadenceReplays", -1],
+    ["cadenceReplays", MAX_INT4 + 1],
+    ["questionReplays", MAX_INT4 + 1],
     ["questionReplays", 0.5],
     ["answeredAt", "25/11/2026"],
     ["answeredAt", "2026-11-25T09:30:00.000+01:00"],
@@ -175,6 +195,7 @@ describe("attemptSchema", () => {
 
   it.each([
     ["position", -1],
+    ["position", MAX_INT4 + 1],
     ["position", 0.5],
     ["given", "8"],
     ["given", "three"],
@@ -189,6 +210,8 @@ describe("attemptSchema", () => {
     ["degree", "0"],
     ["degree", "3b"],
     ["scalePosition", 1.5],
+    ["scalePosition", MAX_INT4 + 1],
+    ["scalePosition", -MAX_INT4 - 1],
   ])("rejects a melody item asked with %s set to %j", (field, value) => {
     expect(attemptSchema.safeParse(withAsked(field, value)).success).toBe(
       false,

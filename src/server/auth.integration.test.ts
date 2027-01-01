@@ -1,14 +1,23 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { handleDeleteAccount, handleExportAccount } from "./account";
+import {
+  deleteUserAccount,
+  handleDeleteAccount,
+  handleExportAccount,
+} from "./account";
 import {
   createAuthInstance,
   handleAuthRequest,
   resetAuthForTests,
   sessionCookieName,
 } from "./auth";
+import { pruneExpiredAuthRowsNow, resetCleanupForTests } from "./cleanup";
 import { getDb, resetDbForTests } from "./db";
 import type { AuthEnv } from "./env";
+import {
+  createRateLimiter,
+  resetServerRateLimitersForTests,
+} from "./rate-limit";
 
 // Integration tests for Better Auth, account deletion, data export, cookie
 // flags, CF-Connecting-IP rate limiting and cross-origin refusal.
@@ -85,11 +94,15 @@ async function seedUserAndSession(
 
 beforeEach(async () => {
   resetAuthForTests();
+  resetServerRateLimitersForTests();
+  resetCleanupForTests();
   await cleanupAuthTestRows();
 });
 
 afterAll(async () => {
   resetAuthForTests();
+  resetServerRateLimitersForTests();
+  resetCleanupForTests();
   await cleanupAuthTestRows();
   await resetDbForTests();
 });
@@ -125,6 +138,19 @@ describe("Better Auth integration", () => {
     expect(verifyUrl).toBeDefined();
     if (verifyUrl === undefined) return;
 
+    // Active magic-link tokens must be stored hashed, never in plaintext.
+    const rawToken = new URL(verifyUrl).searchParams.get("token");
+    expect(rawToken).toBeTruthy();
+    const db = getDb();
+    const storedVerifications = await db.verification.findMany({
+      where: { value: { contains: `"email":${JSON.stringify(email)}` } },
+    });
+    expect(storedVerifications).toHaveLength(1);
+    expect(storedVerifications[0]?.identifier).not.toContain(rawToken ?? "");
+    expect(storedVerifications[0]?.identifier.startsWith("magic-link:")).toBe(
+      true,
+    );
+
     const verifyRes = await auth.handler(
       new Request(verifyUrl, {
         method: "GET",
@@ -144,7 +170,6 @@ describe("Better Auth integration", () => {
     expect(sessionCookie).toContain("Path=/");
 
     // Verify stored user has image === null.
-    const db = getDb();
     const user = await db.user.findUnique({ where: { email } });
     expect(user).not.toBeNull();
     expect(user?.image).toBeNull();
@@ -215,7 +240,7 @@ describe("Better Auth integration", () => {
     expect(oversizedPost.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("rate-limits repeated sign-in requests per CF-Connecting-IP without blocking another IP", async () => {
+  it("rate-limits repeated magic-link sends to 5 per 300s per CF-Connecting-IP without blocking another IP", async () => {
     const env = makeAuthEnv({ BETTER_AUTH_URL: "https://sonophile.co.uk" });
     const auth = createAuthInstance(env, {
       sendMagicLink: async () => {},
@@ -236,20 +261,167 @@ describe("Better Auth integration", () => {
         }),
       );
 
-    // Custom rule on /sign-in/* allows at most 10 requests per 60s window.
-    let saw429 = false;
-    for (let i = 0; i < 12; i += 1) {
+    // /sign-in/magic-link must precede /sign-in/* so 5 per 300s applies.
+    for (let i = 0; i < 5; i += 1) {
       const res = await makeReq("203.0.113.50");
-      if (res.status === 429) {
-        saw429 = true;
-        break;
-      }
+      expect(res.status).toBe(200);
     }
-    expect(saw429).toBe(true);
+    const sixth = await makeReq("203.0.113.50");
+    expect(sixth.status).toBe(429);
 
     // A different client IP is unaffected.
     const otherIpRes = await makeReq("203.0.113.51");
     expect(otherIpRes.status).toBe(200);
+  });
+
+  it("rate-limits magic-link sends per target email across different IPs", async () => {
+    const env = makeAuthEnv({ BETTER_AUTH_URL: "https://sonophile.co.uk" });
+    const auth = createAuthInstance(env, {
+      sendMagicLink: async () => {},
+    });
+    const email = `target-${randomUUID()}@${TEST_EMAIL_DOMAIN}`;
+    const deps = {
+      auth,
+      siteOrigin: "https://sonophile.co.uk",
+      magicLinkEmailLimiter: createRateLimiter({ windowMs: 900_000, max: 3 }),
+      skipExpiredCleanup: true,
+    };
+
+    const sendFromIp = (ip: string, address: string) =>
+      handleAuthRequest(
+        new Request("https://sonophile.co.uk/api/auth/sign-in/magic-link", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: "https://sonophile.co.uk",
+            "CF-Connecting-IP": ip,
+          },
+          body: JSON.stringify({ email: address }),
+        }),
+        deps,
+      );
+
+    expect((await sendFromIp("198.51.100.1", email)).status).toBe(200);
+    expect((await sendFromIp("198.51.100.2", email.toUpperCase())).status).toBe(
+      200,
+    );
+    expect((await sendFromIp("198.51.100.3", ` ${email} `)).status).toBe(200);
+
+    const fourth = await sendFromIp("198.51.100.4", email);
+    expect(fourth.status).toBe(429);
+    expect(fourth.headers.get("cache-control")).toBe("no-store");
+    expect(Number(fourth.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+  });
+
+  it("deletes only the deleted user's verification rows without affecting suffix-matching emails", async () => {
+    const env = makeAuthEnv({ BETTER_AUTH_URL: "http://localhost:3000" });
+    const db = getDb();
+    const alice = await seedUserAndSession("a", env);
+    const shortEmail = `a@${TEST_EMAIL_DOMAIN}`;
+    const suffixEmail = `ba@${TEST_EMAIL_DOMAIN}`;
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 600_000);
+
+    await db.user.update({
+      where: { id: alice.userId },
+      data: { email: shortEmail },
+    });
+
+    const aliceVerId = `ver-a-${randomUUID()}`;
+    const baVerId = `ver-ba-${randomUUID()}`;
+    await db.verification.createMany({
+      data: [
+        {
+          id: aliceVerId,
+          identifier: `magic-link:${randomUUID()}`,
+          value: JSON.stringify({ type: "magic-link", email: shortEmail }),
+          expiresAt,
+          createdAt: now,
+          updatedAt: now,
+        },
+        {
+          id: baVerId,
+          identifier: `magic-link:${randomUUID()}`,
+          value: JSON.stringify({ type: "magic-link", email: suffixEmail }),
+          expiresAt,
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+    });
+
+    expect(await deleteUserAccount(alice.userId)).toBe(true);
+    expect(
+      await db.verification.findUnique({ where: { id: aliceVerId } }),
+    ).toBeNull();
+    expect(
+      await db.verification.findUnique({ where: { id: baVerId } }),
+    ).not.toBeNull();
+  });
+
+  it("prunes expired session and verification rows while keeping active ones", async () => {
+    const env = makeAuthEnv({ BETTER_AUTH_URL: "http://localhost:3000" });
+    const db = getDb();
+    const alice = await seedUserAndSession("prune", env);
+    const now = new Date();
+    const past = new Date(now.getTime() - 60_000);
+    const future = new Date(now.getTime() + 60_000);
+
+    const expiredSessionId = `sess-exp-${randomUUID()}`;
+    const expiredVerId = `ver-exp-${randomUUID()}`;
+    const activeVerId = `ver-act-${randomUUID()}`;
+
+    await db.session.create({
+      data: {
+        id: expiredSessionId,
+        userId: alice.userId,
+        token: randomUUID().replaceAll("-", ""),
+        expiresAt: past,
+        createdAt: past,
+        updatedAt: past,
+      },
+    });
+    await db.verification.createMany({
+      data: [
+        {
+          id: expiredVerId,
+          identifier: `magic-link:${randomUUID()}`,
+          value: JSON.stringify({
+            type: "magic-link",
+            email: `exp@${TEST_EMAIL_DOMAIN}`,
+          }),
+          expiresAt: past,
+          createdAt: past,
+          updatedAt: past,
+        },
+        {
+          id: activeVerId,
+          identifier: `magic-link:${randomUUID()}`,
+          value: JSON.stringify({
+            type: "magic-link",
+            email: `act@${TEST_EMAIL_DOMAIN}`,
+          }),
+          expiresAt: future,
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+    });
+
+    const result = await pruneExpiredAuthRowsNow(now);
+    expect(result.sessions).toBeGreaterThanOrEqual(1);
+    expect(result.verifications).toBeGreaterThanOrEqual(1);
+
+    expect(
+      await db.session.findUnique({ where: { id: expiredSessionId } }),
+    ).toBeNull();
+    expect(await db.session.count({ where: { userId: alice.userId } })).toBe(1);
+    expect(
+      await db.verification.findUnique({ where: { id: expiredVerId } }),
+    ).toBeNull();
+    expect(
+      await db.verification.findUnique({ where: { id: activeVerId } }),
+    ).not.toBeNull();
   });
 
   it("exports strictly the signed-in user's own profile and attempts", async () => {

@@ -62,6 +62,7 @@ export {
   type HarmonyAttemptItem,
   harmonyAttemptItemSchema,
   harmonyAttemptSchema,
+  MAX_INT4,
   type MelodyAttempt,
   type MelodyAttemptItem,
   melodyAttemptItemSchema,

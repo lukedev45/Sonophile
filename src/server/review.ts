@@ -8,6 +8,7 @@ import { MAX_SEED } from "@/theory";
 import { getAuth, getServerSession } from "./auth";
 import { getAuthEnv, isAuthConfigured } from "./env";
 import { apiError, checkOrigin, NO_STORE_HEADERS } from "./http";
+import { rateLimitResponse, reviewRateLimiter } from "./rate-limit";
 import { loadUserLearningData, type SummaryRouteDependencies } from "./summary";
 
 const skillIdSchema = z.enum(
@@ -50,6 +51,13 @@ export async function handleGetMeReview(
   const session = await getServerSession(request.headers, auth);
   if (session === null) {
     return apiError(401, "unauthorized", "Sign in required.");
+  }
+
+  const decision = (deps.rateLimiter ?? reviewRateLimiter).consume(
+    session.user.id,
+  );
+  if (!decision.allowed) {
+    return rateLimitResponse(decision.retryAfterSeconds);
   }
 
   const url = new URL(request.url);
