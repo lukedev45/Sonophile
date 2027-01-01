@@ -1,4 +1,4 @@
-"""Syntax and budget-guard tests for .agents/workflows/*.py."""
+"""Syntax, inventory, and budget-guard tests for .agents/workflows/*.py."""
 
 from __future__ import annotations
 
@@ -8,10 +8,18 @@ import os
 import unittest
 
 WORKFLOWS_DIR = os.path.dirname(os.path.abspath(__file__))
+EXPECTED_WORKFLOWS = {
+    "deliver.py",
+    "rule_pruner.py",
+    "security_deps.py",
+    "ux_guardian.py",
+    "musicality_audit.py",
+    "ops_readiness.py",
+}
 
 
 class TestWorkflowScripts(unittest.TestCase):
-    def test_all_workflows_compile_with_top_level_await_and_use_with_budget(
+    def test_all_expected_workflows_exist_compile_and_use_with_budget(
         self,
     ) -> None:
         paths = sorted(
@@ -19,7 +27,9 @@ class TestWorkflowScripts(unittest.TestCase):
             for p in glob.glob(os.path.join(WORKFLOWS_DIR, "*.py"))
             if not os.path.basename(p).startswith("test_")
         )
-        self.assertGreaterEqual(len(paths), 2)
+        found_names = {os.path.basename(p) for p in paths}
+        self.assertEqual(found_names, EXPECTED_WORKFLOWS)
+
         for path in paths:
             with open(path, encoding="utf-8") as fh:
                 source = fh.read()
