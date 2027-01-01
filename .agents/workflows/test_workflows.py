@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import glob
 import os
+import re
 import unittest
 
 WORKFLOWS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -16,6 +17,9 @@ EXPECTED_WORKFLOWS = {
     "musicality_audit.py",
     "ops_readiness.py",
 }
+MAX_TOKENS_RE = re.compile(
+    r'MAX_TOKENS\s*=\s*int\(args\.get\("max_tokens",\s*([0-9_]+)\)\)'
+)
 
 
 class TestWorkflowScripts(unittest.TestCase):
@@ -31,6 +35,7 @@ class TestWorkflowScripts(unittest.TestCase):
         self.assertEqual(found_names, EXPECTED_WORKFLOWS)
 
         for path in paths:
+            name = os.path.basename(path)
             with open(path, encoding="utf-8") as fh:
                 source = fh.read()
             compile(
@@ -42,7 +47,18 @@ class TestWorkflowScripts(unittest.TestCase):
             self.assertIn(
                 "with_budget(",
                 source,
-                f"Workflow {os.path.basename(path)} must bound execution with with_budget(...)",
+                f"Workflow {name} must bound execution with with_budget(...)",
+            )
+            match = MAX_TOKENS_RE.search(source)
+            self.assertIsNotNone(
+                match,
+                f"Workflow {name} must declare MAX_TOKENS default",
+            )
+            default_budget = int(match.group(1).replace("_", ""))
+            self.assertGreaterEqual(
+                default_budget,
+                500_000,
+                f"Workflow {name} default max_tokens ({default_budget}) must be >= 500,000 to cover cache_read_tokens",
             )
 
 

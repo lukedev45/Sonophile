@@ -10,7 +10,7 @@ Music theory as pure TypeScript, with no dependencies, so it runs unchanged on c
 
 ## How it is built
 
-- Everything is plain readonly data and plain functions. Notation follows the Music conventions in `AGENTS.md`.
+- Everything is plain readonly data and plain functions. Notation follows the conventions in `.agents/skills/music-theory/SKILL.md`.
 - A pitch class is a letter and an accidental (double flat to double sharp); a pitch adds an octave. Spelling is always kept: B#3 and C4 are enharmonic but not equal.
 - An interval is two signed integers, letter steps and semitones. Its quality and number are derived from them, never stored. Transposition moves the letter by the steps, then picks the accidental that moves the sound by the semitones, which is why C# up a major third is E#.
 - A scale degree is a number 1 to 7 and an alteration, relative to the major scale on the tonic, whatever the key's mode. A degree's pitch class is the tonic transposed by the degree's interval.
