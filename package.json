@@ -17,7 +17,9 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "evidence:domain": "node scripts/evidence/domain-proof.mjs",
-    "evidence:visual": "playwright test --config scripts/evidence/playwright.evidence.config.ts"
+    "evidence:visual": "playwright test --config scripts/evidence/playwright.evidence.config.ts",
+    "evidence:musicality": "node scripts/evidence/musicality-audit.mjs",
+    "evidence:ops": "node scripts/evidence/ops-readiness.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-sesv2": "3.1184.0",

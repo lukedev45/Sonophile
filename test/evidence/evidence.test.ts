@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  evaluateMusicalityLevel,
+  evaluateSecurityHeaders,
+  parsePitrDrillDueDate,
+} from "../../scripts/evidence/audit-rules";
+import {
   parseNextBuildMetrics,
   renderWalkthroughMarkdown,
 } from "../../scripts/evidence/render-walkthrough";
 import {
   decisionCardSchema,
+  type LevelMusicalityStats,
+  musicalityAuditReportSchema,
+  opsReadinessReportSchema,
   type WalkthroughInput,
   walkthroughInputSchema,
 } from "../../scripts/evidence/schema";
@@ -196,5 +204,143 @@ describe("renderWalkthroughMarkdown", () => {
     });
     expect(blockedMd).toContain("**BLOCKED**");
     expect(blockedMd).toContain("None flagged in this change.");
+  });
+});
+
+function cleanMusicalityStats(
+  overrides: Partial<LevelMusicalityStats> = {},
+): LevelMusicalityStats {
+  return {
+    levelId: "melody-major-1",
+    skillId: "melody-major",
+    exercise: "melody",
+    seedsChecked: 10000,
+    expectedPoolSize: 9,
+    distinctKeys: 9,
+    minKeyCount: 1050,
+    maxKeyCount: 1180,
+    maxKeySkewRatio: 1.12,
+    answerCounts: { "1": 3330, "3": 3340, "5": 3330 },
+    midiMin: 55,
+    midiMax: 78,
+    maxLeapSemitones: 0,
+    meanVoiceMovementSemitones: null,
+    longestIdenticalAnswerStreak: 4,
+    ...overrides,
+  };
+}
+
+describe("audit rules and Phase D schemas", () => {
+  it("evaluates musicality stats and detects missing keys, skew, MIDI range, and streaks", () => {
+    expect(evaluateMusicalityLevel(cleanMusicalityStats())).toEqual([]);
+
+    const anomalies = evaluateMusicalityLevel(
+      cleanMusicalityStats({
+        distinctKeys: 8,
+        maxKeySkewRatio: 1.42,
+        midiMin: 30,
+        longestIdenticalAnswerStreak: 9,
+      }),
+    );
+
+    expect(anomalies.map((a) => [a.metric, a.severity])).toEqual([
+      ["distinctKeys", "fail"],
+      ["maxKeySkewRatio", "warn"],
+      ["midiRange", "fail"],
+      ["longestIdenticalAnswerStreak", "warn"],
+    ]);
+
+    const report = musicalityAuditReportSchema.parse({
+      generatedAt: "2027-01-01T14:00:00Z",
+      questionGeneratorVersion: 1,
+      seedsPerLevel: 10000,
+      levelCount: 1,
+      anomalyCount: anomalies.length,
+      anomalies,
+      levels: [cleanMusicalityStats()],
+    });
+    expect(report.anomalyCount).toBe(4);
+  });
+
+  it("parses PITR restore drill due dates across ok, due-soon, overdue, and unknown states", () => {
+    const sampleRunbook = [
+      "# Runbook",
+      "### Restore drill log",
+      "| Date (UTC) | Operator | Duration | Findings | Next drill due |",
+      "| --- | --- | --- | --- | --- |",
+      "| 2026-12-06 | Luke | 6m | Clean | 2027-03-06 |",
+    ].join("\n");
+
+    expect(parsePitrDrillDueDate(sampleRunbook, "2027-01-01")).toEqual({
+      nextDrillDue: "2027-03-06",
+      daysUntilDue: 64,
+      status: "ok",
+      source: "docs/runbook.md",
+    });
+
+    expect(parsePitrDrillDueDate(sampleRunbook, "2027-02-28").status).toBe(
+      "due-soon",
+    );
+    expect(parsePitrDrillDueDate(sampleRunbook, "2027-03-07").status).toBe(
+      "overdue",
+    );
+    expect(parsePitrDrillDueDate("# Empty", "2027-01-01").status).toBe(
+      "unknown",
+    );
+  });
+
+  it("verifies ADR 0039 security headers and rejects missing CSP or leaked X-Powered-By", () => {
+    const passChecks = evaluateSecurityHeaders({
+      "Content-Security-Policy":
+        "default-src 'self'; frame-ancestors 'none'; object-src 'none'",
+      "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Frame-Options": "DENY",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    });
+    expect(passChecks.every((c) => c.status === "pass")).toBe(true);
+
+    const failChecks = evaluateSecurityHeaders({
+      "X-Powered-By": "Next.js",
+    });
+    expect(
+      failChecks.find((c) => c.header === "content-security-policy")?.status,
+    ).toBe("fail");
+    expect(failChecks.find((c) => c.header === "x-powered-by")?.status).toBe(
+      "fail",
+    );
+
+    const opsReport = opsReadinessReportSchema.parse({
+      generatedAt: "2027-01-01T14:00:00Z",
+      siteUrl: "https://sonophile.co.uk",
+      offline: false,
+      liveHealth: {
+        status: "pass",
+        httpStatus: 200,
+        liveCommit: "7c72c4c",
+        expectedCommit: "7c72c4c",
+        matchesMain: true,
+        detail: "Live commit matches origin/main",
+      },
+      securityHeaders: {
+        status: "pass",
+        checks: passChecks,
+      },
+      pitrDrill: {
+        nextDrillDue: "2027-03-06",
+        daysUntilDue: 64,
+        status: "ok",
+        source: "docs/runbook.md",
+      },
+      lineBudgets: {
+        status: "pass",
+        agentsMdLines: 51,
+        claudeMdLines: 1,
+        skillLineCounts: { "music-theory": 29 },
+        violations: [],
+      },
+    });
+    expect(opsReport.liveHealth.matchesMain).toBe(true);
   });
 });
