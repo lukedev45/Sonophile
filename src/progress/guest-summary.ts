@@ -19,6 +19,7 @@ const SKILL_IDS: readonly [SkillId, ...SkillId[]] = [
   "melody-major",
   "melody-minor",
   "harmony-major",
+  "harmony-minor",
   "melody-dorian",
   "melody-mixolydian",
   "melody-lydian",
