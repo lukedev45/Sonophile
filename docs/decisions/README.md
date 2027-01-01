@@ -52,3 +52,4 @@ Records are never deleted or rewritten. When a decision changes, add a new recor
 | [0037](0037-deploy-gates-integration-and-e2e.md)         | Gate every deploy on integration tests, full-skill E2E and axe WCAG 2.2 AA checks            | 6     | Accepted           |
 | [0038](0038-monitoring-sentry-cloudwatch-alarms.md)      | Add Sentry EU (zero PII), CloudWatch Logs dual-logging and five SNS alarms                   | 6     | Accepted           |
 | [0039](0039-csp-and-security-headers.md)                 | Add static CSP, HSTS, `poweredByHeader: false` and Dependabot while keeping static pages     | 6     | Accepted           |
+| [0040](0040-agent-harness-and-evidence-pipeline.md)      | Slim `AGENTS.md`, progressive skills, mechanical hooks, private ops split & evidence packs   | Ops   | Accepted           |

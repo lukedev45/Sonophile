@@ -5,6 +5,7 @@
 /coverage
 /test-results/
 /playwright-report/
+/.evidence/
 
 # next.js
 /.next/
@@ -28,6 +29,10 @@ next-env.d.ts
 # debug
 npm-debug.log*
 .pnpm-debug.log*
+
+# python
+__pycache__/
+*.py[cod]
 
 # misc
 .DS_Store
