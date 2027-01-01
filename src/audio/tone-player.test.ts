@@ -17,6 +17,7 @@ type PlayedNote = { note: string; at: number; duration: number };
 // touches real audio.
 function fakeTone(
   options: {
+    instrument?: "piano" | "electric-piano";
     acceptsContext?: boolean;
     failLoadTone?: boolean;
     failLoad?: boolean;
@@ -41,6 +42,9 @@ function fakeTone(
   let loadToneCalls = 0;
   let failStart = false;
 
+  const loadedInstruments: string[] = [];
+  const createdVoices: string[] = [];
+
   const adapter: ToneAdapter = {
     useContext: () => {
       log.push("useContext");
@@ -53,12 +57,14 @@ function fakeTone(
         throw new Error("The AudioContext was not allowed to start");
       }
     },
-    loadSamples: async () => {
+    loadSamples: async (instrument) => {
       log.push("loadSamples");
+      loadedInstruments.push(instrument.id);
       if (options.failLoad) throw new Error("network down");
       await options.samples;
     },
-    createVoice: () => {
+    createVoice: (instrument) => {
+      createdVoices.push(instrument.id);
       const record = { notes: [] as PlayedNote[], fades: [] as number[] };
       voices.push(record);
       const voice: Voice = {
@@ -96,7 +102,7 @@ function fakeTone(
   };
   const navigator = { audioSession: { type: "auto" } };
 
-  const player = createTonePlayer("piano", {
+  const player = createTonePlayer(options.instrument ?? "piano", {
     loadTone: async () => {
       loadToneCalls += 1;
       log.push("loadTone");
@@ -129,6 +135,8 @@ function fakeTone(
     watchdogs,
     context,
     states,
+    loadedInstruments,
+    createdVoices,
     loadToneCalls: () => loadToneCalls,
     stateListenerCount: () => stateListeners.size,
     setRunning: (next: boolean) => {
@@ -450,5 +458,18 @@ describe("createTonePlayer: playing", () => {
     const tone = fakeTone();
     tone.player.stop();
     expect(tone.states).toEqual([]);
+  });
+
+  it("loads and creates voices for electric-piano using its registry entry", async () => {
+    const tone = fakeTone({ instrument: "electric-piano" });
+    expect(tone.player.instrument).toBe("electric-piano");
+    const playing = tone.player.play(cadenceTimeline(key), 90);
+    await tone.player.load();
+    await Promise.resolve();
+
+    expect(tone.loadedInstruments).toEqual(["electric-piano"]);
+    expect(tone.createdVoices).toEqual(["electric-piano"]);
+    tone.finishLatest();
+    await playing;
   });
 });

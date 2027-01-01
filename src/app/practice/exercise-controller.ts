@@ -92,6 +92,12 @@ export type ExerciseController<Item extends ExerciseItem = ExerciseItem> =
     /** Again: a new session at the same level from a new seed, started at once. */
     restart: (sessionSeed: number) => void;
     /**
+     * Switches the active player (used when the user selects another
+     * instrument). Stops the previous player cleanly and cancels an in-flight
+     * load without stranding an active playback's completion callback.
+     */
+    setPlayer: (nextPlayer: Player) => void;
+    /**
      * Called when the page is hidden or left: stops any sound, and cancels an
      * in-flight load so it does not start playing once the page is out of sight.
      */
@@ -252,6 +258,7 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
   }: ExerciseDependencies,
 ) {
   let session = initialSession;
+  let activePlayer = player;
   // Set when a session starts (including on Again), shared by all its attempts.
   let sessionId: string | undefined;
   // Tracks which sound is currently playing so practice screens can show a
@@ -289,7 +296,7 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
     switch (effect.type) {
       case "load":
         sessionId = newSessionId();
-        player.load().then(
+        activePlayer.load().then(
           later(() =>
             isVisible() ? { type: "loaded" } : { type: "cancelLoad" },
           ),
@@ -317,7 +324,7 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
           if (cleared && !changed) notify();
         };
         // A playback that fails still ends, so answers are not left off.
-        player
+        activePlayer
           .play(timelineFor(session, effect.sound, definition), definition.bpm)
           .then(ended, ended);
         return;
@@ -325,7 +332,7 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
       case "stop":
         activeSound = null;
         activePlaybackId = null;
-        player.stop();
+        activePlayer.stop();
         return;
       case "record":
         store.save(
@@ -333,7 +340,7 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
             id: newAttemptId(),
             sessionId: (sessionId ??= newSessionId()),
             sessionKind,
-            instrument: player.instrument,
+            instrument: activePlayer.instrument,
             answeredAt: today(),
             timeZone: timeZone(),
           }),
@@ -364,11 +371,25 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
       session = nextSession;
       send({ type: "start" });
     },
+    setPlayer: (nextPlayer: Player) => {
+      if (nextPlayer === activePlayer) return;
+      const previous = activePlayer;
+      activePlayer = nextPlayer;
+      if (session.phase.name === "loading") {
+        run += 1;
+        activeSound = null;
+        activePlaybackId = null;
+        previous.stop();
+        dispatch({ type: "cancelLoad" });
+      } else {
+        previous.stop();
+      }
+    },
     cancelOnLeave: () => {
       const wasPlaying = activeSound !== null;
       activeSound = null;
       activePlaybackId = null;
-      player.stop();
+      activePlayer.stop();
       if (session.phase.name === "loading") {
         run += 1;
         dispatch({ type: "cancelLoad" });
@@ -380,7 +401,7 @@ function createSessionCore<L extends Level, Item extends ExerciseItem>(
       run += 1;
       activeSound = null;
       activePlaybackId = null;
-      player.stop();
+      activePlayer.stop();
     },
   };
 }
@@ -405,6 +426,7 @@ function createControllerFor<L extends Level, Item extends ExerciseItem>(
     restart: (nextSeed) => {
       core.replaceAndStart(makeSession(level, definition, nextSeed));
     },
+    setPlayer: core.setPlayer,
     cancelOnLeave: core.cancelOnLeave,
     dispose: core.dispose,
   };
@@ -433,6 +455,7 @@ function createReviewControllerFor<L extends Level, Item extends ExerciseItem>(
         makeReviewSessionFor(skill, nextSpecs, definition, matchLevel),
       );
     },
+    setPlayer: core.setPlayer,
     cancelOnLeave: core.cancelOnLeave,
     dispose: core.dispose,
   };

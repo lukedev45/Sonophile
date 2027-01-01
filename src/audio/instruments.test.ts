@@ -5,6 +5,7 @@ import { midiNumber, parsePitch } from "@/theory";
 import {
   DEFAULT_INSTRUMENT,
   INSTRUMENT_IDS,
+  instrumentDisplayName,
   INSTRUMENTS,
   instrumentLabel,
 } from "./instruments";
@@ -18,6 +19,7 @@ describe("the instrument registry", () => {
     for (const id of INSTRUMENT_IDS) {
       expect(INSTRUMENTS[id].id).toBe(id);
       expect(instrumentLabel(id).length).toBeGreaterThan(0);
+      expect(instrumentDisplayName(id).length).toBeGreaterThan(0);
     }
   });
 
@@ -35,6 +37,15 @@ describe("the instrument registry", () => {
       );
     }
   });
+
+  it.each(INSTRUMENT_IDS)(
+    "names %s files without '#', which would start a URL fragment",
+    (id) => {
+      for (const file of Object.values(INSTRUMENTS[id].samples)) {
+        expect(file).toMatch(/^[A-G]s?[0-9]\.mp3$/);
+      }
+    },
+  );
 });
 
 describe("piano", () => {
@@ -46,10 +57,19 @@ describe("piano", () => {
       Array.from({ length: 17 }, (_, index) => 36 + index * 3),
     );
   });
+});
 
-  it("names files without '#', which would start a URL fragment", () => {
-    for (const file of Object.values(INSTRUMENTS.piano.samples)) {
-      expect(file).toMatch(/^[A-G]s?[0-9]\.mp3$/);
+describe("electric-piano", () => {
+  it("covers B1 to D6 (MIDI 35-86) in 12 steps with at most 6 semitones between samples", () => {
+    const midis = Object.keys(INSTRUMENTS["electric-piano"].samples)
+      .map((note) => midiNumber(parsePitch(note)))
+      .sort((a, b) => a - b);
+    expect(midis).toHaveLength(12);
+    expect(midis[0]).toBe(35);
+    expect(midis.at(-1)).toBe(86);
+    for (let index = 1; index < midis.length; index += 1) {
+      const gap = (midis[index] ?? 0) - (midis[index - 1] ?? 0);
+      expect(gap).toBeLessThanOrEqual(6);
     }
   });
 });

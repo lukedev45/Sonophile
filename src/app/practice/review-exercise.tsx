@@ -43,7 +43,8 @@ import { createReviewController } from "./exercise-controller";
 import { exerciseCopy } from "./exercise-definition";
 import { FeedbackScreen } from "./feedback-screen";
 import { keyAction } from "./keyboard";
-import { usePlayer } from "./player-provider";
+import { InstrumentPicker } from "./instrument-picker";
+import { usePlayer, usePracticeInstrument } from "./player-provider";
 import { QuestionScreen } from "./question-screen";
 import { SilentSwitchHint } from "./silent-switch-hint";
 import { StartScreen } from "./start-screen";
@@ -93,6 +94,7 @@ function ReviewSessionRunner({
   onRequestNewReview,
 }: RunnerProps) {
   const player = usePlayer();
+  const { instrument, setInstrument } = usePracticeInstrument();
   const { summary: learningSummary } = useLearningSummary();
   const [serverOutcome, setServerOutcome] = useState<ServerOutcomeState>(null);
   const [reloading, setReloading] = useState(false);
@@ -199,6 +201,10 @@ function ReviewSessionRunner({
   ]);
 
   useEffect(() => {
+    controller.setPlayer(player);
+  }, [controller, player]);
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       const current = controller.getSession();
       const activeVocab =
@@ -251,7 +257,7 @@ function ReviewSessionRunner({
       screen = (
         <StartScreen
           description={`${REVIEW_SESSION_LENGTH} questions focused on what you miss most in ${skill.name}, drawn from your open levels.`}
-          instrumentName={instrumentLabel(player.instrument)}
+          instrumentName={instrumentLabel(instrument)}
           loading={phase.name === "loading"}
           loadFailed={phase.name === "ready" && phase.loadFailed}
           onStart={() => controller.send({ type: "start" })}
@@ -333,6 +339,13 @@ function ReviewSessionRunner({
 
   return (
     <>
+      <div className="mt-4">
+        <InstrumentPicker
+          instrument={instrument}
+          disabled={phase.name === "loading"}
+          onSelect={setInstrument}
+        />
+      </div>
       <div className="mt-6">{screen}</div>
       {session.results.length === 0 && <SilentSwitchHint />}
     </>

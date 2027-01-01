@@ -53,14 +53,29 @@ export default function RootLayout({
         {children}
         <footer className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-6 py-8 text-xs text-ink-muted">
           <p>
-            {/* CC BY 3.0 requires credit wherever the samples are used. */}
-            Piano samples: Salamander Grand Piano by Alexander Holm,{" "}
+            {/* CC BY licenses require attribution wherever the samples are used. */}
+            Samples: Salamander Grand Piano by Alexander Holm (
             <a
               className="underline"
               href="https://creativecommons.org/licenses/by/3.0/"
             >
               CC BY 3.0
             </a>
+            ) ·{" "}
+            <a
+              className="underline"
+              href="https://github.com/sfzinstruments/jlearman.jRhodes3d"
+            >
+              jRhodes3d
+            </a>{" "}
+            by Jeff Learman (
+            <a
+              className="underline"
+              href="https://creativecommons.org/licenses/by/4.0/"
+            >
+              CC BY 4.0
+            </a>
+            )
           </p>
           <Link href="/privacy" className="underline">
             Privacy

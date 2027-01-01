@@ -52,6 +52,12 @@ export interface ToneAdapter {
   after(seconds: number, callback: () => void): () => void;
 }
 
+// Tone.js keeps one active AudioContext across all players in the tab.
+// Installing a new context on a second player would orphan previously decoded
+// ToneAudioBuffers, so only the first tap installs its context and later
+// players close theirs and share it.
+let sharedContextInstalled = false;
+
 /**
  * Loads Tone.js and wraps it as a ToneAdapter. Tone.js is only ever loaded by
  * this dynamic import, so it is never part of a page's initial JavaScript and
@@ -69,12 +75,14 @@ export async function loadToneAdapter(): Promise<ToneAdapter> {
       // let Tone.js create its own context instead; Firefox allows that
       // context to start after the tap without the iOS restrictions.
       if (
+        sharedContextInstalled ||
         !(context instanceof AudioContext) ||
         !("positionX" in context.listener)
       ) {
         return false;
       }
       Tone.setContext(context);
+      sharedContextInstalled = true;
       return true;
     },
 
