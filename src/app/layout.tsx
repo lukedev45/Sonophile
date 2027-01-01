@@ -1,13 +1,28 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { siteMetadata } from "./site";
 import { SiteHeader } from "./site-header";
+import { ServiceWorkerRegister } from "./sw-register";
 import { TEST_MODE } from "./test-mode";
 import { THEME_INIT_SCRIPT } from "./theme";
 
-export const metadata: Metadata = siteMetadata;
+export const metadata: Metadata = {
+  ...siteMetadata,
+  appleWebApp: {
+    capable: true,
+    title: "Sonophile",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fcf9f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#131722" },
+  ],
+};
 
 // Next.js requires a default export for layouts and pages, an exception to the
 // named-exports convention.
@@ -34,6 +49,7 @@ export default function RootLayout({
           </p>
         )}
         <SiteHeader />
+        <ServiceWorkerRegister />
         {children}
         <footer className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-6 py-8 text-xs text-ink-muted">
           <p>
