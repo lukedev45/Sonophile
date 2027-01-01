@@ -19,7 +19,7 @@ browser ──HTTPS──▶ Cloudflare ──HTTPS (Origin Certificate)──�
 
 ## What is in Terraform (`infra/`)
 
-Terraform (`= 1.17.2`, `hashicorp/aws = 6.74.0`, lockfile committed in `infra/.terraform.lock.hcl`) owns all 26 production AWS resources in `eu-north-1` (plus global IAM and AWS Budgets):
+Terraform (`= 1.17.2`, `hashicorp/aws = 6.74.0`, lockfile committed in `infra/.terraform.lock.hcl`) owns all 36 production AWS resources in `eu-north-1` (plus global IAM and AWS Budgets):
 
 | File                                                      | Resources managed                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

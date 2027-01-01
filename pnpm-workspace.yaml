@@ -7,3 +7,9 @@ allowBuilds:
   prisma: false
   sharp: false
   unrs-resolver: false
+
+# Patched transitive override for GHSA-f763-mv98-7rv9 (mysql2 <=3.24.6, unused
+# at runtime because Sonophile uses PostgreSQL via pg). Remove once better-auth
+# and prisma resolve mysql2 >=3.25.0 directly.
+overrides:
+  mysql2: "3.27.0"
