@@ -5,7 +5,7 @@ import os
 import subprocess
 from datetime import datetime, timezone
 
-MAX_TOKENS = int(args.get("max_tokens", 300_000))
+MAX_TOKENS = int(args.get("max_tokens", 800_000))
 MAX_AGENTS = int(args.get("max_agents", 5))
 MAX_SECONDS = int(args.get("max_seconds", 900))
 OPS_DIR = str(args.get("ops_dir", "../sonophile-ops"))

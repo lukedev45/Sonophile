@@ -4,7 +4,7 @@ import json
 import os
 from datetime import datetime, timezone
 
-MAX_TOKENS = int(args.get("max_tokens", 250_000))
+MAX_TOKENS = int(args.get("max_tokens", 750_000))
 MAX_SECONDS = int(args.get("max_seconds", 600))
 OPS_DIR = args.get("ops_dir")
 

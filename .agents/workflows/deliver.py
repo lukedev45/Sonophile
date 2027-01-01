@@ -5,7 +5,7 @@ import os
 from datetime import datetime, timezone
 
 BRIEF = args.get("brief", "Verify current branch changes and generate an Evidence Pack.")
-MAX_TOKENS = int(args.get("max_tokens", 350_000))
+MAX_TOKENS = int(args.get("max_tokens", 750_000))
 MAX_SECONDS = int(args.get("max_seconds", 900))
 RUN_VISUAL = bool(args.get("run_visual", False))
 RUN_DOMAIN = bool(args.get("run_domain", False))
