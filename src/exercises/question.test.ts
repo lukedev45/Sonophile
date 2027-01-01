@@ -337,6 +337,13 @@ describe("makeQuestion: how keys and notes are drawn", () => {
           id: "harmony-major-4",
           expected: ["I", "ii", "iii", "IV", "V", "vi"],
         },
+        { id: "harmony-minor-1", expected: ["i", "iv", "V"] },
+        { id: "harmony-minor-2", expected: ["i", "iv", "V", "bVI"] },
+        { id: "harmony-minor-3", expected: ["i", "iv", "V", "bVI", "bVII"] },
+        {
+          id: "harmony-minor-4",
+          expected: ["i", "bIII", "iv", "V", "bVI", "bVII"],
+        },
       ] as const;
       for (const { id, expected } of cases) {
         const counts = new Map<string, number>();
