@@ -1076,4 +1076,64 @@ describe("weighted review sessions", () => {
 
     unsubscribe();
   });
+
+  it("supports setPlayer before start, cancels an in-flight load cleanly, and switches mid-session", async () => {
+    // 1. Switch before Start -> loads & records with the new player's instrument.
+    const h = harness("melody-major-1");
+    const epBefore = createFakePlayer("electric-piano");
+    h.controller.setPlayer(epBefore);
+    h.controller.send({ type: "start" });
+    await settle();
+    expect(phase(h.controller)).toBe("listening");
+    expect(epBefore.played).toHaveLength(1);
+    expect(h.player.played).toHaveLength(0);
+    epBefore.finish();
+    await settle();
+
+    h.controller.send({
+      type: "enter",
+      answer: h.question(0).answers[0] ?? "1",
+    });
+    expect(h.store.attempts().at(-1)?.instrument).toBe("electric-piano");
+
+    // 2. Switch while loading -> stops previous player, returns cleanly to ready, then loads new player.
+    const piano2 = createFakePlayer("piano");
+    let resolveLoad = () => {};
+    const slowPiano = {
+      ...piano2,
+      load: () =>
+        new Promise<void>((resolve) => {
+          resolveLoad = resolve;
+        }),
+    };
+    const loadingController = controllerWith(slowPiano);
+    const epLoading = createFakePlayer("electric-piano");
+    loadingController.send({ type: "start" });
+    expect(phase(loadingController)).toBe("loading");
+
+    loadingController.setPlayer(epLoading);
+    expect(phase(loadingController)).toBe("ready");
+    resolveLoad();
+    await settle();
+    expect(phase(loadingController)).toBe("ready");
+    expect(epLoading.played).toHaveLength(0);
+
+    loadingController.send({ type: "start" });
+    await settle();
+    expect(phase(loadingController)).toBe("listening");
+    expect(epLoading.played).toHaveLength(1);
+
+    // 3. Switch mid-session while listening & answering -> stops old player without stranding UI.
+    epLoading.finish();
+    await settle();
+    expect(phase(loadingController)).toBe("answering");
+    const backToPiano = createFakePlayer("piano");
+    loadingController.setPlayer(backToPiano);
+    expect(epLoading.stops).toBeGreaterThanOrEqual(1);
+
+    loadingController.send({ type: "replay", sound: "question" });
+    expect(backToPiano.played).toHaveLength(1);
+    backToPiano.finish();
+    await settle();
+  });
 });

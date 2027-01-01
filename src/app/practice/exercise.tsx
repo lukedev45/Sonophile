@@ -29,7 +29,8 @@ import { exerciseCopy } from "./exercise-definition";
 import { FeedbackScreen } from "./feedback-screen";
 import { keyAction } from "./keyboard";
 import { type LevelEntry, levelTitle } from "./level-list";
-import { usePlayer } from "./player-provider";
+import { InstrumentPicker } from "./instrument-picker";
+import { usePlayer, usePracticeInstrument } from "./player-provider";
 import { QuestionScreen } from "./question-screen";
 import { SilentSwitchHint } from "./silent-switch-hint";
 import { StartScreen } from "./start-screen";
@@ -74,6 +75,7 @@ type ServerOutcomeState =
 /** A practice session at one level, from the Start tap to the summary. */
 export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
   const player = usePlayer();
+  const { instrument, setInstrument } = usePracticeInstrument();
   const copy = exerciseCopy(entry.level);
   const { data: authSession } = authClient.useSession();
   const isSignedIn = Boolean(authSession?.user);
@@ -184,6 +186,10 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
     learningSummary?.dailyGoal.target,
   ]);
 
+  useEffect(() => {
+    controller.setPlayer(player);
+  }, [controller, player]);
+
   // Desktop shortcuts. The session is read when the key is pressed, not
   // when the listener was added, so it is never out of date.
   useEffect(() => {
@@ -220,7 +226,7 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
       screen = (
         <StartScreen
           description={copy.startDescription}
-          instrumentName={instrumentLabel(player.instrument)}
+          instrumentName={instrumentLabel(instrument)}
           loading={phase.name === "loading"}
           loadFailed={phase.name === "ready" && phase.loadFailed}
           onStart={() => controller.send({ type: "start" })}
@@ -320,6 +326,13 @@ export function Exercise({ entry }: Readonly<{ entry: LevelEntry }>) {
         </Link>
       </p>
       <h1 className="mt-2 text-xl font-bold">{levelTitle(entry)}</h1>
+      <div className="mt-4">
+        <InstrumentPicker
+          instrument={instrument}
+          disabled={phase.name === "loading"}
+          onSelect={setInstrument}
+        />
+      </div>
       <div className="mt-6">{screen}</div>
       {/* Only until the first answer: by then any missing sound is noticed. */}
       {session.results.length === 0 && <SilentSwitchHint />}

@@ -10,6 +10,7 @@ export {
 export {
   DEFAULT_INSTRUMENT,
   INSTRUMENT_IDS,
+  instrumentDisplayName,
   type InstrumentId,
   instrumentLabel,
 } from "./instruments";

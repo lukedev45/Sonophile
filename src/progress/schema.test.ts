@@ -152,6 +152,21 @@ describe("attemptSchema", () => {
     ).toBe(true);
   });
 
+  it("accepts electric-piano attempts for both melody and harmony", () => {
+    expect(
+      attemptSchema.parse({
+        ...exampleAttempt(),
+        instrument: "electric-piano",
+      }).instrument,
+    ).toBe("electric-piano");
+    expect(
+      attemptSchema.parse({
+        ...exampleHarmonyAttempt(),
+        instrument: "electric-piano",
+      }).instrument,
+    ).toBe("electric-piano");
+  });
+
   it.each([
     ["id", "not-a-uuid"],
     ["id", "123e4567-e89b-12d3-a456-426614174000"], // version 1, not 4
