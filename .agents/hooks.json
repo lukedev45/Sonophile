@@ -1,0 +1,26 @@
+{
+  "sonophile-governance-guards": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file|replace_file_content|multi_replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/guard_edits.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/guard_commands.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
